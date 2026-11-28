@@ -35,7 +35,18 @@ export async function createApp(): Promise<{ app: express.Express; server: Serve
   app.use("/api", (req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
   app.use("/api", createRateLimitMiddleware({ namespace: "api", limit: 240, windowMs: 60_000 }));
   // CodeQL-recognized secondary process-local cap; the shared database limiter above remains authoritative.
-  app.use("/api", expressRateLimit({ windowMs: 15 * 60_000, limit: 5_000, standardHeaders: true, legacyHeaders: false }));
+  app.use("/api", expressRateLimit({
+    windowMs: 15 * 60_000,
+    limit: 5_000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    // Auth endpoints have dedicated shared and route-local limits; do not let
+    // general API traffic exhaust the sign-in quota for a shared school IP.
+    skip: request => {
+      const path = request.originalUrl.split("?", 1)[0] ?? "";
+      return path === "/api/auth" || path.startsWith("/api/auth/");
+    },
+  }));
   app.use("/api/trpc", requireSameOriginForMutations());
   app.use("/api/trpc", createRateLimitMiddleware({ namespace: "public-admissions", limit: 30, windowMs: 10 * 60_000, matcher: path => path.includes("nsos.admissions.publicSubmit") }));
   app.use("/api/trpc", createRateLimitMiddleware({ namespace: "lead-capture", limit: 8, windowMs: 15 * 60_000, matcher: path => path.includes("nsos.leads.capture") }));

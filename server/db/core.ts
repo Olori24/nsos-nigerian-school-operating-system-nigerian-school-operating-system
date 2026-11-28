@@ -751,10 +751,17 @@ export async function resolveExternalAuthIdentity(input: { provider: ExternalAut
   // Manus account requires a separate explicit reauthentication flow.
   let user = (await db.select().from(users).where(and(eq(users.email, email), like(users.openId, "external:%"))).limit(1))[0];
   if (!user) {
-    const legacyUser = (await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1))[0];
-    if (legacyUser) throw new Error("Existing NSOS accounts require explicit identity linking.");
-    const created = await db.insert(users).values({ openId: externalOpenId(input.provider), name: input.name?.trim().slice(0, 255) || null, email, avatarUrl, loginMethod: input.provider, lastSignedIn: new Date() });
-    user = (await db.select().from(users).where(eq(users.id, Number(created[0].insertId))).limit(1))[0];
+    // A concurrent sign-in may have created an external account after the first
+    // lookup. Reuse that account; only legacy identities require explicit linking.
+    const emailUser = (await db.select().from(users).where(eq(users.email, email)).limit(1))[0];
+    if (emailUser && !emailUser.openId.startsWith("external:")) {
+      throw new Error("Existing NSOS accounts require explicit identity linking.");
+    }
+    user = emailUser;
+    if (!user) {
+      const created = await db.insert(users).values({ openId: externalOpenId(input.provider), name: input.name?.trim().slice(0, 255) || null, email, avatarUrl, loginMethod: input.provider, lastSignedIn: new Date() });
+      user = (await db.select().from(users).where(eq(users.id, Number(created[0].insertId))).limit(1))[0];
+    }
   }
   if (!user) throw new Error("Unable to create an NSOS account.");
   if (avatarUrl && user.avatarUrl !== avatarUrl) {
@@ -797,12 +804,13 @@ export async function linkExternalAuthIdentity(input: { userId: number; provider
 
   try {
     await db.insert(authIdentities).values({ userId: user.id, provider: input.provider, providerSubject, email, lastUsedAt: new Date() });
-  } catch {
+  } catch (insertError) {
     const racedIdentity = (await db.select().from(authIdentities).where(and(
       eq(authIdentities.provider, input.provider),
       eq(authIdentities.providerSubject, providerSubject),
     )).limit(1))[0];
-    if (!racedIdentity || racedIdentity.userId !== user.id) {
+    if (!racedIdentity) throw insertError;
+    if (racedIdentity.userId !== user.id) {
       throw new Error("This external identity is already linked to another NSOS account.");
     }
     await db.update(authIdentities).set({ lastUsedAt: new Date(), email }).where(eq(authIdentities.id, racedIdentity.id));

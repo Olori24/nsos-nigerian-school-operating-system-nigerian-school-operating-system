@@ -48,6 +48,11 @@ function headerText(value: string | string[] | undefined) {
   return Array.isArray(value) ? value.join("\n") : value ?? "";
 }
 
+function getEmailLinkStateCookie(setCookie: string | string[] | undefined) {
+  const cookie = headerText(setCookie).split("\n").find(value => /^__Host-email_identity_link_[a-f0-9]{64}=/.test(value));
+  return cookie?.split(";", 1)[0];
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -152,6 +157,27 @@ describe("external authentication policy", () => {
     });
   });
 
+  it("returns an actionable conflict when the wrong Google account is selected during linking", async () => {
+    const user = { id: 81, openId: "legacy-user-81", name: "School Owner", email: "owner@example.ng", loginMethod: "legacy", role: "user", sessionId: "active-session-81" };
+    vi.spyOn(sdk, "authenticateRequest").mockResolvedValue(user as any);
+    const linkIdentity = vi.spyOn(database, "linkExternalAuthIdentity").mockRejectedValue(new Error("The verified provider email must match the signed-in NSOS account email."));
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: "access-token" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ sub: "google-subject", email: "different@example.ng", email_verified: true }), { status: 200 })));
+
+    await withAuthRouteServer(async origin => {
+      const sessionCookie = "app_session_id=existing-session-token";
+      const start = await requestRoute(origin + "/api/auth/google/link/start?origin=" + encodeURIComponent("https://nsos.top"), { headers: { cookie: sessionCookie } });
+      expect(start.status).toBe(302);
+      const state = getGoogleState(start.headers["set-cookie"]);
+      const stateCookie = headerText(start.headers["set-cookie"]).split("\\n")[0]?.split(";", 1)[0];
+      const callback = await requestRoute(origin + "/api/auth/google/callback?code=verified-code&state=" + encodeURIComponent(state.state), { headers: { cookie: stateCookie + "; " + sessionCookie } });
+      expect(callback.status).toBe(409);
+      expect(callback.body).toContain("choose the Google account with the matching email");
+      expect(linkIdentity).toHaveBeenCalledWith({ userId: 81, provider: "google", providerSubject: "google-subject", email: "different@example.ng" });
+    });
+  });
+
   it("accepts a passwordless-email request only after the provider accepts delivery", async () => {
     const token = "a".repeat(43);
     vi.spyOn(database, "createAuthMagicLink").mockResolvedValue(token);
@@ -218,7 +244,7 @@ describe("external authentication policy", () => {
       });
       expect(start.status).toBe(202);
       const setCookie = headerText(start.headers["set-cookie"]);
-      const stateCookie = setCookie.split("\n").find(value => value.startsWith("__Host-email_identity_link="))?.split(";", 1)[0];
+      const stateCookie = getEmailLinkStateCookie(start.headers["set-cookie"]);
       expect(stateCookie).toBeTruthy();
       const callback = await requestRoute(origin + "/api/auth/email/verify?token=" + "m".repeat(43), { headers: { cookie: sessionCookie + "; " + stateCookie } });
       expect(callback.status).toBe(302);
@@ -235,6 +261,7 @@ describe("external authentication policy", () => {
     vi.spyOn(database, "getAuthMagicLink").mockResolvedValue({ purpose: "identity_link", initiatingUserId: 81, initiatingSessionId: "active-session-81" } as any);
     vi.spyOn(database, "consumeAuthMagicLink").mockResolvedValue({ email: "owner@example.ng", redirectOrigin: "https://nsos.top", purpose: "identity_link" } as any);
     const linkIdentity = vi.spyOn(database, "linkExternalAuthIdentity");
+    const consumeLink = vi.spyOn(database, "consumeAuthMagicLink");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: "email_link_81" }), { status: 200 })));
 
     await withAuthRouteServer(async origin => {
@@ -244,14 +271,76 @@ describe("external authentication policy", () => {
         headers: { origin: "https://nsos.top", "content-type": "application/json", cookie: sessionCookie },
         body: JSON.stringify({ email: "owner@example.ng", origin: "https://nsos.top" }),
       });
-      const setCookie = headerText(start.headers["set-cookie"]);
-      const stateCookie = setCookie.split("\n").find(value => value.startsWith("__Host-email_identity_link="))?.split(";", 1)[0];
+      expect(start.status).toBe(202);
+      const stateCookie = getEmailLinkStateCookie(start.headers["set-cookie"]);
+      expect(stateCookie).toBeTruthy();
       const callback = await requestRoute(origin + "/api/auth/email/verify?token=" + "m".repeat(43), { headers: { cookie: sessionCookie + "; " + stateCookie } });
       expect(callback.status).toBe(403);
+      expect(callback.body).toContain("session changed or expired");
       expect(linkIdentity).not.toHaveBeenCalled();
+      expect(consumeLink).not.toHaveBeenCalled();
     });
   });
 
+
+  it("keeps overlapping email-link confirmations isolated to their own browser cookies", async () => {
+    const user = { id: 81, openId: "legacy-user-81", name: "School Owner", email: "owner@example.ng", loginMethod: "legacy", role: "user", sessionId: "active-session-81" };
+    const tokenA = "m".repeat(43);
+    const tokenB = "n".repeat(43);
+    vi.spyOn(sdk, "authenticateRequest").mockResolvedValue(user as any);
+    vi.spyOn(database, "createAuthMagicLink").mockResolvedValueOnce(tokenA).mockResolvedValueOnce(tokenB);
+    vi.spyOn(database, "getAuthMagicLink").mockImplementation(async () => ({ purpose: "identity_link", initiatingUserId: 81, initiatingSessionId: "active-session-81" } as any));
+    vi.spyOn(database, "consumeAuthMagicLink").mockImplementation(async () => ({ email: "owner@example.ng", redirectOrigin: "https://nsos.top", purpose: "identity_link" } as any));
+    vi.spyOn(database, "linkExternalAuthIdentity").mockResolvedValue(user as any);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: "email_link_81" }), { status: 200 })));
+
+    await withAuthRouteServer(async origin => {
+      const sessionCookie = "app_session_id=existing-session-token";
+      const requestConfirmation = () => requestRoute(origin + "/api/auth/email/link", {
+        method: "POST",
+        headers: { origin: "https://nsos.top", "content-type": "application/json", cookie: sessionCookie },
+        body: JSON.stringify({ email: "owner@example.ng", origin: "https://nsos.top" }),
+      });
+      const startA = await requestConfirmation();
+      const startB = await requestConfirmation();
+      const cookieA = getEmailLinkStateCookie(startA.headers["set-cookie"]);
+      const cookieB = getEmailLinkStateCookie(startB.headers["set-cookie"]);
+      expect(startA.status).toBe(202);
+      expect(startB.status).toBe(202);
+      expect(cookieA).toBeTruthy();
+      expect(cookieB).toBeTruthy();
+      const cookieNameA = cookieA!.split("=", 1)[0];
+      const cookieNameB = cookieB!.split("=", 1)[0];
+      expect(cookieNameA).not.toBe(cookieNameB);
+
+      const callbackA = await requestRoute(origin + "/api/auth/email/verify?token=" + tokenA, { headers: { cookie: sessionCookie + "; " + cookieA } });
+      expect(callbackA.status).toBe(302);
+      const clearedByA = headerText(callbackA.headers["set-cookie"]);
+      expect(clearedByA).toContain(cookieNameA + "=;");
+      expect(clearedByA).not.toContain(cookieNameB + "=;");
+
+      const callbackB = await requestRoute(origin + "/api/auth/email/verify?token=" + tokenB, { headers: { cookie: sessionCookie + "; " + cookieB } });
+      expect(callbackB.status).toBe(302);
+      expect(callbackB.headers.location).toBe("https://nsos.top/app?identityLinked=email");
+    });
+  });
+
+  it("does not replace a pending email-link cookie when Resend rejects a new confirmation", async () => {
+    const user = { id: 81, openId: "legacy-user-81", name: "School Owner", email: "owner@example.ng", loginMethod: "legacy", role: "user", sessionId: "active-session-81" };
+    vi.spyOn(sdk, "authenticateRequest").mockResolvedValue(user as any);
+    vi.spyOn(database, "createAuthMagicLink").mockResolvedValue("r".repeat(43));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "provider unavailable" }), { status: 503 })));
+
+    await withAuthRouteServer(async origin => {
+      const response = await requestRoute(origin + "/api/auth/email/link", {
+        method: "POST",
+        headers: { origin: "https://nsos.top", "content-type": "application/json", cookie: "app_session_id=existing-session-token" },
+        body: JSON.stringify({ email: "owner@example.ng", origin: "https://nsos.top" }),
+      });
+      expect(response.status).toBe(503);
+      expect(headerText(response.headers["set-cookie"])).not.toContain("__Host-email_identity_link_");
+    });
+  });
 
   it("does not consume an account-link token when an email scanner opens it without the initiating browser cookie", async () => {
     const getLink = vi.spyOn(database, "getAuthMagicLink").mockResolvedValue({ purpose: "identity_link", initiatingUserId: 81, initiatingSessionId: "active-session-81" } as any);

@@ -5,6 +5,7 @@ import { authIdentities, userSecurityActivity, userSessions, users } from "../dr
 
 const suffix = `auth-db-${process.pid}-${Date.now()}`;
 const createdUserIds: number[] = [];
+const createdEmails: string[] = [];
 const createdIdentitySubjects: string[] = [];
 const createdSessionIds: string[] = [];
 
@@ -20,6 +21,7 @@ async function createUser(label: string, email: string) {
   });
   const id = Number(result[0].insertId);
   createdUserIds.push(id);
+  createdEmails.push(email);
   return { id, email };
 }
 
@@ -33,16 +35,24 @@ afterAll(async () => {
   if (createdSessionIds.length) {
     await db.delete(userSessions).where(inArray(userSessions.id, createdSessionIds));
   }
-  if (createdUserIds.length) {
-    await db.delete(userSecurityActivity).where(inArray(userSecurityActivity.userId, createdUserIds));
-    await db.delete(users).where(inArray(users.id, createdUserIds));
+  const cleanupUserIds = new Set(createdUserIds);
+  if (createdEmails.length) {
+    const matchingUsers = await db.select({ id: users.id }).from(users).where(inArray(users.email, createdEmails));
+    for (const user of matchingUsers) cleanupUserIds.add(user.id);
+  }
+  if (cleanupUserIds.size) {
+    const ids = [...cleanupUserIds];
+    await db.delete(userSecurityActivity).where(inArray(userSecurityActivity.userId, ids));
+    await db.delete(users).where(inArray(users.id, ids));
   }
 });
 
 describe("external identity linking against MySQL 8.4", () => {
   it("does not create a second account when a verified provider email belongs to a legacy NSOS user", async () => {
     const legacy = await createUser("legacy-email-owner", `${suffix}-legacy@example.ng`);
-    await expect(resolveExternalAuthIdentity({ provider: "google", providerSubject: `${suffix}-legacy-google`, email: legacy.email, name: "Duplicate Owner" })).rejects.toThrow("Existing NSOS accounts require explicit identity linking.");
+    const providerSubject = `${suffix}-legacy-google`;
+    createdIdentitySubjects.push(providerSubject);
+    await expect(resolveExternalAuthIdentity({ provider: "google", providerSubject, email: legacy.email, name: "Duplicate Owner" })).rejects.toThrow("Existing NSOS accounts require explicit identity linking.");
     const db = await getDb();
     const matches = await db!.select().from(users).where(eq(users.email, legacy.email));
     expect(matches).toHaveLength(1);

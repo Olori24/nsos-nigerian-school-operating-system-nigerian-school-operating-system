@@ -17,9 +17,14 @@ const MAGIC_LINK_TTL_LABEL = "15 minutes";
 const EXTERNAL_AUTH_PROVIDER_TIMEOUT_MS = 10_000;
 
 
-const EMAIL_LINK_STATE_COOKIE = "__Host-email_identity_link";
+const EMAIL_LINK_STATE_COOKIE_PREFIX = "__Host-email_identity_link_";
 
 type EmailIdentityLinkState = { tokenHash: string; userId: number; sessionId: string; expiresAt: number };
+
+function emailIdentityLinkStateCookieName(token: string) {
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  return EMAIL_LINK_STATE_COOKIE_PREFIX + tokenHash;
+}
 
 function signEmailIdentityLinkState(payload: EmailIdentityLinkState) {
   if (!ENV.cookieSecret) throw new Error("Session signing is not configured.");
@@ -29,7 +34,7 @@ function signEmailIdentityLinkState(payload: EmailIdentityLinkState) {
 }
 
 function readEmailIdentityLinkState(req: Request, token: string): EmailIdentityLinkState | undefined {
-  const raw = parseCookieHeader(req.headers.cookie ?? "")[EMAIL_LINK_STATE_COOKIE];
+  const raw = parseCookieHeader(req.headers.cookie ?? "")[emailIdentityLinkStateCookieName(token)];
   if (!raw || !ENV.cookieSecret) return undefined;
   const parts = raw.split(".");
   if (parts.length !== 2 || !parts[0] || !parts[1]) return undefined;
@@ -44,8 +49,8 @@ function readEmailIdentityLinkState(req: Request, token: string): EmailIdentityL
   } catch { return undefined; }
 }
 
-function clearEmailIdentityLinkState(res: Response) {
-  res.clearCookie(EMAIL_LINK_STATE_COOKIE, { path: "/", secure: true, sameSite: "lax", httpOnly: true });
+function clearEmailIdentityLinkState(res: Response, token: string) {
+  res.clearCookie(emailIdentityLinkStateCookieName(token), { path: "/", secure: true, sameSite: "lax", httpOnly: true });
 }
 
 function getStringQuery(req: Request, key: string) {
@@ -251,6 +256,9 @@ export function registerGoogleAuthRoutes(app: Express, rateLimit = createRateLim
       setGoogleSignInNotice(res);
       res.redirect(302, `${loginState.origin}${postSignInPath(loginState.origin)}`);
     } catch (error) {
+      if (error instanceof Error && error.message.includes("verified provider email must match")) {
+        return res.status(409).json({ error: "The Google account you selected does not match the email address on your NSOS account. Restart account linking and choose the Google account with the matching email." });
+      }
       if (error instanceof Error && error.message.includes("explicit identity linking")) {
         return res.status(409).json({ error: "An existing NSOS account uses this verified email. Sign in to that account with its current sign-in method, then link Google from Account security." });
       }
@@ -289,9 +297,10 @@ export function registerEmailAuthRoutes(app: Express, rateLimit = createRateLimi
       const token = await db.createAuthMagicLink({ email, redirectOrigin: origin, purpose: "identity_link", initiatingUserId: user.id, initiatingSessionId: user.sessionId });
       const expiresAt = Date.now() + 15 * 60_000;
       const state = signEmailIdentityLinkState({ tokenHash: createHash("sha256").update(token).digest("hex"), userId: user.id, sessionId: user.sessionId, expiresAt });
-      res.cookie(EMAIL_LINK_STATE_COOKIE, state, { path: "/", httpOnly: true, secure: true, sameSite: "lax", maxAge: 15 * 60_000 });
       const link = origin + "/api/auth/email/verify?token=" + encodeURIComponent(token);
       await sendMagicLinkEmail({ email, link, subject: "Confirm your NSOS account email", text: "Confirm this email address for your existing NSOS account within 15 minutes: " + link, html: "<p>Confirm this email address for your existing NSOS account.</p><p><a href=\"" + link + "\">Confirm email and link account</a></p><p>This link expires in 15 minutes. If you did not request this, ignore this email.</p>" });
+      // Replace browser state only after Resend accepts this confirmation.
+      res.cookie(emailIdentityLinkStateCookieName(token), state, { path: "/", httpOnly: true, secure: true, sameSite: "lax", maxAge: 15 * 60_000 });
       return res.status(202).json({ success: true, message: "If this address can receive confirmation links, one is on its way." });
     } catch (error) {
       if (error instanceof Error && error.message === "Invalid session cookie") return res.status(401).json({ error: "Sign in to the existing NSOS account before linking email." });
@@ -304,9 +313,7 @@ export function registerEmailAuthRoutes(app: Express, rateLimit = createRateLimi
   app.get("/api/auth/email/verify", rateLimit({ namespace: "email-signin-verify", limit: 20, windowMs: 15 * 60_000 }), expressRateLimit({ windowMs: 15 * 60_000, limit: 1_000, standardHeaders: true, legacyHeaders: false }), async (req: Request, res: Response) => {
     const token = getStringQuery(req, "token");
     if (!token || !validMagicLinkToken(token)) return res.status(400).json({ error: "This sign-in link is invalid or has expired." });
-    const linkStateCookie = parseCookieHeader(req.headers.cookie ?? "")[EMAIL_LINK_STATE_COOKIE];
-    const linkState = linkStateCookie ? readEmailIdentityLinkState(req, token) : undefined;
-    clearEmailIdentityLinkState(res);
+    const linkState = readEmailIdentityLinkState(req, token);
     try {
       // Check purpose and stored account/session binding before consuming the token.
       // Email scanners without the initiating browser cookie cannot burn identity-link tokens.
@@ -332,6 +339,7 @@ export function registerEmailAuthRoutes(app: Express, rateLimit = createRateLimi
       if (!origin) throw new Error("The sign-in link does not have a valid destination.");
       if (isIdentityLink && linkState && linkingUser) {
         await db.linkExternalAuthIdentity({ userId: linkingUser.id, provider: "email", providerSubject: link.email, email: link.email });
+        clearEmailIdentityLinkState(res, token);
         return res.redirect(302, origin + "/app?identityLinked=email");
       }
       const user = await db.resolveExternalAuthIdentity({ provider: "email", providerSubject: link.email, email: link.email });
