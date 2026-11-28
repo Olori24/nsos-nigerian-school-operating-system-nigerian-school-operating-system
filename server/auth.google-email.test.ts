@@ -170,7 +170,7 @@ describe("external authentication policy", () => {
       const start = await requestRoute(origin + "/api/auth/google/link/start?origin=" + encodeURIComponent("https://nsos.top"), { headers: { cookie: sessionCookie } });
       expect(start.status).toBe(302);
       const state = getGoogleState(start.headers["set-cookie"]);
-      const stateCookie = headerText(start.headers["set-cookie"]).split("\\n")[0]?.split(";", 1)[0];
+      const stateCookie = headerText(start.headers["set-cookie"]).split("\n")[0]?.split(";", 1)[0];
       const callback = await requestRoute(origin + "/api/auth/google/callback?code=verified-code&state=" + encodeURIComponent(state.state), { headers: { cookie: stateCookie + "; " + sessionCookie } });
       expect(callback.status).toBe(409);
       expect(callback.body).toContain("choose the Google account with the matching email");
