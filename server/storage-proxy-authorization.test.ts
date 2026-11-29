@@ -4,7 +4,7 @@ const db = vi.hoisted(() => ({ getStoredObjectAccessRecord: vi.fn(), getSchoolMe
 const sdk = vi.hoisted(() => ({ authenticateRequest: vi.fn() }));
 vi.mock("../server/db", () => db);
 vi.mock("../server/_core/sdk", () => ({ sdk }));
-vi.mock("../server/_core/env", () => ({ ENV: { forgeApiUrl: "https://forge.example", forgeApiKey: "test-key" } }));
+vi.mock("../server/_core/env", () => ({ ENV: { forgeApiUrl: "https://forge.example", forgeApiKey: "test-key", rapidfileSecretKey: "rapidfile-test-key" } }));
 
 import { isSafeStorageKey, registerStorageProxy } from "./_core/storageProxy";
 
@@ -43,6 +43,23 @@ describe("storage proxy authorization", () => {
     expect(res.code).toBe(307);
     expect(res.destination).toBe("https://signed.example/object");
     expect(sdk.authenticateRequest).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledWith(new URL("https://forge.example/v1/storage/presign/get?path=schools%2F34%2Fwebsite-media%2Flogo%2Fbrand.png"), { headers: { Authorization: "Bearer test-key" } });
+  });
+
+  it("signs Rapidfile private files only after verifying active school membership and permissions", async () => {
+    db.getStoredObjectAccessRecord.mockResolvedValue({ schoolId: 34, scope: "admission_document" });
+    sdk.authenticateRequest.mockResolvedValue({ id: 119 });
+    db.getSchoolMembership.mockResolvedValue({ schoolId: 34, userId: 119, role: "owner", status: "active" });
+    const key = "schools/34/admissions/51/rf-Xy7Kq2Lm9P/passport.png";
+    const res = response();
+    await route()({ params: { 0: key } }, res);
+    expect(res.code).toBe(307);
+    expect(res.destination).toBe("https://signed.example/object");
+    expect(fetch).toHaveBeenCalledWith("https://api.rapidfile.cc/v1/files/Xy7Kq2Lm9P/signed-url", expect.objectContaining({
+      method: "POST",
+      headers: { Authorization: "Bearer rapidfile-test-key", "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn: 3600 }),
+    }));
   });
 
   it("blocks unauthenticated and cross-tenant private document downloads without revealing object existence", async () => {
