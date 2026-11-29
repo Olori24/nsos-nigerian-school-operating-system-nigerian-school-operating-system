@@ -145,6 +145,41 @@ export function getDatabaseRuntimeConfigStatus(databaseUrl: string | undefined) 
   }
 }
 
+export function getSafeDatabaseErrorDiagnostics(error: unknown) {
+  type SafeError = { name: string; code?: string; errno?: number; sqlState?: string };
+  const chain: SafeError[] = [];
+  const seen = new Set<object>();
+  let current: unknown = error;
+
+  for (let depth = 0; depth < 4 && current && (typeof current === "object" || typeof current === "function"); depth += 1) {
+    const value = current as Record<string, unknown>;
+    if (seen.has(value)) break;
+    seen.add(value);
+
+    const rawName = typeof value.name === "string" ? value.name : "UnknownError";
+    const safeName = /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(rawName) ? rawName : "UnknownError";
+    const entry: SafeError = { name: safeName };
+
+    if (typeof value.code === "string" && /^[A-Za-z0-9_]{1,64}$/.test(value.code)) entry.code = value.code;
+    if (typeof value.errno === "number" && Number.isInteger(value.errno) && value.errno >= 0 && value.errno <= 999999) {
+      entry.errno = value.errno;
+    } else if (typeof value.errno === "string" && /^\\d{1,6}$/.test(value.errno)) {
+      entry.errno = Number(value.errno);
+    }
+    const sqlState = typeof value.sqlState === "string" ? value.sqlState : value.sqlstate;
+    if (typeof sqlState === "string" && /^[A-Za-z0-9]{5}$/.test(sqlState)) entry.sqlState = sqlState;
+    chain.push(entry);
+    current = value.cause;
+  }
+
+  const first = chain[0] ?? { name: "UnknownError" };
+  return {
+    errorName: first.name,
+    errorCode: chain.find(item => item.code)?.code ?? "UNKNOWN",
+    errorChain: chain,
+  };
+}
+
 export function databasePoolOptions(uri: string) {
   const parsed = new URL(uri);
   if (parsed.protocol !== "mysql:") {
@@ -2450,11 +2485,9 @@ export async function getSchoolOperatorWorkspace(schoolId: number) {
     try {
       return await read();
     } catch (error) {
-      const failure = error as { name?: unknown; code?: unknown };
       console.error("[NSOS school operator workspace] read failed", {
         operation,
-        errorName: typeof failure?.name === "string" ? failure.name : "UnknownError",
-        errorCode: typeof failure?.code === "string" ? failure.code : "UNKNOWN",
+        ...getSafeDatabaseErrorDiagnostics(error),
         ...getDatabaseRuntimeConfigStatus(process.env.DATABASE_URL),
       });
       throw error;
