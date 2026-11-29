@@ -37,7 +37,7 @@ function fileBytes(data: Buffer | Uint8Array | string): Buffer {
 }
 
 function isPublicObject(key: string): boolean {
-  return key.includes("/website-media/") || key.startsWith("generated/");
+  return key.startsWith("generated/");
 }
 
 async function rapidfileRequest(path: string, init: RequestInit = {}) {
