@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./_core/env", () => ({
   ENV: {
@@ -13,6 +13,10 @@ import { storagePut } from "./storage";
 describe("Rapidfile storage adapter", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("stores school documents privately and returns a provider-neutral protected URL", async () => {
