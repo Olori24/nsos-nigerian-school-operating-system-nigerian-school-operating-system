@@ -23,6 +23,29 @@ describe("NSOS security hardening rules", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("logs only safe database error identifiers when shared rate-limit storage fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const middleware = createRateLimitMiddleware({
+      namespace: "test",
+      limit: 2,
+      windowMs: 1_000,
+      consume: async () => {
+        const error = new Error("sensitive database connection details");
+        Object.assign(error, { code: "ER_NO_SUCH_TABLE" });
+        throw error;
+      },
+    });
+    const response = { set: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await middleware({ baseUrl: "/api", path: "/trpc/test", originalUrl: "/api/trpc/test", ip: "127.0.0.1" } as any, response as any, vi.fn());
+    expect(response.status).toHaveBeenCalledWith(503);
+    expect(log).toHaveBeenCalledWith("[NSOS request protection] rate-limit storage failed", {
+      errorName: "Error",
+      errorCode: "ER_NO_SUCH_TABLE",
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("sensitive database connection details");
+    log.mockRestore();
+  });
+
   it("requires production session secrets to be at least 32 characters", () => {
     const base = { isProduction: true, appId: "app", databaseUrl: "mysql://db", oAuthServerUrl: "https://auth.example" };
     expect(requiredProductionEnvironmentErrors({ ...base, cookieSecret: "short" })).toContain("JWT_SECRET is required in production.");
