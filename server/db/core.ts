@@ -2431,15 +2431,31 @@ export async function answerSchoolOperatorQuestion(input: { schoolId: number; qu
 }
 
 export async function getSchoolOperatorWorkspace(schoolId: number) {
+  const traceWorkspaceRead = async <T>(
+    operation: string,
+    read: () => Promise<T>
+  ): Promise<T> => {
+    try {
+      return await read();
+    } catch (error) {
+      const failure = error as { name?: unknown; code?: unknown };
+      console.error("[NSOS school operator workspace] read failed", {
+        operation,
+        errorName: typeof failure?.name === "string" ? failure.name : "UnknownError",
+        errorCode: typeof failure?.code === "string" ? failure.code : "UNKNOWN",
+      });
+      throw error;
+    }
+  };
   const [profile, workflowPreferences, dashboard, onboarding, commandCenter, insights, launchReadiness, failedAutomation] = await Promise.all([
-    getInstitutionOperatingProfile(schoolId),
-    getSchoolOperatorWorkflowPreferences(schoolId),
-    getDashboardSummary(schoolId),
-    getTenantOnboardingStatus(schoolId),
-    getOperationsCommandCenter(schoolId),
-    listSchoolOperatorInsights(schoolId),
-    getAcademyLaunchReadiness(schoolId),
-    (async () => (await database()).select({ value: sql<number>`count(*)` }).from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), eq(automationJobs.status, "failed"))))(),
+    traceWorkspaceRead("operating-profile", () => getInstitutionOperatingProfile(schoolId)),
+    traceWorkspaceRead("workflow-preferences", () => getSchoolOperatorWorkflowPreferences(schoolId)),
+    traceWorkspaceRead("dashboard-summary", () => getDashboardSummary(schoolId)),
+    traceWorkspaceRead("tenant-onboarding", () => getTenantOnboardingStatus(schoolId)),
+    traceWorkspaceRead("operations-command-center", () => getOperationsCommandCenter(schoolId)),
+    traceWorkspaceRead("operator-insights", () => listSchoolOperatorInsights(schoolId)),
+    traceWorkspaceRead("academy-launch-readiness", () => getAcademyLaunchReadiness(schoolId)),
+    traceWorkspaceRead("failed-automation-count", async () => (await database()).select({ value: sql<number>`count(*)` }).from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), eq(automationJobs.status, "failed")))),
   ]);
   const healthSignals = buildSchoolOperatorHealthSignals({
     attendanceRate: dashboard.attendanceRate,
