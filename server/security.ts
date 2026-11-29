@@ -61,7 +61,12 @@ export function createRateLimitMiddleware(input: { namespace: string; limit: num
       if (decision.allowed) return next();
       res.set({ "Cache-Control": "no-store", "Retry-After": String(decision.retryAfterSeconds) });
       return res.status(429).json({ error: "Too many requests. Please wait and try again." });
-    } catch {
+    } catch (error) {
+      const failure = error as { name?: unknown; code?: unknown };
+      console.error("[NSOS request protection] rate-limit storage failed", {
+        errorName: typeof failure?.name === "string" ? failure.name : "UnknownError",
+        errorCode: typeof failure?.code === "string" ? failure.code : "UNKNOWN",
+      });
       return res.status(503).json({ error: "Request protection is temporarily unavailable. Please retry shortly." });
     }
   };
