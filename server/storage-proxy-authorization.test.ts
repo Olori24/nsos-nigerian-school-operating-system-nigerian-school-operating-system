@@ -12,7 +12,7 @@ type Handler = (req: any, res: any) => Promise<void>;
 
 function route() {
   let handler: Handler | undefined;
-  registerStorageProxy({ get: (_path: string, registered: Handler) => { handler = registered; } } as any);
+  registerStorageProxy({ get: (_path: string, ...handlers: Handler[]) => { handler = handlers[handlers.length - 1]; } } as any);
   return handler!;
 }
 
@@ -24,6 +24,17 @@ describe("storage proxy authorization", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ url: "https://signed.example/object" }) }));
+  });
+
+  it("registers shared and secondary rate limits on both storage routes", () => {
+    const registrations: Array<{ path: string; handlers: Handler[] }> = [];
+    registerStorageProxy({ get: (path: string, ...handlers: Handler[]) => registrations.push({ path, handlers }) } as any);
+
+    expect(registrations.map(route => route.path)).toEqual(["/file-storage/*", "/manus-storage/*"]);
+    for (const registration of registrations) {
+      expect(registration.handlers).toHaveLength(3);
+      expect(registration.handlers.every(handler => typeof handler === "function")).toBe(true);
+    }
   });
 
   it("rejects unknown and traversal-style keys before signing or authentication", async () => {
