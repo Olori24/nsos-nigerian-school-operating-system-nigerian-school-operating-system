@@ -46,6 +46,20 @@ describe("storage proxy authorization", () => {
     expect(fetch).toHaveBeenCalledWith(new URL("https://forge.example/v1/storage/presign/get?path=schools%2F34%2Fwebsite-media%2Flogo%2Fbrand.png"), { headers: { Authorization: "Bearer test-key" } });
   });
 
+  it("allows only selected published Rapidfile website media without a session", async () => {
+    db.getStoredObjectAccessRecord.mockResolvedValue({ schoolId: 34, scope: "public_website_media" });
+    const key = "schools/34/website-media/logo/rf-Xy7Kq2Lm9P/brand.png";
+    const res = response();
+    await route()({ params: { 0: key } }, res);
+    expect(res.code).toBe(307);
+    expect(res.destination).toBe("https://signed.example/object");
+    expect(sdk.authenticateRequest).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledWith("https://api.rapidfile.cc/v1/files/Xy7Kq2Lm9P/signed-url", expect.objectContaining({
+      method: "POST",
+      headers: { Authorization: "Bearer rapidfile-test-key", "Content-Type": "application/json" },
+    }));
+  });
+
   it("signs Rapidfile private files only after verifying active school membership and permissions", async () => {
     db.getStoredObjectAccessRecord.mockResolvedValue({ schoolId: 34, scope: "admission_document" });
     sdk.authenticateRequest.mockResolvedValue({ id: 119 });
