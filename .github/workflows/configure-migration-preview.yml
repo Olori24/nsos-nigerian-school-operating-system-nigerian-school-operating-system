@@ -1,0 +1,79 @@
+name: Configure NSOS Migration Preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type CONFIGURE_NSOS_MIGRATION_PREVIEW to update migration Preview variables"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nsos-migration-preview-config
+  cancel-in-progress: false
+
+jobs:
+  configure:
+    # This workflow may only be dispatched from main; it writes to one fixed Preview branch.
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'CONFIGURE_NSOS_MIGRATION_PREVIEW'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 5
+    steps:
+      - name: Validate staging database and Vercel credentials
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$VERCEL_TOKEN" || { echo "::error::Missing staging environment secret VERCEL_TOKEN"; exit 1; }
+          test -n "$DATABASE_URL" || { echo "::error::Missing GitHub secret STAGING_DATABASE_URL"; exit 1; }
+          node --input-type=module <<'NODE'
+          const url = new URL(process.env.DATABASE_URL);
+          if (url.protocol !== "mysql:") throw new Error("Refusing: staging database must use mysql:");
+          if (url.hostname !== "gateway01.ap-northeast-1.prod.aws.tidbcloud.com") throw new Error("Refusing: unexpected staging database host");
+          if (url.port !== "4000") throw new Error("Refusing: unexpected staging database port");
+          if (decodeURIComponent(url.pathname.slice(1)) !== "nsos_staging") throw new Error("Refusing: database must be nsos_staging");
+          if (!url.searchParams.has("ssl")) throw new Error("Refusing: database TLS settings are required");
+          console.log("Staging database target validated; credential values withheld.");
+          NODE
+
+      - name: Configure Vercel Preview variables for migration branch
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          VERCEL_PROJECT_ID: prj_xjIPyNyC6VIs6tE0Hb0ODcfBbqTs
+          VERCEL_TEAM_ID: team_NKFPuLmPv9szBq7kwqFVfafV
+          PREVIEW_BRANCH: migration/rapidfile-storage-adapter
+          AUTH_EMAIL_FROM: "NSOS <hello@nsos.top>"
+        shell: bash
+        run: |
+          set -euo pipefail
+          JWT_SECRET="$(openssl rand -base64 48 | tr -d '\\n')"
+          api="https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/env?teamId=$VERCEL_TEAM_ID&upsert=true"
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"; unset JWT_SECRET DATABASE_URL VERCEL_TOKEN' EXIT
+
+          upsert_env() {
+            local key="$1" value="$2" type="$3"
+            local payload status error_code
+            payload="$(jq -n --arg key "$key" --arg value "$value" --arg type "$type" --arg branch "$PREVIEW_BRANCH" \
+              '{key:$key,value:$value,type:$type,target:["preview"],gitBranch:$branch}')"
+            status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+              -X POST -H "Authorization: Bearer $VERCEL_TOKEN" \
+              -H "Content-Type: application/json" --data "$payload" "$api")"
+            if [[ ! "$status" =~ ^2[0-9][0-9]$ ]]; then
+              error_code="$(jq -r '.error.code // .errorCode // "not_provided"' "$response_file" 2>/dev/null || echo "unavailable")"
+              echo "::error::Vercel rejected $key (HTTP $status; code: $error_code). Response body withheld."
+              exit 1
+            fi
+            echo "Configured $key for Preview branch only."
+          }
+
+          upsert_env DATABASE_URL "$DATABASE_URL" sensitive
+          upsert_env JWT_SECRET "$JWT_SECRET" sensitive
+          upsert_env AUTH_EMAIL_FROM "$AUTH_EMAIL_FROM" plain
+          echo "Migration Preview variables configured. RAPIDFILE_SECRET_KEY was left unchanged."
