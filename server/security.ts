@@ -51,13 +51,13 @@ export function getRequestClientKey(req: Pick<Request, "headers" | "ip">) {
   return req.ip || "unknown";
 }
 
-export function createRateLimitMiddleware(input: { namespace: string; limit: number; windowMs: number; matcher?: (requestPath: string) => boolean; consume?: typeof consumeSharedRateLimit }): RequestHandler {
+export function createRateLimitMiddleware(input: { namespace: string; limit: number; windowMs: number; routeKey?: string; matcher?: (requestPath: string) => boolean; consume?: typeof consumeSharedRateLimit }): RequestHandler {
   const consume = input.consume ?? consumeSharedRateLimit;
   return async (req, res, next) => {
     const requestPath = `${req.baseUrl}${req.path}`;
     if (input.matcher && !input.matcher(req.originalUrl)) return next();
     try {
-      const decision = await consume({ namespace: input.namespace, route: requestPath, clientKey: getRequestClientKey(req), limit: input.limit, windowMs: input.windowMs });
+      const decision = await consume({ namespace: input.namespace, route: input.routeKey ?? requestPath, clientKey: getRequestClientKey(req), limit: input.limit, windowMs: input.windowMs });
       if (decision.allowed) return next();
       res.set({ "Cache-Control": "no-store", "Retry-After": String(decision.retryAfterSeconds) });
       return res.status(429).json({ error: "Too many requests. Please wait and try again." });

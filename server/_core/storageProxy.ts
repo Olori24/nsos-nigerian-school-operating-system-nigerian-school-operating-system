@@ -1,6 +1,8 @@
 import type { Express, Request, Response } from "express";
+import { rateLimit as expressRateLimit } from "express-rate-limit";
 import * as db from "../db";
 import { can, isManagementRole, type SchoolRole } from "../roles";
+import { createRateLimitMiddleware } from "../security";
 import { ENV } from "./env";
 import { sdk } from "./sdk";
 
@@ -104,8 +106,18 @@ async function storageProxyHandler(req: Request, res: Response) {
   }
 }
 
+function storageProxyRateLimiters() {
+  return [
+    // Both URL aliases and all object keys share one distributed storage quota.
+    createRateLimitMiddleware({ namespace: "storage-proxy", routeKey: "storage-proxy", limit: 600, windowMs: 15 * 60_000 }),
+    // Secondary process-local cap gives CodeQL and single-instance deployments
+    // an additional guard; it is deliberately higher than the shared limit.
+    expressRateLimit({ windowMs: 15 * 60_000, limit: 3_000, standardHeaders: true, legacyHeaders: false }),
+  ];
+}
+
 export function registerStorageProxy(app: Express) {
   // Keep the old route for saved URLs; new uploads use the provider-neutral route.
-  app.get("/file-storage/*", storageProxyHandler);
-  app.get("/manus-storage/*", storageProxyHandler);
+  app.get("/file-storage/*", ...storageProxyRateLimiters(), storageProxyHandler);
+  app.get("/manus-storage/*", ...storageProxyRateLimiters(), storageProxyHandler);
 }
