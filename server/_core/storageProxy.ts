@@ -108,8 +108,8 @@ async function storageProxyHandler(req: Request, res: Response) {
 
 function storageProxyRateLimiters() {
   return [
-    // The database-backed limit is shared across instances and is authoritative.
-    createRateLimitMiddleware({ namespace: "storage-proxy", limit: 600, windowMs: 15 * 60_000 }),
+    // Both URL aliases and all object keys share one distributed storage quota.
+    createRateLimitMiddleware({ namespace: "storage-proxy", routeKey: "storage-proxy", limit: 600, windowMs: 15 * 60_000 }),
     // Secondary process-local cap gives CodeQL and single-instance deployments
     // an additional guard; it is deliberately higher than the shared limit.
     expressRateLimit({ windowMs: 15 * 60_000, limit: 3_000, standardHeaders: true, legacyHeaders: false }),
