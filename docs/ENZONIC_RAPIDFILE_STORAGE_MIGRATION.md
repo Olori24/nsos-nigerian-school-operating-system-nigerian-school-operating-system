@@ -6,9 +6,9 @@ This change routes **new file writes** through Rapidfile when `RAPIDFILE_SECRET_
 
 ## Storage behavior
 
-- New school website media is uploaded as public Rapidfile files and stores the returned CDN URL.
+- New school website media is uploaded as private Rapidfile files. Only a selected logo or hero image on a published site is exposed through the authorization-aware NSOS proxy; unselected media remains restricted to school management.
 - New admission, knowledge-library, curriculum and payment-evidence objects are uploaded as private Rapidfile files.
-- Private Rapidfile objects are addressed by a provider-neutral `/file-storage/...` URL. The server verifies the NSOS database record, active school membership and role permissions before creating a one-hour Rapidfile signed URL.
+- Private Rapidfile objects, including school website media, are addressed by a provider-neutral `/file-storage/...` URL. The server verifies the NSOS database record, active school membership and role permissions before creating a one-hour Rapidfile signed URL. Published selected logo/hero media is the only school media scope allowed without a session.
 - New Rapidfile storage keys include the Rapidfile file ID in a path segment. The existing database ownership checks continue to use the full stored key.
 - Existing object URLs and keys continue to work through the legacy `/manus-storage/...` route and Forge signing fallback. The old route is retained for previously stored links.
 
