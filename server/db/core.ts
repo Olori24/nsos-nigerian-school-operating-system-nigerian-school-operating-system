@@ -133,6 +133,18 @@ let _pool: Pool | null = null;
 export const DB_POOL_CONNECTION_LIMIT = 5;
 export const DB_POOL_QUEUE_LIMIT = 20;
 
+export function getDatabaseRuntimeConfigStatus(databaseUrl: string | undefined) {
+  if (!databaseUrl) {
+    return { databaseUrlState: "missing" as const, databaseUrlProtocol: "missing" as const };
+  }
+  try {
+    const protocol = new URL(databaseUrl).protocol.replace(/:$/, "");
+    return { databaseUrlState: "present" as const, databaseUrlProtocol: protocol };
+  } catch {
+    return { databaseUrlState: "present" as const, databaseUrlProtocol: "invalid" as const };
+  }
+}
+
 export function databasePoolOptions(uri: string) {
   const parsed = new URL(uri);
   if (parsed.protocol !== "mysql:") {
@@ -2443,6 +2455,7 @@ export async function getSchoolOperatorWorkspace(schoolId: number) {
         operation,
         errorName: typeof failure?.name === "string" ? failure.name : "UnknownError",
         errorCode: typeof failure?.code === "string" ? failure.code : "UNKNOWN",
+        ...getDatabaseRuntimeConfigStatus(process.env.DATABASE_URL),
       });
       throw error;
     }
