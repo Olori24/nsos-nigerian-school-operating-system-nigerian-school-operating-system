@@ -47,7 +47,6 @@ async function rapidfileRequest(path: string, init: RequestInit = {}) {
     headers: {
       Authorization: `Bearer ${ENV.rapidfileSecretKey}`,
       ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...init.headers,
     },
   });
   if (!response.ok) {
@@ -76,7 +75,7 @@ async function rapidfileStoragePut(key: string, data: Buffer | Uint8Array | stri
   const uploadResponse = await fetch(created.upload.url, {
     method: "PUT",
     headers: { "Content-Type": contentType },
-    body: bytes,
+    body: new Blob([bytes as any], { type: contentType }),
   });
   if (!uploadResponse.ok) {
     const detail = await uploadResponse.text().catch(() => "");
