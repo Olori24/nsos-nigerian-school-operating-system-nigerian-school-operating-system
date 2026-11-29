@@ -24,10 +24,11 @@ The old `BUILT_IN_FORGE_API_URL` and `BUILT_IN_FORGE_API_KEY` are still required
 2. Deploy this adapter to an isolated preview and run the storage unit tests.
 3. Test public website images and private documents with at least two school tenants and multiple roles. Confirm anonymous and cross-tenant reads return 404.
 4. Inventory legacy object keys and obtain a read-only source export or supported source credentials.
-5. Import legacy objects to Rapidfile with stable `customId` values, then reconcile every source key to its Rapidfile file ID. Do not delete the source objects.
-6. Verify object counts, byte totals, MIME types, representative file hashes and download behavior.
-7. Keep the legacy read fallback until all database references and user journeys have been verified against Rapidfile.
-8. Remove Forge storage credentials and legacy route only in a separately reviewed change after the migration is complete.
+5. Confirm whether the legacy store can provide S3-compatible read-only credentials or valid HTTPS download URLs. Rapidfile supports server-to-server imports from S3-compatible sources and URL lists; do not assume Manus Forge is directly S3-compatible without evidence.
+6. Import legacy objects to Rapidfile with each original object key as its stable `customId`, then reconcile every source key to its Rapidfile file ID. Do not delete the source objects.
+7. Verify object counts, byte totals, MIME types, representative file hashes and download behavior.
+8. Keep the legacy read fallback until all database references and user journeys have been verified against Rapidfile.
+9. Remove Forge storage credentials and legacy route only in a separately reviewed change after the migration is complete.
 
 ## Known limitations
 
