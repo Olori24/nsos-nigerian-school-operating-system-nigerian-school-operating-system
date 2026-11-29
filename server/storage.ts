@@ -134,7 +134,8 @@ export async function storageGetSignedUrl(relKey: string): Promise<string> {
   const key = normalizeKey(relKey);
   const rapidfileSegment = key.split("/").find(segment => segment.startsWith("rf-"));
   const rapidfileId = rapidfileSegment?.slice(3);
-    const response = await rapidfileRequest(`/files/${encodeURIComponent(rapidfileId!)}/signed-url`, {
+  if (rapidfileId && ENV.rapidfileSecretKey) {
+    const response = await rapidfileRequest(`/files/${encodeURIComponent(rapidfileId)}/signed-url`, {
       method: "POST",
       body: JSON.stringify({ expiresIn: 3600 }),
     });
