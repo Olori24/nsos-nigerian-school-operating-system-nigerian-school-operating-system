@@ -8,7 +8,6 @@ const testEnv: Record<string, string> = {
   AUTH_EMAIL_FROM: "NSOS <onboarding@resend.dev>",
   BUILT_IN_FORGE_API_URL: "https://forge.test.local",
   BUILT_IN_FORGE_API_KEY: "nsos-vitest-forge-api-key",
-  RAPIDFILE_SECRET_KEY: "nsos-vitest-rapidfile-secret",
 };
 
 for (const [key, value] of Object.entries(testEnv)) {
