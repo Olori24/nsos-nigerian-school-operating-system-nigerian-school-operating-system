@@ -108,7 +108,7 @@ async function legacyForgeStoragePut(key: string, data: Buffer | Uint8Array | st
   const uploadResp = await fetch(uploadUrl, {
     method: "PUT",
     headers: { "Content-Type": contentType },
-    body: fileBytes(data),
+    body: new Blob([fileBytes(data) as any], { type: contentType }),
   });
   if (!uploadResp.ok) throw new Error(`Legacy storage upload failed (${uploadResp.status})`);
   return { key, url: `/manus-storage/${key}` };
