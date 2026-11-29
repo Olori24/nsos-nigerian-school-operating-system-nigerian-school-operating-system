@@ -52,7 +52,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          JWT_SECRET="$(openssl rand -base64 48 | tr -d '\\n')"
+          JWT_SECRET="$(openssl rand -hex 48)"
           api="https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/env?teamId=$VERCEL_TEAM_ID&upsert=true"
           response_file="$(mktemp)"
           trap 'rm -f "$response_file"; unset JWT_SECRET DATABASE_URL VERCEL_TOKEN' EXIT
