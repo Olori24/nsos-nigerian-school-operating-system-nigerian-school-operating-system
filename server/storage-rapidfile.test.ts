@@ -54,21 +54,21 @@ describe("Rapidfile storage adapter", () => {
     expect(uploadCall[1]).toMatchObject({ method: "PUT", headers: { "Content-Type": "image/png" } });
   });
 
-  it("publishes approved school website media to the Rapidfile CDN", async () => {
+  it("keeps school website media private until the NSOS publishing rules allow access", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({
-        file: { id: "AbCdEf1234", url: "https://cdn.rapidfile.cc/AbCdEf1234/logo.png" },
+        file: { id: "AbCdEf1234", url: null },
         upload: { method: "PUT", url: "https://upload.rapidfile.test/public" },
       }), { status: 200, headers: { "Content-Type": "application/json" } }))
       .mockResolvedValueOnce(new Response(JSON.stringify({
-        file: { status: "ready", url: "https://cdn.rapidfile.cc/AbCdEf1234/logo.png" },
+        file: { status: "ready", url: null },
       }), { status: 200, headers: { "Content-Type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await storagePut("schools/34/website-media/logo/logo.png", Buffer.from("image"), "image/png");
 
-    expect(result.url).toBe("https://cdn.rapidfile.cc/AbCdEf1234/logo.png");
+    expect(result.url).toBe(`/file-storage/${result.key}`);
     const createBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
-    expect(createBody.acl).toBe("public");
+    expect(createBody.acl).toBe("private");
   });
 });
