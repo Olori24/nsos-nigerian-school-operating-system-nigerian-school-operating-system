@@ -48,6 +48,8 @@ jobs:
           VERCEL_PROJECT_ID: prj_xjIPyNyC6VIs6tE0Hb0ODcfBbqTs
           VERCEL_TEAM_ID: team_NKFPuLmPv9szBq7kwqFVfafV
           PREVIEW_BRANCH: migration/rapidfile-storage-adapter
+          SOURCE_GOOGLE_CLIENT_ID_ENV_ID: ET5lIeaIusjLX8ja
+          SOURCE_GOOGLE_CLIENT_SECRET_ENV_ID: v43pZlOWoBGOl4Zt
           AUTH_EMAIL_FROM: "NSOS <hello@nsos.top>"
         shell: bash
         run: |
@@ -55,7 +57,7 @@ jobs:
           JWT_SECRET="$(openssl rand -hex 48)"
           api="https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/env?teamId=$VERCEL_TEAM_ID&upsert=true"
           response_file="$(mktemp)"
-          trap 'rm -f "$response_file"; unset JWT_SECRET DATABASE_URL VERCEL_TOKEN' EXIT
+          trap 'rm -f "$response_file"; unset JWT_SECRET DATABASE_URL VERCEL_TOKEN GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET' EXIT
 
           upsert_env() {
             local key="$1" value="$2" type="$3"
@@ -73,7 +75,31 @@ jobs:
             echo "Configured $key for Preview branch only."
           }
 
+          fetch_source_secret() {
+            local key="$1" id="$2" value status
+            status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+              -H "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v1/projects/$VERCEL_PROJECT_ID/env/$id?teamId=$VERCEL_TEAM_ID")"
+            if [[ "$status" != "200" ]]; then
+              echo "::error::Could not retrieve existing $key from its source Preview scope (HTTP $status). Response body withheld."
+              exit 1
+            fi
+            value="$(jq -er --arg key "$key" 'select(.key == $key and .decrypted == true) | .value | strings | select(length > 0)' "$response_file")" || {
+              echo "::error::Vercel did not return a decrypted value for $key. No replacement was attempted."
+              exit 1
+            }
+            echo "::add-mask::$value"
+            printf -v "$key" '%s' "$value"
+          }
+
+          # Read only the two known Google credentials from the existing isolated Preview branch.
+          # Values remain in this runner process and are never printed or written to workflow outputs.
+          fetch_source_secret GOOGLE_CLIENT_ID "$SOURCE_GOOGLE_CLIENT_ID_ENV_ID"
+          fetch_source_secret GOOGLE_CLIENT_SECRET "$SOURCE_GOOGLE_CLIENT_SECRET_ENV_ID"
+
+          upsert_env GOOGLE_CLIENT_ID "$GOOGLE_CLIENT_ID" sensitive
+          upsert_env GOOGLE_CLIENT_SECRET "$GOOGLE_CLIENT_SECRET" sensitive
           upsert_env DATABASE_URL "$DATABASE_URL" sensitive
           upsert_env JWT_SECRET "$JWT_SECRET" sensitive
           upsert_env AUTH_EMAIL_FROM "$AUTH_EMAIL_FROM" plain
-          echo "Migration Preview variables configured. RAPIDFILE_SECRET_KEY was left unchanged."
+          echo "Migration Preview variables configured. Production and RAPIDFILE_SECRET_KEY were left unchanged."
