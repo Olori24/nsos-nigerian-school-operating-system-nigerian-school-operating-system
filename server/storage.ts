@@ -12,11 +12,11 @@ function getForgeConfig() {
   if (!forgeUrl || !forgeKey) {
     throw new Error("Legacy storage is unavailable. Configure RAPIDFILE_SECRET_KEY or the legacy Forge credentials while old files are being migrated.");
   }
-  return { forgeUrl: forgeUrl.replace(/\\/+$/, ""), forgeKey };
+  return { forgeUrl: forgeUrl.replace(new RegExp("/+$"), ""), forgeKey };
 }
 
 function normalizeKey(relKey: string): string {
-  return relKey.replace(/^\\/+/, "");
+  return relKey.replace(new RegExp("^/+"), "");
 }
 
 function appendHashSuffix(relKey: string): string {
@@ -132,9 +132,9 @@ export async function storageGet(relKey: string): Promise<{ key: string; url: st
 
 export async function storageGetSignedUrl(relKey: string): Promise<string> {
   const key = normalizeKey(relKey);
-  const match = /(?:^|\\/)rf-([A-Za-z0-9_-]{6,64})(?:\\/|$)/.exec(key);
-  if (match && ENV.rapidfileSecretKey) {
-    const response = await rapidfileRequest(`/files/${encodeURIComponent(match[1]!)}/signed-url`, {
+  const rapidfileSegment = key.split("/").find(segment => segment.startsWith("rf-"));
+  const rapidfileId = rapidfileSegment?.slice(3);
+    const response = await rapidfileRequest(`/files/${encodeURIComponent(rapidfileId!)}/signed-url`, {
       method: "POST",
       body: JSON.stringify({ expiresIn: 3600 }),
     });
