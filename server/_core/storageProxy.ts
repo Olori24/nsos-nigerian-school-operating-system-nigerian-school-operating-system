@@ -1,11 +1,19 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
+import { rateLimit as expressRateLimit } from "express-rate-limit";
 import * as db from "../db";
 import { can, isManagementRole, type SchoolRole } from "../roles";
+import { createRateLimitMiddleware } from "../security";
 import { ENV } from "./env";
 import { sdk } from "./sdk";
 
+const RAPIDFILE_API = "https://api.rapidfile.cc/v1";
+
 export function isSafeStorageKey(key: string) {
   return key.length > 0 && key.length <= 1024 && /^[A-Za-z0-9._/-]+$/.test(key) && !key.includes("..") && /^schools\/[1-9]\d*\//.test(key);
+}
+
+function rapidfileIdFromKey(key: string) {
+  return /(?:^|\/)rf-([A-Za-z0-9_-]{6,64})(?:\/|$)/.exec(key)?.[1];
 }
 
 function canReadStoredObject(record: db.StoredObjectAccessRecord, input: { userId: number; role: SchoolRole }) {
@@ -16,68 +24,100 @@ function canReadStoredObject(record: db.StoredObjectAccessRecord, input: { userI
   return can(input.role, "finance.read") || (can(input.role, "portal.read") && record.createdBy === input.userId);
 }
 
-export function registerStorageProxy(app: Express) {
-  app.get("/manus-storage/*", async (req, res) => {
-    const key = (req.params as Record<string, string>)[0];
-    if (!key || !isSafeStorageKey(key)) {
+async function storageProxyHandler(req: Request, res: Response) {
+  const key = (req.params as Record<string, string>)[0];
+  if (!key || !isSafeStorageKey(key)) {
+    res.status(404).send("File not found");
+    return;
+  }
+
+  const rapidfileId = rapidfileIdFromKey(key);
+  if (rapidfileId && !ENV.rapidfileSecretKey) {
+    res.status(500).send("Rapidfile storage is not configured");
+    return;
+  }
+  if (!rapidfileId && (!ENV.forgeApiUrl || !ENV.forgeApiKey)) {
+    res.status(503).send("Legacy file storage is not available");
+    return;
+  }
+
+  try {
+    const record = await db.getStoredObjectAccessRecord(key);
+    if (!record) {
       res.status(404).send("File not found");
       return;
     }
 
-    if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
-      res.status(500).send("Storage proxy not configured");
-      return;
-    }
-
-    try {
-      const record = await db.getStoredObjectAccessRecord(key);
-      if (!record) {
+    if (record.scope !== "public_website_media") {
+      let user;
+      try {
+        user = await sdk.authenticateRequest(req);
+      } catch {
         res.status(404).send("File not found");
         return;
       }
-
-      if (record.scope !== "public_website_media") {
-        let user;
-        try {
-          user = await sdk.authenticateRequest(req);
-        } catch {
-          res.status(404).send("File not found");
-          return;
-        }
-        const membership = await db.getSchoolMembership(user.id, record.schoolId);
-        if (!membership || membership.schoolId !== record.schoolId || membership.status !== "active" || !canReadStoredObject(record, { userId: user.id, role: membership.role as SchoolRole })) {
-          res.status(404).send("File not found");
-          return;
-        }
+      const membership = await db.getSchoolMembership(user.id, record.schoolId);
+      if (!membership || membership.schoolId !== record.schoolId || membership.status !== "active" || !canReadStoredObject(record, { userId: user.id, role: membership.role as SchoolRole })) {
+        res.status(404).send("File not found");
+        return;
       }
+    }
 
-      const forgeUrl = new URL(
-        "v1/storage/presign/get",
-        ENV.forgeApiUrl.replace(/\/+$/, "") + "/",
-      );
-      forgeUrl.searchParams.set("path", key);
-
-      const forgeResp = await fetch(forgeUrl, {
-        headers: { Authorization: `Bearer ${ENV.forgeApiKey}` },
+    let downloadUrl: string;
+    if (rapidfileId) {
+      const rapidfileResp = await fetch(`${RAPIDFILE_API}/files/${encodeURIComponent(rapidfileId)}/signed-url`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${ENV.rapidfileSecretKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ expiresIn: 3600 }),
       });
-
-      if (!forgeResp.ok) {
-        console.error("[StorageProxy] forge signing failed", { status: forgeResp.status });
+      if (!rapidfileResp.ok) {
+        console.error("[StorageProxy] Rapidfile signing failed", { status: rapidfileResp.status });
         res.status(502).send("Storage backend error");
         return;
       }
-
-      const { url } = (await forgeResp.json()) as { url: string };
-      if (!url) {
-        res.status(502).send("Empty signed URL from backend");
+      const signed = await rapidfileResp.json() as { url?: string };
+      downloadUrl = signed.url ?? "";
+    } else {
+      // Legacy fallback is deliberately retained only for pre-migration objects.
+      const forgeUrl = new URL("v1/storage/presign/get", ENV.forgeApiUrl.replace(/\/+$/, "") + "/");
+      forgeUrl.searchParams.set("path", key);
+      const forgeResp = await fetch(forgeUrl, { headers: { Authorization: `Bearer ${ENV.forgeApiKey}` } });
+      if (!forgeResp.ok) {
+        console.error("[StorageProxy] legacy storage signing failed", { status: forgeResp.status });
+        res.status(502).send("Storage backend error");
         return;
       }
-
-      res.set("Cache-Control", "no-store");
-      res.redirect(307, url);
-    } catch (err) {
-      console.error("[StorageProxy] failed:", err);
-      res.status(502).send("Storage proxy error");
+      const signed = await forgeResp.json() as { url?: string };
+      downloadUrl = signed.url ?? "";
     }
-  });
+
+    if (!downloadUrl) {
+      res.status(502).send("Empty signed URL from storage backend");
+      return;
+    }
+    res.set("Cache-Control", "no-store");
+    res.redirect(307, downloadUrl);
+  } catch (err) {
+    console.error("[StorageProxy] failed:", err);
+    res.status(502).send("Storage proxy error");
+  }
+}
+
+function storageProxyRateLimiters() {
+  return [
+    // Both URL aliases and all object keys share one distributed storage quota.
+    createRateLimitMiddleware({ namespace: "storage-proxy", routeKey: "storage-proxy", limit: 600, windowMs: 15 * 60_000 }),
+    // Secondary process-local cap gives CodeQL and single-instance deployments
+    // an additional guard; it is deliberately higher than the shared limit.
+    expressRateLimit({ windowMs: 15 * 60_000, limit: 3_000, standardHeaders: true, legacyHeaders: false }),
+  ];
+}
+
+export function registerStorageProxy(app: Express) {
+  // Keep the old route for saved URLs; new uploads use the provider-neutral route.
+  app.get("/file-storage/*", ...storageProxyRateLimiters(), storageProxyHandler);
+  app.get("/manus-storage/*", ...storageProxyRateLimiters(), storageProxyHandler);
 }
