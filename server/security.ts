@@ -51,6 +51,34 @@ export function getRequestClientKey(req: Pick<Request, "headers" | "ip">) {
   return req.ip || "unknown";
 }
 
+const safeRateLimitDatabaseCodes = new Set([
+  "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH",
+  "ENOTFOUND", "EAI_AGAIN", "ER_ACCESS_DENIED_ERROR",
+  "ER_BAD_DB_ERROR", "ER_NO_SUCH_TABLE", "PROTOCOL_CONNECTION_LOST",
+  "HANDSHAKE_SSL_ERROR", "CERT_HAS_EXPIRED", "DEPTH_ZERO_SELF_SIGNED_CERT",
+]);
+
+function getSafeRateLimitDatabaseErrorCode(error: unknown): string {
+  let current = error;
+  for (let depth = 0; depth < 5 && current && typeof current === "object"; depth++) {
+    const item = current as { code?: unknown; message?: unknown; cause?: unknown };
+    if (typeof item.code === "string" && safeRateLimitDatabaseCodes.has(item.code)) return item.code;
+    if (typeof item.message === "string") {
+      const message = item.message.toLowerCase();
+      if (/doesn't exist|does not exist|no such table/.test(message)) return "ER_NO_SUCH_TABLE";
+      if (/unknown database|database .* does not exist/.test(message)) return "ER_BAD_DB_ERROR";
+      if (/access denied|authentication failed|invalid password/.test(message)) return "ER_ACCESS_DENIED_ERROR";
+      if (/certificate|tls|ssl|handshake/.test(message)) return "TLS_OR_CERTIFICATE_FAILURE";
+      if (/connection refused/.test(message)) return "ECONNREFUSED";
+      if (/connection reset|socket hang up/.test(message)) return "ECONNRESET";
+      if (/timed out|timeout/.test(message)) return "ETIMEDOUT";
+      if (/getaddrinfo.*(not found|temporary)/.test(message)) return "ENOTFOUND";
+    }
+    current = item.cause;
+  }
+  return "UNKNOWN";
+}
+
 export function createRateLimitMiddleware(input: { namespace: string; limit: number; windowMs: number; routeKey?: string; matcher?: (requestPath: string) => boolean; consume?: typeof consumeSharedRateLimit }): RequestHandler {
   const consume = input.consume ?? consumeSharedRateLimit;
   return async (req, res, next) => {
@@ -62,10 +90,10 @@ export function createRateLimitMiddleware(input: { namespace: string; limit: num
       res.set({ "Cache-Control": "no-store", "Retry-After": String(decision.retryAfterSeconds) });
       return res.status(429).json({ error: "Too many requests. Please wait and try again." });
     } catch (error) {
-      const failure = error as { name?: unknown; code?: unknown };
+      const failure = error as { name?: unknown };
       console.error("[NSOS request protection] rate-limit storage failed", {
         errorName: typeof failure?.name === "string" ? failure.name : "UnknownError",
-        errorCode: typeof failure?.code === "string" ? failure.code : "UNKNOWN",
+        errorCode: getSafeRateLimitDatabaseErrorCode(error),
       });
       return res.status(503).json({ error: "Request protection is temporarily unavailable. Please retry shortly." });
     }
