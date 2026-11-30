@@ -2438,11 +2438,38 @@ export async function getSchoolOperatorWorkspace(schoolId: number) {
     try {
       return await read();
     } catch (error) {
-      const failure = error as { name?: unknown; code?: unknown };
+      const failure = error as { name?: unknown; code?: unknown; errno?: unknown; sqlState?: unknown; message?: unknown; cause?: unknown };
+      const safeCodes = new Set([
+        "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH",
+        "ENOTFOUND", "EAI_AGAIN", "ER_ACCESS_DENIED_ERROR",
+        "ER_BAD_DB_ERROR", "ER_NO_SUCH_TABLE", "PROTOCOL_CONNECTION_LOST",
+        "HANDSHAKE_SSL_ERROR", "CERT_HAS_EXPIRED", "DEPTH_ZERO_SELF_SIGNED_CERT",
+      ]);
+      const classify = (value: unknown): string => {
+        let current = value;
+        for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
+          const item = current as { code?: unknown; errno?: unknown; sqlState?: unknown; message?: unknown; cause?: unknown };
+          if (typeof item.code === "string" && safeCodes.has(item.code)) return item.code;
+          if (typeof item.message === "string") {
+            const message = item.message.toLowerCase();
+            if (/certificate|tls|ssl|handshake/.test(message)) return "TLS_OR_CERTIFICATE_FAILURE";
+            if (/access denied|authentication failed|invalid password/.test(message)) return "DATABASE_AUTHENTICATION_FAILURE";
+            if (/unknown database|database .* does not exist/.test(message)) return "DATABASE_NOT_FOUND";
+            if (/doesn't exist|does not exist|no such table/.test(message)) return "DATABASE_SCHEMA_OBJECT_MISSING";
+            if (/connect|connection|socket|timed out|timeout/.test(message)) return "DATABASE_CONNECTION_FAILURE";
+          }
+          current = item.cause;
+        }
+        return "UNCLASSIFIED_DATABASE_FAILURE";
+      };
+      const nested = failure.cause && typeof failure.cause === "object" ? failure.cause as typeof failure : failure;
       console.error("[NSOS school operator workspace] read failed", {
         operation,
         errorName: typeof failure?.name === "string" ? failure.name : "UnknownError",
-        errorCode: typeof failure?.code === "string" ? failure.code : "UNKNOWN",
+        errorCode: typeof failure?.code === "string" && safeCodes.has(failure.code) ? failure.code : "REDACTED_OR_UNKNOWN",
+        errno: typeof nested.errno === "number" ? nested.errno : undefined,
+        sqlState: typeof nested.sqlState === "string" && /^[0-9A-Z]{5}$/.test(nested.sqlState) ? nested.sqlState : undefined,
+        failureCategory: classify(error),
       });
       throw error;
     }
