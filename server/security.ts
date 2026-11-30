@@ -73,6 +73,7 @@ function getSafeRateLimitDatabaseErrorCode(error: unknown): string {
       if (/connection reset|socket hang up/.test(message)) return "ECONNRESET";
       if (/timed out|timeout/.test(message)) return "ETIMEDOUT";
       if (/getaddrinfo.*(not found|temporary)/.test(message)) return "ENOTFOUND";
+      if (/application secret.*configured|secret is configured/.test(message)) return "APP_SECRET_NOT_CONFIGURED";
     }
     current = item.cause;
   }
