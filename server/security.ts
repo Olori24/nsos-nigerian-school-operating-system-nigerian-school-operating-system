@@ -59,9 +59,13 @@ const safeRateLimitDatabaseCodes = new Set([
 ]);
 
 function getSafeRateLimitDatabaseErrorCode(error: unknown): string {
-  let current = error;
-  for (let depth = 0; depth < 5 && current && typeof current === "object"; depth++) {
-    const item = current as { code?: unknown; message?: unknown; cause?: unknown };
+  const queue: unknown[] = [error];
+  const visited = new Set<object>();
+  for (let depth = 0; depth < 12 && queue.length; depth++) {
+    const current = queue.shift();
+    if (!current || typeof current !== "object" || visited.has(current)) continue;
+    visited.add(current);
+    const item = current as Record<string, unknown>;
     if (typeof item.code === "string" && safeRateLimitDatabaseCodes.has(item.code)) return item.code;
     if (typeof item.message === "string") {
       const message = item.message.toLowerCase();
@@ -73,9 +77,13 @@ function getSafeRateLimitDatabaseErrorCode(error: unknown): string {
       if (/connection reset|socket hang up/.test(message)) return "ECONNRESET";
       if (/timed out|timeout/.test(message)) return "ETIMEDOUT";
       if (/getaddrinfo.*(not found|temporary)/.test(message)) return "ENOTFOUND";
-      if (/application secret.*configured|secret is configured/.test(message)) return "APP_SECRET_NOT_CONFIGURED";
+      if (/application secret.*configured/.test(message)) return "APP_SECRET_NOT_CONFIGURED";
     }
-    current = item.cause;
+    for (const key of ["cause", "originalError", "driverError", "parent", "error", "original", "sqlError"]) {
+      const nested = item[key];
+      if (nested && typeof nested === "object") queue.push(nested);
+    }
+    if (Array.isArray(item.errors)) queue.push(...item.errors.slice(0, 5));
   }
   return "UNKNOWN";
 }
