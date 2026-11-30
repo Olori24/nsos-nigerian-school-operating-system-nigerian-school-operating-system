@@ -46,6 +46,26 @@ describe("NSOS security hardening rules", () => {
     log.mockRestore();
   });
 
+  it("extracts safe database identifiers from nested rate-limit errors without logging messages", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const middleware = createRateLimitMiddleware({
+      namespace: "test",
+      limit: 2,
+      windowMs: 1_000,
+      consume: async () => {
+        const cause = Object.assign(new Error("Table 'private_db.rate_limit_buckets' doesn't exist"), { code: "ER_NO_SUCH_TABLE" });
+        throw new Error("Query execution failed", { cause });
+      },
+    });
+    const response = { set: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await middleware({ baseUrl: "/api", path: "/trpc/test", originalUrl: "/api/trpc/test", ip: "127.0.0.1" } as any, response as any, vi.fn());
+    expect(response.status).toHaveBeenCalledWith(503);
+    expect(log.mock.calls[0]?.[1]).toEqual({ errorName: "Error", errorCode: "ER_NO_SUCH_TABLE" });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("private_db");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("Query execution failed");
+    log.mockRestore();
+  });
+
   it("requires production session secrets to be at least 32 characters", () => {
     const base = { isProduction: true, appId: "app", databaseUrl: "mysql://db", oAuthServerUrl: "https://auth.example" };
     expect(requiredProductionEnvironmentErrors({ ...base, cookieSecret: "short" })).toContain("JWT_SECRET is required in production.");
