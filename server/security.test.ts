@@ -66,6 +66,22 @@ describe("NSOS security hardening rules", () => {
     log.mockRestore();
   });
 
+  it("classifies missing application secret without logging its message", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const middleware = createRateLimitMiddleware({
+      namespace: "test",
+      limit: 2,
+      windowMs: 1_000,
+      consume: async () => { throw new Error("Provider credentials cannot be stored until the application secret is configured."); },
+    });
+    const response = { set: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await middleware({ baseUrl: "/api", path: "/trpc/test", originalUrl: "/api/trpc/test", ip: "127.0.0.1" } as any, response as any, vi.fn());
+    expect(response.status).toHaveBeenCalledWith(503);
+    expect(log.mock.calls[0]?.[1]).toEqual({ errorName: "Error", errorCode: "APP_SECRET_NOT_CONFIGURED" });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("application secret is configured");
+    log.mockRestore();
+  });
+
   it("requires production session secrets to be at least 32 characters", () => {
     const base = { isProduction: true, appId: "app", databaseUrl: "mysql://db", oAuthServerUrl: "https://auth.example" };
     expect(requiredProductionEnvironmentErrors({ ...base, cookieSecret: "short" })).toContain("JWT_SECRET is required in production.");
