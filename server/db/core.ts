@@ -2473,10 +2473,25 @@ export async function getSchoolOperatorWorkspace(schoolId: number) {
         }
         if (Array.isArray(item.errors)) queue.push(...item.errors.slice(0, 5));
       }
-      const root = error && typeof error === "object" ? error as { name?: unknown } : {};
+      const root = error && typeof error === "object" ? error as { name?: unknown; message?: unknown; constructor?: { name?: unknown } } : {};
+      const rootMessage = typeof root.message === "string" ? root.message.toLowerCase() : "";
+      const messageKind =
+        /failed query|query execution|sql execution/.test(rootMessage) ? "QUERY_EXECUTION_WRAPPER" :
+        /cannot read propert|undefined|null/.test(rootMessage) ? "APPLICATION_DATA_SHAPE_ERROR" :
+        /timeout|timed out/.test(rootMessage) ? "TIMEOUT" :
+        /permission|denied|not authorized/.test(rootMessage) ? "PERMISSION_FAILURE" :
+        /doesn't exist|does not exist|no such table|unknown column/.test(rootMessage) ? "SCHEMA_OBJECT_MISSING" :
+        rootMessage ? "UNCLASSIFIED_MESSAGE" : "NO_MESSAGE";
+      const messageFingerprint = rootMessage
+        ? createHash("sha256").update(rootMessage).digest("hex").slice(0, 16)
+        : undefined;
       console.error("[NSOS school operator workspace] read failed", {
         operation,
         errorName: typeof root.name === "string" ? root.name : "UnknownError",
+        errorConstructor: typeof root.constructor?.name === "string" ? root.constructor.name : "Unknown",
+        errorPropertyNames: error && typeof error === "object" ? Object.getOwnPropertyNames(error).filter(key => /^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(key)).slice(0, 20) : [],
+        messageKind,
+        messageFingerprint,
         errorCode,
         errno,
         sqlState,
