@@ -2438,38 +2438,53 @@ export async function getSchoolOperatorWorkspace(schoolId: number) {
     try {
       return await read();
     } catch (error) {
-      const failure = error as { name?: unknown; code?: unknown; errno?: unknown; sqlState?: unknown; message?: unknown; cause?: unknown };
       const safeCodes = new Set([
         "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH",
         "ENOTFOUND", "EAI_AGAIN", "ER_ACCESS_DENIED_ERROR",
-        "ER_BAD_DB_ERROR", "ER_NO_SUCH_TABLE", "PROTOCOL_CONNECTION_LOST",
-        "HANDSHAKE_SSL_ERROR", "CERT_HAS_EXPIRED", "DEPTH_ZERO_SELF_SIGNED_CERT",
+        "ER_BAD_DB_ERROR", "ER_NO_SUCH_TABLE", "ER_BAD_FIELD_ERROR",
+        "ER_TABLEACCESS_DENIED_ERROR", "ER_DBACCESS_DENIED_ERROR",
+        "PROTOCOL_CONNECTION_LOST", "HANDSHAKE_SSL_ERROR",
+        "CERT_HAS_EXPIRED", "DEPTH_ZERO_SELF_SIGNED_CERT",
       ]);
-      const classify = (value: unknown): string => {
-        let current = value;
-        for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
-          const item = current as { code?: unknown; errno?: unknown; sqlState?: unknown; message?: unknown; cause?: unknown };
-          if (typeof item.code === "string" && safeCodes.has(item.code)) return item.code;
-          if (typeof item.message === "string") {
-            const message = item.message.toLowerCase();
-            if (/certificate|tls|ssl|handshake/.test(message)) return "TLS_OR_CERTIFICATE_FAILURE";
-            if (/access denied|authentication failed|invalid password/.test(message)) return "DATABASE_AUTHENTICATION_FAILURE";
-            if (/unknown database|database .* does not exist/.test(message)) return "DATABASE_NOT_FOUND";
-            if (/doesn't exist|does not exist|no such table/.test(message)) return "DATABASE_SCHEMA_OBJECT_MISSING";
-            if (/connect|connection|socket|timed out|timeout/.test(message)) return "DATABASE_CONNECTION_FAILURE";
-          }
-          current = item.cause;
-        }
+      const queue: unknown[] = [error];
+      const visited = new Set<object>();
+      const chain: Array<{ name: string; code: string; category: string }> = [];
+      const classifyMessage = (value: string): string => {
+        const message = value.toLowerCase();
+        if (/unknown column|column .* does not exist|no such column/.test(message)) return "DATABASE_COLUMN_MISSING";
+        if (/doesn't exist|does not exist|no such table|undefined table/.test(message)) return "DATABASE_SCHEMA_OBJECT_MISSING";
+        if (/unknown database|database .* does not exist/.test(message)) return "DATABASE_NOT_FOUND";
+        if (/access denied|authentication failed|invalid password/.test(message)) return "DATABASE_AUTHENTICATION_FAILURE";
+        if (/permission denied|not authorized|insufficient privilege/.test(message)) return "DATABASE_PERMISSION_FAILURE";
+        if (/certificate|tls|ssl|handshake/.test(message)) return "TLS_OR_CERTIFICATE_FAILURE";
+        if (/connection refused/.test(message)) return "ECONNREFUSED";
+        if (/connection reset|socket hang up/.test(message)) return "ECONNRESET";
+        if (/timed out|timeout/.test(message)) return "ETIMEDOUT";
+        if (/getaddrinfo.*(not found|temporary)/.test(message)) return "DATABASE_DNS_FAILURE";
+        if (/connect|connection|socket/.test(message)) return "DATABASE_CONNECTION_FAILURE";
         return "UNCLASSIFIED_DATABASE_FAILURE";
       };
-      const nested = failure.cause && typeof failure.cause === "object" ? failure.cause as typeof failure : failure;
+      for (let depth = 0; depth < 20 && queue.length; depth++) {
+        const current = queue.shift();
+        if (!current || typeof current !== "object" || visited.has(current)) continue;
+        visited.add(current);
+        const item = current as Record<string, unknown>;
+        const code = typeof item.code === "string" && safeCodes.has(item.code) ? item.code : "REDACTED_OR_UNKNOWN";
+        const category = typeof item.message === "string" ? classifyMessage(item.message) : "UNCLASSIFIED_DATABASE_FAILURE";
+        chain.push({
+          name: typeof item.name === "string" ? item.name.slice(0, 60) : "UnknownError",
+          code,
+          category,
+        });
+        for (const key of ["cause", "originalError", "driverError", "parent", "error", "original", "sqlError", "errors"]) {
+          const nested = item[key];
+          if (Array.isArray(nested)) queue.push(...nested.slice(0, 5));
+          else if (nested && typeof nested === "object") queue.push(nested);
+        }
+      }
       console.error("[NSOS school operator workspace] read failed", {
         operation,
-        errorName: typeof failure?.name === "string" ? failure.name : "UnknownError",
-        errorCode: typeof failure?.code === "string" && safeCodes.has(failure.code) ? failure.code : "REDACTED_OR_UNKNOWN",
-        errno: typeof nested.errno === "number" ? nested.errno : undefined,
-        sqlState: typeof nested.sqlState === "string" && /^[0-9A-Z]{5}$/.test(nested.sqlState) ? nested.sqlState : undefined,
-        failureCategory: classify(error),
+        errorChain: chain.slice(0, 8),
       });
       throw error;
     }
