@@ -6,11 +6,17 @@ export const ENV = {
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   // Vercel Preview runs with NODE_ENV=production; enforce production-only
   // configuration only for actual Production deployments.
-  isProduction: process.env.VERCEL === "1"
-    ? process.env.VERCEL_ENV === "production"
-    : process.env.NODE_ENV === "production",
+  isProduction:
+    process.env.VERCEL === "1"
+      ? process.env.VERCEL_ENV === "production"
+      : process.env.NODE_ENV === "production",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  colibriLocalEnabled: process.env.COLIBRI_LOCAL_ENABLED === "true",
+  colibriBaseUrl: process.env.COLIBRI_BASE_URL ?? "",
+  colibriApiKey: process.env.COLIBRI_API_KEY ?? "",
+  colibriModel: process.env.COLIBRI_MODEL ?? "",
+  colibriTimeoutMs: Number(process.env.COLIBRI_TIMEOUT_MS ?? 180000),
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   resendApiKey: process.env.RESEND_API_KEY ?? "",

@@ -19,7 +19,12 @@ export type FileContent = {
   type: "file_url";
   file_url: {
     url: string;
-    mime_type?: "audio/mpeg" | "audio/wav" | "application/pdf" | "audio/mp4" | "video/mp4" ;
+    mime_type?:
+      | "audio/mpeg"
+      | "audio/wav"
+      | "application/pdf"
+      | "audio/mp4"
+      | "video/mp4";
   };
 };
 
@@ -212,12 +217,65 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
+const useLocalColibri = () => {
+  if (!ENV.colibriLocalEnabled) return false;
+  if (
+    ENV.isProduction ||
+    process.env.NODE_ENV === "production" ||
+    process.env.VERCEL ||
+    process.env.VERCEL_ENV
+  ) {
+    throw new Error(
+      "COLIBRI_LOCAL_ENABLED is supported only in local development, not deployed environments"
+    );
+  }
+  return true;
+};
+
+const colibriApiRoot = () => {
+  const configured = ENV.colibriBaseUrl.trim() || "http://127.0.0.1:8000/v1";
+  let parsed: URL;
+  try {
+    parsed = new URL(configured);
+  } catch {
+    throw new Error("COLIBRI_BASE_URL must be a valid local HTTP URL");
+  }
+  if (
+    parsed.protocol !== "http:" ||
+    !["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname)
+  ) {
+    throw new Error(
+      "COLIBRI_BASE_URL must point to a loopback address such as http://127.0.0.1:8000/v1"
+    );
+  }
+  const path = parsed.pathname.replace(/\/+$/, "");
+  return `${parsed.origin}${path.endsWith("/v1") ? path : `${path}/v1`}`;
+};
+
 const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
+  useLocalColibri()
+    ? `${colibriApiRoot()}/chat/completions`
+    : ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
+      ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
+      : "https://forge.manus.im/v1/chat/completions";
+
+const resolveModelsUrl = () =>
+  useLocalColibri()
+    ? `${colibriApiRoot()}/models`
+    : ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
+      ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/models`
+      : "https://forge.manus.im/v1/models";
+
+const resolveApiKey = () =>
+  useLocalColibri() ? ENV.colibriApiKey.trim() : ENV.forgeApiKey;
+
+const resolveAuthorizationHeader = (): Record<string, string> => {
+  const apiKey = resolveApiKey();
+  return apiKey ? { authorization: `Bearer ${apiKey}` } : {};
+};
 
 const assertApiKey = () => {
+  if (useLocalColibri()) return;
   if (!ENV.forgeApiKey) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
@@ -273,6 +331,16 @@ const RETRY_BASE_DELAY_MS = 500;
 const RETRY_MAX_DELAY_MS = 30_000;
 export const LLM_REQUEST_TIMEOUT_MS = 30_000;
 
+const requestTimeoutMs = () => {
+  if (!useLocalColibri()) return LLM_REQUEST_TIMEOUT_MS;
+  const configured = Number(ENV.colibriTimeoutMs);
+  return Number.isFinite(configured) &&
+    configured >= 1_000 &&
+    configured <= 600_000
+    ? configured
+    : 180_000;
+};
+
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 
 const sleep = (ms: number) =>
@@ -305,21 +373,24 @@ const fetchWithBackoff = async (
   init: FetchInit
 ): Promise<Response> => {
   let lastError: unknown;
+  const maxRetries = useLocalColibri() ? 0 : RETRY_MAX_RETRIES;
 
-  for (let attempt = 0; attempt <= RETRY_MAX_RETRIES; attempt++) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const deadline = AbortSignal.timeout(LLM_REQUEST_TIMEOUT_MS);
+      const deadline = AbortSignal.timeout(requestTimeoutMs());
       const signal = init.signal
         ? AbortSignal.any([init.signal, deadline])
         : deadline;
-      const response = await fetch(url, { ...init, signal });
-      if (response.ok || attempt === RETRY_MAX_RETRIES) {
+      const response = await fetch(url, {
+        ...init,
+        ...(useLocalColibri() ? { redirect: "error" as const } : {}),
+        signal,
+      });
+      if (response.ok || attempt === maxRetries) {
         return response;
       }
 
-      const retryAfterMs = parseRetryAfter(
-        response.headers.get("retry-after")
-      );
+      const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
       try {
         await response.body?.cancel();
       } catch {
@@ -331,7 +402,7 @@ const fetchWithBackoff = async (
       await sleep(computeBackoffDelay(attempt, retryAfterMs));
     } catch (error) {
       lastError = error;
-      if (attempt === RETRY_MAX_RETRIES) throw error;
+      if (attempt === maxRetries) throw error;
       console.warn(
         `LLM request retry ${attempt + 1}/${RETRY_MAX_RETRIES} after network error`
       );
@@ -367,7 +438,15 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     messages: messages.map(normalizeMessage),
   };
 
-  if (model) {
+  if (useLocalColibri()) {
+    const localModel = ENV.colibriModel.trim();
+    if (!localModel) {
+      throw new Error(
+        "COLIBRI_MODEL must be set to an ID returned by GET /v1/models"
+      );
+    }
+    payload.model = localModel;
+  } else if (model) {
     payload.model = model;
   }
 
@@ -410,7 +489,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      ...resolveAuthorizationHeader(),
     },
     body: JSON.stringify(payload),
   });
@@ -440,12 +519,8 @@ export type ModelsResponse = {
 export async function listLLMModels(): Promise<ModelsResponse> {
   assertApiKey();
 
-  const url = ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/models`
-    : "https://forge.manus.im/v1/models";
-
-  const response = await fetchWithBackoff(url, {
-    headers: { authorization: `Bearer ${ENV.forgeApiKey}` },
+  const response = await fetchWithBackoff(resolveModelsUrl(), {
+    headers: resolveAuthorizationHeader(),
   });
 
   if (!response.ok) {
