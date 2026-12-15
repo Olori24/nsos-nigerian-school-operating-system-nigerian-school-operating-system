@@ -156,7 +156,7 @@ const plugins = [
   react(),
   tailwindcss(),
   jsxLocPlugin(),
-  ...(process.env.VERCEL === "1" ? [] : [vitePluginManusRuntime()]),
+  ...(process.env.NODE_ENV === "production" || process.env.VERCEL === "1" ? [] : [vitePluginManusRuntime()]),
   vitePluginManusDebugCollector(),
 ];
 
