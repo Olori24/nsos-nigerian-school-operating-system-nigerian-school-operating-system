@@ -696,8 +696,14 @@ export const nsosRouter = router({
     create: protectedProcedure
       .input(
         z.object({
-          name: z.string().min(3).max(255),
-          shortCode: z.string().min(2).max(32),
+          name: z.string().trim().min(3).max(255),
+          shortCode: z
+            .string()
+            .trim()
+            .regex(
+              /^[A-Za-z0-9][A-Za-z0-9-]{1,31}$/,
+              "Use 2-32 letters, numbers, or hyphens for the school code (it becomes your public admissions and website link)."
+            ),
           operatingType: z
             .enum([
               "school",

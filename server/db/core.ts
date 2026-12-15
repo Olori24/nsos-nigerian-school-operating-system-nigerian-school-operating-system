@@ -991,10 +991,19 @@ export async function listUserSchools(userId: number) {
     .where(and(eq(schoolMemberships.userId, userId), eq(schoolMemberships.status, "active")));
 }
 
+export function isPublicAdmissionsOpen(website: { admissionsEnabled: boolean } | null | undefined) {
+  return website?.admissionsEnabled === true;
+}
+
 export async function getSchoolByCode(shortCode: string) {
   const db = await database();
   const school = (await db.select({ id: schools.id, name: schools.name, shortCode: schools.shortCode, state: schools.state }).from(schools).where(eq(schools.shortCode, shortCode.trim().toUpperCase())).limit(1))[0];
   if (!school) return undefined;
+  // Public admissions are closed until the school explicitly enables them in
+  // Website studio (which creates the website row). A new or staging tenant
+  // with admissions off must not collect applications via a guessed code.
+  const website = (await db.select({ admissionsEnabled: schoolWebsites.admissionsEnabled }).from(schoolWebsites).where(eq(schoolWebsites.schoolId, school.id)).limit(1))[0];
+  if (!isPublicAdmissionsOpen(website)) return undefined;
   const template = await getSchoolDocumentTemplate(school.id);
   return { ...school, admissionTemplate: publicAdmissionTemplate(template) };
 }
