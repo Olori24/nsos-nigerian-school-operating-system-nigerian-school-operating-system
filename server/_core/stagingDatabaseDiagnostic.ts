@@ -1,13 +1,23 @@
 import { createConnection } from "mysql2/promise";
 import { rateLimit as expressRateLimit } from "express-rate-limit";
 import type { Express, Request, Response } from "express";
+import { databaseConnectionOptions } from "../db/connectionOptions";
 
 let lastDiagnosticAt = 0;
+
+/**
+ * The diagnostic is available on Vercel previews and on any deployment where
+ * an operator explicitly opts in with NSOS_STAGING_DIAGNOSTIC=1 (the Enzonic
+ * staging project). It is never enabled by default in production.
+ */
+export function isStagingDatabaseDiagnosticEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.VERCEL_ENV === "preview" || env.NSOS_STAGING_DIAGNOSTIC === "1";
+}
 
 export function registerStagingDatabaseDiagnostic(app: Express) {
   app.get("/healthz/db", expressRateLimit({ windowMs: 10 * 60_000, limit: 6, standardHeaders: true, legacyHeaders: false }), async (_req: Request, res: Response) => {
     res.set("Cache-Control", "no-store");
-    if (process.env.VERCEL_ENV !== "preview") {
+    if (!isStagingDatabaseDiagnosticEnabled()) {
       return res.status(404).json({ status: "unavailable" });
     }
     const now = Date.now();
@@ -35,13 +45,10 @@ export function registerStagingDatabaseDiagnostic(app: Express) {
       const parsed = new URL(uri);
       if (parsed.protocol !== "mysql:") throw new Error("database_url_protocol_invalid");
       phase = "connect";
+      // Same connection options (incl. verified TLS for remote hosts) as
+      // the application pool and the staging migration runner.
       connection = await createConnection({
-        host: parsed.hostname,
-        port: parsed.port ? Number(parsed.port) : 3306,
-        user: decodeURIComponent(parsed.username),
-        password: decodeURIComponent(parsed.password),
-        database: decodeURIComponent(parsed.pathname.slice(1)) || undefined,
-        ssl: { rejectUnauthorized: true },
+        ...databaseConnectionOptions(uri),
         connectTimeout: 10000,
       });
       phase = "query";

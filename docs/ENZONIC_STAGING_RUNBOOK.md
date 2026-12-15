@@ -36,18 +36,45 @@ real school data.
 ## 2. Staging environment variables (names only)
 
 Required: `NODE_ENV=production`, `PORT` (as injected by Deploy),
-`VITE_APP_ID`, `JWT_SECRET` (fresh staging-only value, at least 32 chars),
-`DATABASE_URL` (staging MySQL), `OAUTH_SERVER_URL`, `VITE_OAUTH_PORTAL_URL`,
-`OWNER_OPEN_ID`, `RAPIDFILE_SECRET_KEY` (staging app key).
-Keep legacy `BUILT_IN_FORGE_API_URL` / `BUILT_IN_FORGE_API_KEY` only while
-legacy objects must remain readable. Never use `VITE_` prefixes for secrets.
+`JWT_SECRET` (fresh staging-only value, at least 32 chars),
+`DATABASE_URL` (staging MySQL), `OWNER_OPEN_ID`,
+`RAPIDFILE_SECRET_KEY` (staging app key), `NSOS_PRUNE_NODE_MODULES=1`
+(build only). Legacy OAuth/Forge vars (`VITE_APP_ID`, `OAUTH_SERVER_URL`,
+`VITE_OAUTH_PORTAL_URL`, `BUILT_IN_FORGE_API_URL`,
+`BUILT_IN_FORGE_API_KEY`) are optional and only needed while legacy
+objects must remain readable. Never use `VITE_` prefixes for secrets.
+
+Staging database setup flags (set all three on the Enzonic staging
+project, then redeploy):
+
+- `NSOS_STAGING_DIAGNOSTIC=1` — enables `GET /healthz/db` (rate-limited,
+  safe error codes only; also enabled automatically on Vercel previews).
+- `NSOS_RUN_MIGRATIONS=1` — at server startup, before listen, applies
+  committed `drizzle/*.sql` migrations in order, tracked per file and
+  per statement in `__nsos_migrations` /
+  `__nsos_migration_statements` (filename + SHA-256). Idempotent and
+  resumable after a partial failure; a hash mismatch aborts startup.
+  Migration files ship in the standalone bundle under `dist/drizzle`.
+- `NSOS_SEED_STAGING=1` — idempotently upserts the clearly synthetic
+  staging tenant: owner `OWNER_OPEN_ID` (default `nsos-staging-owner`),
+  school `NSOSSTAGING` ("NSOS Synthetic Staging School", example.invalid
+  addresses), owner membership, and a published website bound to
+  `NSOS_STAGING_DOMAIN` (default `nsosstaging.enzonic.dev`) with
+  admissions disabled. No real school/student/parent data.
+
+None of these run unless the flag is exactly `1`; do not set them on a
+production project.
 
 ## 3. Database
 
-Apply committed Drizzle migrations to the staging database only (never run
-`drizzle-kit generate` against staging). Verify `/healthz` and `/healthz/db`,
-then sign in as a synthetic school owner and open the School Operator
-workspace. If it fails, the tenant-safe diagnostics on this branch log the
+With the three flags above set, redeploy the staging project: startup
+applies the committed migrations and seed before listening, and aborts
+loudly if either fails (check the deployment log for
+"NSOS staging migrations complete" / "NSOS staging seed ready"). Never run
+`drizzle-kit generate` against staging. Verify `/healthz` (200) and
+`/healthz/db` (200 `{"status":"ok","database":"reachable"}`), load the
+synthetic school homepage, then sign in as the synthetic school owner
+and open the School Operator workspace. If it fails, the tenant-safe diagnostics on this branch log the
 operation label, safe error code/category and runtime-config status without
 tenant data or secrets — capture that log line for the root-cause fix.
 

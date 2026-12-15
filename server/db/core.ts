@@ -1,6 +1,9 @@
 import { and, desc, eq, gt, inArray, isNull, like, ne, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2";
+import { databaseConnectionOptions } from "./connectionOptions";
+
+export { databaseConnectionOptions } from "./connectionOptions";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { resolveTxt } from "node:dns/promises";
 import {
@@ -181,17 +184,8 @@ export function getSafeDatabaseErrorDiagnostics(error: unknown) {
 }
 
 export function databasePoolOptions(uri: string) {
-  const parsed = new URL(uri);
-  if (parsed.protocol !== "mysql:") {
-    throw new Error("DATABASE_URL must use the mysql:// protocol");
-  }
-  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname);
   return {
-    host: parsed.hostname,
-    port: parsed.port ? Number(parsed.port) : 3306,
-    user: decodeURIComponent(parsed.username),
-    password: decodeURIComponent(parsed.password),
-    database: decodeURIComponent(parsed.pathname.slice(1)) || undefined,
+    ...databaseConnectionOptions(uri),
     connectionLimit: DB_POOL_CONNECTION_LIMIT,
     maxIdle: DB_POOL_CONNECTION_LIMIT,
     idleTimeout: 60_000,
@@ -199,8 +193,6 @@ export function databasePoolOptions(uri: string) {
     queueLimit: DB_POOL_QUEUE_LIMIT,
     enableKeepAlive: true,
     keepAliveInitialDelay: 0,
-    // Require verified TLS for every remote database.
-    ssl: isLocal ? undefined : { rejectUnauthorized: true },
   };
 }
 
