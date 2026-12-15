@@ -70,9 +70,9 @@ function validOrigin(value: unknown) {
   }
 }
 
-function postSignInPath(origin: string) {
+export function postSignInPath(origin: string) {
   const hostname = new URL(origin).hostname;
-  const isPlatformHost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "nsos.top" || hostname === "www.nsos.top" || hostname.endsWith(".manus.space") || hostname.endsWith(".manus.computer");
+  const isPlatformHost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "nsos.top" || hostname === "www.nsos.top" || hostname === "nsos.enzonic.dev" || hostname === "nsosstaging.enzonic.dev" || hostname.endsWith(".manus.space") || hostname.endsWith(".manus.computer");
   return isPlatformHost ? "/app" : "/";
 }
 
