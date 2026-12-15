@@ -24,8 +24,14 @@ real school data.
    through the Enzonic GitHub App, production branch =
    `migration/rapidfile-storage-adapter` for staging purposes (separate
    project, so staging env vars cannot leak into a production project).
-   The app is a stateless Node service: build `pnpm build`, start
-   `pnpm start`, binds `PORT`, health check `GET /healthz`.
+   The app is a stateless Node service: build
+   `NSOS_PRUNE_NODE_MODULES=1 corepack pnpm run build`, start
+   `pnpm start`, binds `PORT`, health check `GET /healthz`. The build
+   bundles all server dependencies into `dist/` (standalone, no
+   `node_modules` needed at runtime); the prune flag deletes
+   `node_modules` after bundling so the deployment pack stays small
+   (~676 files / 33 MB instead of >110k files / >1.3 GB, which timed
+   out the upload step).
 
 ## 2. Staging environment variables (names only)
 
