@@ -6,11 +6,14 @@
 
 [![Documentation standard](https://img.shields.io/badge/README-Premium%20Standard-111827?style=flat-square)](#documentation-standard)
 [![Repository](https://img.shields.io/badge/GitHub-Olori24-181717?style=flat-square&logo=github)](https://github.com/Olori24)
+[![Staging hosted on Enzonic](https://img.shields.io/badge/Staging%20hosted%20on-Enzonic-0f5c4f?style=flat-square)](https://enzonic.com)
 
 </div>
 
 ![NSOS · Nigerian School Operating System architecture overview](./docs/assets/repo-hero.svg)
 
+> **Staging:** The NSOS staging environment is hosted on [Enzonic](https://enzonic.com) (Powered by Enzonic); this does not describe production hosting.
+>
 > **Repository status:** Active development. This README describes implemented repository capabilities and explicitly separates shipped work from future or environment-dependent work.
 
 ## Engineering focus

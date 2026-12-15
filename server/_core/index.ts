@@ -5,6 +5,7 @@ import { createApp } from "./app";
 import { writeOperationalEvent } from "../observability";
 import { ENV } from "./env";
 import { parseConfiguredPort } from "./port";
+import { maybeRunStagingDatabaseSetup } from "./stagingMigrations";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -24,6 +25,10 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  // Gated staging database setup (NSOS_RUN_MIGRATIONS=1 / NSOS_SEED_STAGING=1).
+  // No-ops everywhere else; failures abort startup rather than serving a
+  // half-migrated database.
+  await maybeRunStagingDatabaseSetup();
   const { app, server } = await createApp();
   const preferredPort = parseConfiguredPort(process.env.PORT);
 

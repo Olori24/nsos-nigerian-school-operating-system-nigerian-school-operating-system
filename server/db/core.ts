@@ -1,6 +1,9 @@
 import { and, desc, eq, gt, inArray, isNull, like, ne, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2";
+import { databaseConnectionOptions } from "./connectionOptions";
+
+export { databaseConnectionOptions } from "./connectionOptions";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { resolveTxt } from "node:dns/promises";
 import {
@@ -133,18 +136,56 @@ let _pool: Pool | null = null;
 export const DB_POOL_CONNECTION_LIMIT = 5;
 export const DB_POOL_QUEUE_LIMIT = 20;
 
-export function databasePoolOptions(uri: string) {
-  const parsed = new URL(uri);
-  if (parsed.protocol !== "mysql:") {
-    throw new Error("DATABASE_URL must use the mysql:// protocol");
+export function getDatabaseRuntimeConfigStatus(databaseUrl: string | undefined) {
+  if (!databaseUrl) {
+    return { databaseUrlState: "missing" as const, databaseUrlProtocol: "missing" as const };
   }
-  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname);
+  try {
+    const protocol = new URL(databaseUrl).protocol.replace(/:$/, "");
+    return { databaseUrlState: "present" as const, databaseUrlProtocol: protocol };
+  } catch {
+    return { databaseUrlState: "present" as const, databaseUrlProtocol: "invalid" as const };
+  }
+}
+
+export function getSafeDatabaseErrorDiagnostics(error: unknown) {
+  type SafeError = { name: string; code?: string; errno?: number; sqlState?: string };
+  const chain: SafeError[] = [];
+  const seen = new Set<object>();
+  let current: unknown = error;
+
+  for (let depth = 0; depth < 4 && current && (typeof current === "object" || typeof current === "function"); depth += 1) {
+    const value = current as Record<string, unknown>;
+    if (seen.has(value)) break;
+    seen.add(value);
+
+    const rawName = typeof value.name === "string" ? value.name : "UnknownError";
+    const safeName = /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(rawName) ? rawName : "UnknownError";
+    const entry: SafeError = { name: safeName };
+
+    if (typeof value.code === "string" && /^[A-Za-z0-9_]{1,64}$/.test(value.code)) entry.code = value.code;
+    if (typeof value.errno === "number" && Number.isInteger(value.errno) && value.errno >= 0 && value.errno <= 999999) {
+      entry.errno = value.errno;
+    } else if (typeof value.errno === "string" && /^\\d{1,6}$/.test(value.errno)) {
+      entry.errno = Number(value.errno);
+    }
+    const sqlState = typeof value.sqlState === "string" ? value.sqlState : value.sqlstate;
+    if (typeof sqlState === "string" && /^[A-Za-z0-9]{5}$/.test(sqlState)) entry.sqlState = sqlState;
+    chain.push(entry);
+    current = value.cause;
+  }
+
+  const first = chain[0] ?? { name: "UnknownError" };
   return {
-    host: parsed.hostname,
-    port: parsed.port ? Number(parsed.port) : 3306,
-    user: decodeURIComponent(parsed.username),
-    password: decodeURIComponent(parsed.password),
-    database: decodeURIComponent(parsed.pathname.slice(1)) || undefined,
+    errorName: first.name,
+    errorCode: chain.find(item => item.code)?.code ?? "UNKNOWN",
+    errorChain: chain,
+  };
+}
+
+export function databasePoolOptions(uri: string) {
+  return {
+    ...databaseConnectionOptions(uri),
     connectionLimit: DB_POOL_CONNECTION_LIMIT,
     maxIdle: DB_POOL_CONNECTION_LIMIT,
     idleTimeout: 60_000,
@@ -152,8 +193,6 @@ export function databasePoolOptions(uri: string) {
     queueLimit: DB_POOL_QUEUE_LIMIT,
     enableKeepAlive: true,
     keepAliveInitialDelay: 0,
-    // Require verified TLS for every remote database.
-    ssl: isLocal ? undefined : { rejectUnauthorized: true },
   };
 }
 
@@ -2431,15 +2470,86 @@ export async function answerSchoolOperatorQuestion(input: { schoolId: number; qu
 }
 
 export async function getSchoolOperatorWorkspace(schoolId: number) {
+  const traceWorkspaceRead = async <T>(
+    operation: string,
+    read: () => Promise<T>
+  ): Promise<T> => {
+    try {
+      return await read();
+    } catch (error) {
+      const safeCodes = new Set([
+        "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH",
+        "ENOTFOUND", "EAI_AGAIN", "ER_ACCESS_DENIED_ERROR",
+        "ER_BAD_DB_ERROR", "ER_NO_SUCH_TABLE", "PROTOCOL_CONNECTION_LOST",
+        "HANDSHAKE_SSL_ERROR", "CERT_HAS_EXPIRED", "DEPTH_ZERO_SELF_SIGNED_CERT",
+      ]);
+      const queue: unknown[] = [error];
+      const visited = new Set<object>();
+      let errorCode = "REDACTED_OR_UNKNOWN";
+      let errno: number | undefined;
+      let sqlState: string | undefined;
+      let failureCategory = "UNCLASSIFIED_DATABASE_FAILURE";
+      for (let depth = 0; depth < 24 && queue.length; depth++) {
+        const current = queue.shift();
+        if (!current || typeof current !== "object" || visited.has(current)) continue;
+        visited.add(current);
+        const item = current as Record<string, unknown>;
+        if (typeof item.code === "string" && safeCodes.has(item.code)) errorCode = item.code;
+        if (typeof item.errno === "number") errno ??= item.errno;
+        if (typeof item.sqlState === "string" && /^[0-9A-Z]{5}$/.test(item.sqlState)) sqlState ??= item.sqlState;
+        if (typeof item.message === "string") {
+          const message = item.message.toLowerCase();
+          if (/database is unavailable|configure database_url/.test(message)) failureCategory = "DATABASE_URL_NOT_CONFIGURED";
+          else if (/certificate|tls|ssl|handshake/.test(message)) failureCategory = "TLS_OR_CERTIFICATE_FAILURE";
+          else if (/access denied|authentication failed|invalid password/.test(message)) failureCategory = "DATABASE_AUTHENTICATION_FAILURE";
+          else if (/unknown database|database .* does not exist/.test(message)) failureCategory = "DATABASE_NOT_FOUND";
+          else if (/doesn't exist|does not exist|no such table/.test(message)) failureCategory = "DATABASE_SCHEMA_OBJECT_MISSING";
+          else if (/connect|connection|socket|timed out|timeout/.test(message)) failureCategory = "DATABASE_CONNECTION_FAILURE";
+        }
+        for (const key of ["cause", "originalError", "driverError", "parent", "error", "original", "sqlError"]) {
+          const nested = item[key];
+          if (nested && typeof nested === "object") queue.push(nested);
+        }
+        if (Array.isArray(item.errors)) queue.push(...item.errors.slice(0, 5));
+      }
+      const root: { name?: unknown; message?: unknown; constructor?: { name?: unknown } } = error && typeof error === "object" ? error as { name?: unknown; message?: unknown; constructor?: { name?: unknown } } : {};
+      const rootMessage = typeof root.message === "string" ? root.message.toLowerCase() : "";
+      const messageKind =
+        /failed query|query execution|sql execution/.test(rootMessage) ? "QUERY_EXECUTION_WRAPPER" :
+        /cannot read propert|undefined|null/.test(rootMessage) ? "APPLICATION_DATA_SHAPE_ERROR" :
+        /timeout|timed out/.test(rootMessage) ? "TIMEOUT" :
+        /permission|denied|not authorized/.test(rootMessage) ? "PERMISSION_FAILURE" :
+        /doesn't exist|does not exist|no such table|unknown column/.test(rootMessage) ? "SCHEMA_OBJECT_MISSING" :
+        rootMessage ? "UNCLASSIFIED_MESSAGE" : "NO_MESSAGE";
+      const messageFingerprint = rootMessage
+        ? createHash("sha256").update(rootMessage).digest("hex").slice(0, 16)
+        : undefined;
+      console.error("[NSOS school operator workspace] read failed", {
+        operation,
+        errorName: typeof root.name === "string" ? root.name : "UnknownError",
+        errorConstructor: typeof root.constructor?.name === "string" ? root.constructor.name : "Unknown",
+        errorPropertyNames: error && typeof error === "object" ? Object.getOwnPropertyNames(error).filter(key => /^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(key)).slice(0, 20) : [],
+        messageKind,
+        messageFingerprint,
+        errorCode,
+        errno,
+        sqlState,
+        databaseUrlConfigured: Boolean(process.env.DATABASE_URL),
+        failureCategory,
+        ...getDatabaseRuntimeConfigStatus(process.env.DATABASE_URL),
+      });
+      throw error;
+    }
+  };
   const [profile, workflowPreferences, dashboard, onboarding, commandCenter, insights, launchReadiness, failedAutomation] = await Promise.all([
-    getInstitutionOperatingProfile(schoolId),
-    getSchoolOperatorWorkflowPreferences(schoolId),
-    getDashboardSummary(schoolId),
-    getTenantOnboardingStatus(schoolId),
-    getOperationsCommandCenter(schoolId),
-    listSchoolOperatorInsights(schoolId),
-    getAcademyLaunchReadiness(schoolId),
-    (async () => (await database()).select({ value: sql<number>`count(*)` }).from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), eq(automationJobs.status, "failed"))))(),
+    traceWorkspaceRead("operating-profile", () => getInstitutionOperatingProfile(schoolId)),
+    traceWorkspaceRead("workflow-preferences", () => getSchoolOperatorWorkflowPreferences(schoolId)),
+    traceWorkspaceRead("dashboard-summary", () => getDashboardSummary(schoolId)),
+    traceWorkspaceRead("tenant-onboarding", () => getTenantOnboardingStatus(schoolId)),
+    traceWorkspaceRead("operations-command-center", () => getOperationsCommandCenter(schoolId)),
+    traceWorkspaceRead("operator-insights", () => listSchoolOperatorInsights(schoolId)),
+    traceWorkspaceRead("academy-launch-readiness", () => getAcademyLaunchReadiness(schoolId)),
+    traceWorkspaceRead("failed-automation-count", async () => (await database()).select({ value: sql<number>`count(*)` }).from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), eq(automationJobs.status, "failed")))),
   ]);
   const healthSignals = buildSchoolOperatorHealthSignals({
     attendanceRate: dashboard.attendanceRate,

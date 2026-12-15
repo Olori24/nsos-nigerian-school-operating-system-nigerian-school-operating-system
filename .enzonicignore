@@ -1,0 +1,5 @@
+# Deployment pack exclusions (standalone dist runs without node_modules)
+node_modules/
+.git/
+.pnpm-store/
+coverage/

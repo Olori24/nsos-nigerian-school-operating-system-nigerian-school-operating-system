@@ -115,3 +115,9 @@ docs/production-dependency-audit.json
 # Manus version file (auto-generated, not part of source)
 client/public/__manus__/version.json
 .project-config.json
+
+# Database backups (never commit dumps; see docs/BACKUP_RESTORE.md)
+backups/
+*.sql.gz
+*.sql.gz.sha256
+*.sql.gz.manifest.txt

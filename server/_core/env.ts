@@ -9,8 +9,10 @@ export const ENV = {
   isProduction: process.env.VERCEL === "1"
     ? process.env.VERCEL_ENV === "production"
     : process.env.NODE_ENV === "production",
+  // Legacy Forge values remain only for reading objects until migration is complete.
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  rapidfileSecretKey: process.env.RAPIDFILE_SECRET_KEY ?? "",
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
