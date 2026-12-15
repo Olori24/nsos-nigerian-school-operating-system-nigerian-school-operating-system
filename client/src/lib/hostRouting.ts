@@ -6,3 +6,9 @@ export function isNsosPlatformHost(hostname: string): boolean {
   return PLATFORM_HOSTS.has(host) || host.endsWith(".vercel.app") ||
     LEGACY_DEVELOPMENT_HOST_SUFFIXES.some(suffix => host.endsWith(suffix));
 }
+
+/** Enzonic Deploy staging hosts (e.g. nsosstaging.enzonic.dev). */
+export function isEnzonicStagingHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, "");
+  return host === "enzonic.dev" || host.endsWith(".enzonic.dev");
+}

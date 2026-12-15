@@ -24,7 +24,21 @@ export function serveStatic(app: Express) {
     },
   }));
 
-  app.use("*", (_req, res, next) => {
+  app.use("*", (req, res, next) => {
+    // API/diagnostic/storage paths must never fall through to the SPA shell:
+    // a missing route there is a JSON 404, not index.html with HTTP 200.
+    // (Live staging once served the SPA for /healthz/rapidfile while an older
+    // deployment was still rolling out; this keeps that failure mode honest.)
+    const requestPath = (req.originalUrl || req.url).split("?", 1)[0] || ""; // wildcard mount strips req.path
+    if (
+      requestPath === "/healthz" || requestPath.startsWith("/healthz/") ||
+      requestPath === "/api" || requestPath.startsWith("/api/") ||
+      requestPath.startsWith("/file-storage/") ||
+      requestPath.startsWith("/manus-storage/")
+    ) {
+      res.set("Cache-Control", "no-store").status(404).json({ status: "unavailable" });
+      return;
+    }
     res.sendFile(path.resolve(distPath, "index.html"), error => {
       if (error) next(error);
     });

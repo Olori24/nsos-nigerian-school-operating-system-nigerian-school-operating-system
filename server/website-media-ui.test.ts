@@ -37,7 +37,7 @@ describe("website media library interface", () => {
     expect(readme).toContain("does not describe production hosting");
     // Footer credit renders only on Enzonic staging hostnames, never on
     // production school domains.
-    expect(publicWebsite).toContain('window.location.hostname.endsWith(".enzonic.dev")');
+    expect(publicWebsite).toContain("isEnzonicStagingHost(window.location.hostname)");
     expect(publicWebsite).toContain("Staging hosted on");
     expect(publicWebsite).toContain("Powered by Enzonic");
   });
