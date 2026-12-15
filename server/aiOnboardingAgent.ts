@@ -68,7 +68,7 @@ export async function buildAiSetupPlan(input: { request: string; assessment: Rea
       maxTokens: 600,
       messages: [
         { role: "system", content: "You are NSOS Onboarding Agent. Help a Nigerian school owner understand and complete school setup through the supplied readiness actions only. You may recommend one supplied action or manual. You must never claim to have completed an action, create, edit, publish, send, invite, activate, charge, connect a domain, configure credentials, or access records. All real changes are reviewed separately and require the signed-in owner or administrator to confirm. Do not ask for passwords, tokens, bank-account details, payment card data, learner or guardian personal data, or staff personal data. For staff data, direct the owner to the secure invitation form. Do not invent school facts, people, contact details, fees, credentials, or public claims. Ask only concise questions needed for the selected approved setup step. Return only the requested JSON." },
-        { role: "user", content: `Owner request: ${input.request.trim().slice(0, 600)}\n\nActual tenant readiness: ${JSON.stringify({ completionPercent: input.assessment.completionPercent, actions: actionContext })}` },
+        { role: "user", content: `Owner request: ${input.request.trim().slice(0, 4000)}\n\nActual tenant readiness: ${JSON.stringify({ completionPercent: input.assessment.completionPercent, actions: actionContext })}` },
       ],
       response_format: {
         type: "json_schema",

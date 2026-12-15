@@ -96,4 +96,11 @@ describe("NSOS Automation Desk routes", () => {
     expect(db.completeAutomationJob).toHaveBeenCalledWith(expect.objectContaining({ result: expect.objectContaining({ destination: "learning" }) }));
     expect(db.recordSecurityAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ eventType: "automation_job_completed", metadata: expect.objectContaining({ publicAction: false, accountCreated: false, invitationSent: false, feeActivated: false, paymentAction: false, providerChanged: false, credentialIssued: false }) }));
   });
+
+  it("accepts automation requests over 600 characters and rejects over 4000 with a friendly message", async () => {
+    const longRequest = `Set up our school. ${"Include reviewed safeguards. ".repeat(30)}`.slice(0, 1200);
+    expect(longRequest.length).toBeGreaterThan(600);
+    await expect(caller().nsos.automationDesk.create({ schoolId: 34, request: longRequest, idempotencyKey: "automation-long-4bc437b4-5f2d-414c-001" })).resolves.toMatchObject({ id: 81 });
+    await expect(caller().nsos.automationDesk.create({ schoolId: 34, request: "x".repeat(4001), idempotencyKey: "automation-long-4bc437b4-5f2d-414c-002" })).rejects.toMatchObject({ code: "BAD_REQUEST", message: expect.stringContaining("Please shorten your request to 4,000 characters") });
+  });
 });
