@@ -146,6 +146,227 @@ export function planMigrations(
   });
 }
 
+/**
+ * Resumability for partially-applied DDL.
+ *
+ * MySQL DDL commits implicitly and a staging database may already contain
+ * schema from an earlier, untracked/partial run (observed on Enzonic:
+ * migration 0054 statement 6, CREATE INDEX
+ * `program_certificate_school_policy_idx`, failed ER_DUP_KEYNAME even though
+ * no earlier committed migration creates that index). Re-running must not
+ * die on objects that already exist — but silently swallowing
+ * "already exists" errors could mask a genuinely different object, so a
+ * statement is only treated as already applied when BOTH:
+ *   1. the error is the specific benign code for that statement kind
+ *      (1061 duplicate key name, 1050 table exists, 1060 duplicate column,
+ *      1091 can't drop a missing key), and
+ *   2. information_schema shows the existing object matches what the
+ *      statement would create (index: same table, columns in order, and
+ *      uniqueness; column: same base type family; table: every expected
+ *      column present; dropped index: confirmed absent).
+ * Anything else rethrows. ER_DUP_ENTRY and all other errors are never
+ * tolerated.
+ */
+export type AlreadyExistsTarget =
+  | {
+      kind: "index";
+      table: string;
+      index: string;
+      columns: string[];
+      unique: boolean;
+    }
+  | { kind: "table"; table: string; columns: string[] }
+  | { kind: "column"; table: string; column: string; baseType: string }
+  | { kind: "droppedIndex"; table: string; index: string };
+
+function parseColumnList(list: string): string[] {
+  return list
+    .split(",")
+    .map(part => part.trim().replace(/`/g, "").split(/\s+/)[0] ?? "")
+    .filter(Boolean);
+}
+
+/** Base type family, normalised across MySQL 8.4 / MariaDB spellings. */
+export function normaliseBaseType(type: string): string {
+  const base = type.toLowerCase().replace(/\(.*$/, "").trim();
+  if (base === "boolean" || base === "bool") return "tinyint";
+  if (base === "integer") return "int";
+  return base;
+}
+
+/** Parse a DDL statement into the object it creates/drops, if recognisable. */
+export function parseAlreadyExistsTarget(
+  statement: string
+): AlreadyExistsTarget | null {
+  const sql = statement.trim().replace(/;\s*$/, "");
+  let match = sql.match(
+    /^CREATE\s+(UNIQUE\s+)?INDEX\s+`([^`]+)`\s+ON\s+`([^`]+)`\s*\(([^)]*)\)/i
+  );
+  if (match) {
+    return {
+      kind: "index",
+      unique: Boolean(match[1]),
+      index: match[2]!,
+      table: match[3]!,
+      columns: parseColumnList(match[4]!),
+    };
+  }
+  match = sql.match(
+    /^ALTER\s+TABLE\s+`([^`]+)`\s+ADD\s+(UNIQUE\s+)?(?:INDEX|KEY|CONSTRAINT)\s+`([^`]+)`\s*(UNIQUE\s*)?\(([^)]*)\)/i
+  );
+  if (match) {
+    return {
+      kind: "index",
+      table: match[1]!,
+      unique: Boolean(match[2] || match[4]),
+      index: match[3]!,
+      columns: parseColumnList(match[5]!),
+    };
+  }
+  match = sql.match(/^ALTER\s+TABLE\s+`([^`]+)`\s+DROP\s+INDEX\s+`([^`]+)`/i);
+  if (match) {
+    return { kind: "droppedIndex", table: match[1]!, index: match[2]! };
+  }
+  match = sql.match(
+    /^ALTER\s+TABLE\s+`([^`]+)`\s+ADD\s+(?:COLUMN\s+)?`([^`]+)`\s+([a-z]+)/i
+  );
+  if (match) {
+    return {
+      kind: "column",
+      table: match[1]!,
+      column: match[2]!,
+      baseType: normaliseBaseType(match[3]!),
+    };
+  }
+  match = sql.match(
+    /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`([^`]+)`\s*\(([\s\S]*)\)\s*(?:ENGINE\b[\s\S]*)?$/i
+  );
+  if (match) {
+    // Column definitions are the top-level entries starting with a
+    // backticked name; CONSTRAINT/PRIMARY/UNIQUE/KEY entries are not.
+    const columns: string[] = [];
+    let depth = 0;
+    let current = "";
+    const entries: string[] = [];
+    for (const char of match[2]!) {
+      if (char === "(") depth += 1;
+      if (char === ")") depth -= 1;
+      if (char === "," && depth === 0) {
+        entries.push(current);
+        current = "";
+      } else {
+        current += char;
+      }
+    }
+    if (current.trim()) entries.push(current);
+    for (const entry of entries) {
+      const column = entry.trim().match(/^`([^`]+)`/);
+      if (column) columns.push(column[1]!);
+    }
+    return { kind: "table", table: match[1]!, columns };
+  }
+  return null;
+}
+
+const BENIGN_ERROR_CODES: Record<AlreadyExistsTarget["kind"], string[]> = {
+  index: ["ER_DUP_KEYNAME"],
+  table: ["ER_TABLE_EXISTS_ERROR"],
+  column: ["ER_DUP_FIELDNAME"],
+  droppedIndex: ["ER_CANT_DROP_FIELD_OR_KEY"],
+};
+const BENIGN_ERRNOS: Record<AlreadyExistsTarget["kind"], number[]> = {
+  index: [1061],
+  table: [1050],
+  column: [1060],
+  droppedIndex: [1091],
+};
+
+export type QueryableConnection = Pick<Connection, "query">;
+
+/**
+ * Decide whether a failed DDL statement is verifiably already applied.
+ * Returns a human-readable note when it is safe to record the statement as
+ * applied, or null when the original error must propagate.
+ */
+export async function verifyAlreadyAppliedDdl(
+  connection: QueryableConnection,
+  statement: string,
+  error: unknown
+): Promise<string | null> {
+  const target = parseAlreadyExistsTarget(statement);
+  if (!target) return null;
+  const code = (error as { code?: unknown })?.code;
+  const errno = (error as { errno?: unknown })?.errno;
+  const benign =
+    (typeof code === "string" &&
+      BENIGN_ERROR_CODES[target.kind].includes(code)) ||
+    (typeof errno === "number" && BENIGN_ERRNOS[target.kind].includes(errno));
+  if (!benign) return null;
+
+  if (target.kind === "index" || target.kind === "droppedIndex") {
+    const [rows] = await connection.query(
+      "SELECT `COLUMN_NAME` AS columnName, `NON_UNIQUE` AS nonUnique " +
+        "FROM `information_schema`.`STATISTICS` " +
+        "WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = ? AND `INDEX_NAME` = ? " +
+        "ORDER BY `SEQ_IN_INDEX`",
+      [target.table, target.index]
+    );
+    const existing = rows as Array<{
+      columnName: string;
+      nonUnique: number;
+    }>;
+    if (target.kind === "droppedIndex") {
+      return existing.length === 0
+        ? `index ${target.index} on ${target.table} already absent`
+        : null;
+    }
+    const existingColumns = existing.map(row => row.columnName);
+    const existingUnique =
+      existing.length > 0 && Number(existing[0]!.nonUnique) === 0;
+    const matches =
+      existingColumns.length === target.columns.length &&
+      existingColumns.every((column, i) => column === target.columns[i]) &&
+      existingUnique === target.unique;
+    return matches
+      ? `index ${target.index} on ${target.table} (${target.columns.join(", ")}) already exists with matching definition`
+      : null;
+  }
+
+  if (target.kind === "column") {
+    const [rows] = await connection.query(
+      "SELECT `DATA_TYPE` AS dataType FROM `information_schema`.`COLUMNS` " +
+        "WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = ? AND `COLUMN_NAME` = ?",
+      [target.table, target.column]
+    );
+    const existing = rows as Array<{ dataType: string }>;
+    const existingType =
+      existing.length === 1 ? normaliseBaseType(existing[0]!.dataType) : "";
+    // MariaDB implements JSON as LONGTEXT (MySQL 8.4 reports "json"), so
+    // accept that alias for an expected json column.
+    const typeMatches =
+      existingType === target.baseType ||
+      (target.baseType === "json" && existingType === "longtext");
+    return existing.length === 1 && typeMatches
+      ? `column ${target.table}.${target.column} (${target.baseType}) already exists`
+      : null;
+  }
+
+  // table: every column the CREATE TABLE defines must already be present
+  // (extra columns from later migrations are fine).
+  const [rows] = await connection.query(
+    "SELECT `COLUMN_NAME` AS columnName FROM `information_schema`.`COLUMNS` " +
+      "WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = ?",
+    [target.table]
+  );
+  const existing = new Set(
+    (rows as Array<{ columnName: string }>).map(row => row.columnName)
+  );
+  return existing.size > 0 &&
+    target.columns.every(column => existing.has(column))
+    ? `table ${target.table} already exists with all ${target.columns.length} expected columns`
+    : null;
+}
+
 async function ensureTrackingTables(connection: Connection) {
   await connection.query(
     "CREATE TABLE IF NOT EXISTS `__nsos_migrations` (" +
@@ -164,6 +385,7 @@ export type StagingSetupResult = {
     filesTotal: number;
     filesApplied: number;
     statementsApplied: number;
+    statementsAlreadyApplied: number;
     filesSkipped: number;
   } | null;
   seeded: boolean;
@@ -203,6 +425,7 @@ async function runMigrations(
   const plan = planMigrations(files, appliedFiles, appliedStatements);
   let filesApplied = 0;
   let statementsApplied = 0;
+  let statementsAlreadyApplied = 0;
   let filesSkipped = 0;
   for (const item of plan) {
     if (item.alreadyApplied && item.pendingStatementIndexes.length === 0) {
@@ -214,12 +437,25 @@ async function runMigrations(
       try {
         await connection.query(statement);
       } catch (error) {
-        const code = (error as { code?: unknown }).code;
-        throw new Error(
-          `Migration ${item.file.filename} statement ${index} failed` +
-            (typeof code === "string" ? ` (${code})` : "") +
-            ". Statements before it are recorded; fix the cause and re-run to resume.",
-          { cause: error }
+        // Partially-applied/untracked schema: only skip when the existing
+        // object verifiably matches (see verifyAlreadyAppliedDdl).
+        const alreadyAppliedNote = await verifyAlreadyAppliedDdl(
+          connection,
+          statement,
+          error
+        ).catch(() => null);
+        if (!alreadyAppliedNote) {
+          const code = (error as { code?: unknown }).code;
+          throw new Error(
+            `Migration ${item.file.filename} statement ${index} failed` +
+              (typeof code === "string" ? ` (${code})` : "") +
+              ". Statements before it are recorded; fix the cause and re-run to resume.",
+            { cause: error }
+          );
+        }
+        statementsAlreadyApplied += 1;
+        log(
+          `NSOS staging migration ${item.file.filename} statement ${index} already applied, recorded: ${alreadyAppliedNote}`
         );
       }
       await connection.query(
@@ -243,6 +479,7 @@ async function runMigrations(
     filesTotal: files.length,
     filesApplied,
     statementsApplied,
+    statementsAlreadyApplied,
     filesSkipped,
   };
 }
@@ -392,7 +629,8 @@ export async function maybeRunStagingDatabaseSetup(
       if (migrations) {
         log(
           `NSOS staging migrations complete: ${migrations.filesApplied} applied, ` +
-            `${migrations.filesSkipped} already applied, ${migrations.statementsApplied} statements run, ` +
+            `${migrations.filesSkipped} already applied, ${migrations.statementsApplied} statements run ` +
+            `(${migrations.statementsAlreadyApplied} verified already-applied), ` +
             `${migrations.filesTotal} files total`
         );
       }
