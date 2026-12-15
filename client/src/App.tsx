@@ -20,6 +20,7 @@ import SchoolWebsite from "./pages/SchoolWebsite";
 import DomainSchoolWebsite from "./pages/DomainSchoolWebsite";
 import { isNsosPlatformHost } from "./lib/hostRouting";
 import LeadCapture from "./pages/LeadCapture";
+import { PrivacyPolicy, TermsOfService } from "./pages/LegalPages";
 
 function Router() {
   if (
@@ -32,6 +33,8 @@ function Router() {
       <Route path="/" component={EcosystemHome} />
       <Route path="/app" component={Home} />
       <Route path="/start" component={LeadCapture} />
+      <Route path="/privacy" component={PrivacyPolicy} />
+      <Route path="/terms" component={TermsOfService} />
       <Route path="/apply/:shortCode" component={PublicAdmissions} />
       <Route path="/school/:shortCode" component={SchoolWebsite} />
       <Route path="/404" component={NotFound} />
