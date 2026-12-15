@@ -354,6 +354,22 @@ describe("external authentication policy", () => {
     });
   });
 
+  it("rejects an expired passwordless-email link without consuming it or creating a session", async () => {
+    // getAuthMagicLink only returns unused, unexpired rows, so an expired
+    // token resolves to null at the route boundary.
+    vi.spyOn(database, "getAuthMagicLink").mockResolvedValue(null);
+    const consumeLink = vi.spyOn(database, "consumeAuthMagicLink");
+    const createSession = vi.spyOn(database, "createUserSession");
+    await withAuthRouteServer(async origin => {
+      const response = await requestRoute(`${origin}/api/auth/email/verify?token=${"e".repeat(43)}`);
+      expect(response.status).toBe(400);
+      expect(response.body).toContain("invalid, expired, or already used");
+      expect(headerText(response.headers["set-cookie"])).not.toContain("app_session_id=");
+      expect(consumeLink).not.toHaveBeenCalled();
+      expect(createSession).not.toHaveBeenCalled();
+    });
+  });
+
   it("creates a session only once for a successfully consumed passwordless-email link", async () => {
     vi.spyOn(database, "getAuthMagicLink").mockResolvedValue({ purpose: "signin", initiatingUserId: null, initiatingSessionId: null } as any);
     const consumeLink = vi.spyOn(database, "consumeAuthMagicLink").mockResolvedValue({ email: "parent@example.ng", redirectOrigin: "https://nsos-system-uhkdscaf.manus.space", purpose: "signin" } as any);

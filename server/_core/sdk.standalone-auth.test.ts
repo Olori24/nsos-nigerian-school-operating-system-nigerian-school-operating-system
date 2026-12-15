@@ -44,6 +44,22 @@ describe("standalone NSOS session authentication", () => {
     expect(ensureSession).not.toHaveBeenCalled();
   });
 
+  it("rejects an expired session token before consulting the database", async () => {
+    const getUser = vi.spyOn(database, "getUserByOpenId");
+    const ensureSession = vi.spyOn(database, "ensureActiveUserSession");
+    const token = await sdk.createSessionToken("local-user-expired", {
+      name: "Expired User",
+      sessionId: "expired-session",
+      expiresInMs: -60_000,
+    });
+    const req = { headers: { cookie: COOKIE_NAME + "=" + token }, get: () => "NSOS auth test" } as any;
+
+    await expect(sdk.verifySession(token)).resolves.toBeNull();
+    await expect(sdk.authenticateRequest(req)).rejects.toThrow("Invalid session cookie");
+    expect(getUser).not.toHaveBeenCalled();
+    expect(ensureSession).not.toHaveBeenCalled();
+  });
+
   it("continues to reject a revoked local session", async () => {
     const user = {
       id: 902,
