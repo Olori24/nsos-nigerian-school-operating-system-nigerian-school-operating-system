@@ -124,3 +124,15 @@ anonymously, unselected media and cross-tenant reads 404.
 - Backup-restore and rollback rehearsal, hosted observability/alerts,
   role-based E2E smoke journeys, staged load test.
 - Separate explicit approval for production deploy, DNS and sender changes.
+
+## 6. Backup / restore
+
+See `docs/BACKUP_RESTORE.md` for the full runbook: gated
+`scripts/backup-db.sh` / `scripts/restore-db.sh` (`pnpm db:backup` /
+`pnpm db:restore`, invoked via `bash` because snapshot push does not
+preserve the executable bit), schedule/retention/encryption, staging
+rollback procedure, and 2026-12-15 local rehearsal evidence. Backing up or
+restoring any non-local host (including this staging database) requires the
+explicit `NSOS_BACKUP_ALLOW_PRODUCTION=1` /
+`NSOS_RESTORE_ALLOW_PRODUCTION=1` + exact-name `NSOS_RESTORE_CONFIRM`
+gates, and still needs separate approval before touching staging.

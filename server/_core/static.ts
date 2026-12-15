@@ -1,4 +1,5 @@
 import express, { type Express } from "express";
+import { rateLimit as expressRateLimit } from "express-rate-limit";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -24,7 +25,10 @@ export function serveStatic(app: Express) {
     },
   }));
 
-  app.use("*", (req, res, next) => {
+  // Process-local cap on the filesystem-backed SPA fallback (CodeQL
+  // js/missing-rate-limiting). Deliberately generous: a whole school may
+  // share one NAT address, and static assets above are not counted here.
+  app.use("*", expressRateLimit({ windowMs: 15 * 60_000, limit: 3_000, standardHeaders: true, legacyHeaders: false }), (req, res, next) => {
     // API/diagnostic/storage paths must never fall through to the SPA shell:
     // a missing route there is a JSON 404, not index.html with HTTP 200.
     // (Live staging once served the SPA for /healthz/rapidfile while an older

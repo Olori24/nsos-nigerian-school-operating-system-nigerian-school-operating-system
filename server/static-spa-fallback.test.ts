@@ -61,6 +61,8 @@ describe("SPA fallback route precedence", () => {
   it("still serves the SPA shell for client routes", async () => {
     const res = await fetch(`${base}/school/NSOSSTAGING`);
     expect(res.status).toBe(200);
+    // Filesystem-backed fallback is rate-limited (CodeQL js/missing-rate-limiting).
+    expect(res.headers.get("ratelimit-limit")).toBe("3000");
     expect(await res.text()).toContain("SPA SHELL");
   });
 
