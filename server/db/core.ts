@@ -134,7 +134,12 @@ let _db: ReturnType<typeof drizzle> | null = null;
 let _pool: Pool | null = null;
 
 export const DB_POOL_CONNECTION_LIMIT = 5;
-export const DB_POOL_QUEUE_LIMIT = 20;
+// Aggregate workspaces (e.g. School Operator) fan out into dozens of
+// tenant-scoped reads. With only 5 connections those reads must queue
+// rather than fail: a 20-deep queue overflowed with "Queue limit reached"
+// on a fresh production school, taking the whole workspace down. The
+// queue stays bounded to protect memory; connections still cap DB load.
+export const DB_POOL_QUEUE_LIMIT = 200;
 
 export function getDatabaseRuntimeConfigStatus(databaseUrl: string | undefined) {
   if (!databaseUrl) {
@@ -2513,6 +2518,7 @@ export async function getSchoolOperatorWorkspace(schoolId: number) {
           else if (/access denied|authentication failed|invalid password/.test(message)) failureCategory = "DATABASE_AUTHENTICATION_FAILURE";
           else if (/unknown database|database .* does not exist/.test(message)) failureCategory = "DATABASE_NOT_FOUND";
           else if (/doesn't exist|does not exist|no such table/.test(message)) failureCategory = "DATABASE_SCHEMA_OBJECT_MISSING";
+          else if (/queue limit/.test(message)) failureCategory = "DATABASE_POOL_QUEUE_LIMIT";
           else if (/connect|connection|socket|timed out|timeout/.test(message)) failureCategory = "DATABASE_CONNECTION_FAILURE";
         }
         for (const key of ["cause", "originalError", "driverError", "parent", "error", "original", "sqlError"]) {
@@ -2550,16 +2556,18 @@ export async function getSchoolOperatorWorkspace(schoolId: number) {
       throw error;
     }
   };
-  const [profile, workflowPreferences, dashboard, onboarding, commandCenter, insights, launchReadiness, failedAutomation] = await Promise.all([
-    traceWorkspaceRead("operating-profile", () => getInstitutionOperatingProfile(schoolId)),
-    traceWorkspaceRead("workflow-preferences", () => getSchoolOperatorWorkflowPreferences(schoolId)),
-    traceWorkspaceRead("dashboard-summary", () => getDashboardSummary(schoolId)),
-    traceWorkspaceRead("tenant-onboarding", () => getTenantOnboardingStatus(schoolId)),
-    traceWorkspaceRead("operations-command-center", () => getOperationsCommandCenter(schoolId)),
-    traceWorkspaceRead("operator-insights", () => listSchoolOperatorInsights(schoolId)),
-    traceWorkspaceRead("academy-launch-readiness", () => getAcademyLaunchReadiness(schoolId)),
-    traceWorkspaceRead("failed-automation-count", async () => (await database()).select({ value: sql<number>`count(*)` }).from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), eq(automationJobs.status, "failed")))),
-  ]);
+  // Read branches sequentially: each branch already fans out internally
+  // (onboarding alone runs 12 counts), so running all branches at once
+  // burst past the connection pool queue and failed the whole workspace
+  // with "Queue limit reached" on fresh production schools.
+  const profile = await traceWorkspaceRead("operating-profile", () => getInstitutionOperatingProfile(schoolId));
+  const workflowPreferences = await traceWorkspaceRead("workflow-preferences", () => getSchoolOperatorWorkflowPreferences(schoolId));
+  const dashboard = await traceWorkspaceRead("dashboard-summary", () => getDashboardSummary(schoolId));
+  const onboarding = await traceWorkspaceRead("tenant-onboarding", () => getTenantOnboardingStatus(schoolId));
+  const commandCenter = await traceWorkspaceRead("operations-command-center", () => getOperationsCommandCenter(schoolId));
+  const insights = await traceWorkspaceRead("operator-insights", () => listSchoolOperatorInsights(schoolId));
+  const launchReadiness = await traceWorkspaceRead("academy-launch-readiness", () => getAcademyLaunchReadiness(schoolId));
+  const failedAutomation = await traceWorkspaceRead("failed-automation-count", async () => (await database()).select({ value: sql<number>`count(*)` }).from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), eq(automationJobs.status, "failed"))));
   const healthSignals = buildSchoolOperatorHealthSignals({
     attendanceRate: dashboard.attendanceRate,
     pendingAdmissions: dashboard.pendingAdmissions,

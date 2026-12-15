@@ -19,6 +19,9 @@ describe("database pool resilience", () => {
       ssl: { rejectUnauthorized: true },
     }));
     expect(DB_POOL_CONNECTION_LIMIT).toBeLessThanOrEqual(5);
-    expect(DB_POOL_QUEUE_LIMIT).toBeGreaterThan(0);
+    // Aggregate workspaces fan out into dozens of reads; the queue must
+    // absorb that burst instead of failing with "Queue limit reached".
+    expect(DB_POOL_QUEUE_LIMIT).toBeGreaterThanOrEqual(100);
+    expect(DB_POOL_QUEUE_LIMIT).toBeLessThanOrEqual(500);
   });
 });
