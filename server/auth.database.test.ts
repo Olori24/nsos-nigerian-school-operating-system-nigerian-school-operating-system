@@ -1,13 +1,15 @@
+import { createHash } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
-import { ensureActiveUserSession, getDb, linkExternalAuthIdentity, listActiveUserSessions, listUserSecurityActivity, resolveExternalAuthIdentity, revokeUserSession } from "./db";
-import { authIdentities, userSecurityActivity, userSessions, users } from "../drizzle/schema";
+import { consumeAuthMagicLink, ensureActiveUserSession, getAuthMagicLink, getDb, linkExternalAuthIdentity, listActiveUserSessions, listUserSecurityActivity, resolveExternalAuthIdentity, revokeUserSession } from "./db";
+import { authIdentities, authMagicLinks, userSecurityActivity, userSessions, users } from "../drizzle/schema";
 
 const suffix = `auth-db-${process.pid}-${Date.now()}`;
 const createdUserIds: number[] = [];
 const createdEmails: string[] = [];
 const createdIdentitySubjects: string[] = [];
 const createdSessionIds: string[] = [];
+const createdMagicLinkTokenHashes: string[] = [];
 
 async function createUser(label: string, email: string) {
   const db = await getDb();
@@ -31,6 +33,9 @@ afterAll(async () => {
   if (!db) return;
   if (createdIdentitySubjects.length) {
     await db.delete(authIdentities).where(inArray(authIdentities.providerSubject, createdIdentitySubjects));
+  }
+  if (createdMagicLinkTokenHashes.length) {
+    await db.delete(authMagicLinks).where(inArray(authMagicLinks.tokenHash, createdMagicLinkTokenHashes));
   }
   if (createdSessionIds.length) {
     await db.delete(userSessions).where(inArray(userSessions.id, createdSessionIds));
@@ -185,5 +190,73 @@ describe("NSOS session ownership and revocation against MySQL 8.4", () => {
 
     const activity = await listUserSecurityActivity(owner.id);
     expect(activity.some(event => event.eventType === "session_revoked")).toBe(true);
+  });
+});
+
+describe("expired magic links and sessions against MySQL 8.4", () => {
+  it("does not resolve or consume a magic-link row whose expiry has passed", async () => {
+    const db = await getDb();
+    if (!db) throw new Error("MySQL test database is unavailable.");
+    const token = `${suffix}-expired-magic-link-token`;
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    createdMagicLinkTokenHashes.push(tokenHash);
+    const email = `${suffix}-expired-link@example.ng`;
+    createdEmails.push(email);
+    await db.insert(authMagicLinks).values({
+      email,
+      tokenHash,
+      redirectOrigin: "https://nsosstaging.enzonic.dev",
+      purpose: "signin",
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+
+    await expect(getAuthMagicLink(token)).resolves.toBeNull();
+    await expect(consumeAuthMagicLink(token)).rejects.toThrow("already been used or has expired");
+
+    const rows = await db.select().from(authMagicLinks).where(eq(authMagicLinks.tokenHash, tokenHash));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.usedAt).toBeNull();
+  });
+
+  it("rejects a database session row whose expiry has passed, even if the token claims a later expiry", async () => {
+    const owner = await createUser("expired-session-owner", `${suffix}-expired-session@example.ng`);
+    const sessionId = `${suffix}-expired-session`;
+    createdSessionIds.push(sessionId);
+    const db = await getDb();
+    await db!.insert(userSessions).values({
+      id: sessionId,
+      userId: owner.id,
+      source: "test",
+      deviceLabel: "Browser on Unknown device",
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+
+    expect(await ensureActiveUserSession({
+      userId: owner.id,
+      sessionId,
+      source: "test",
+      expiresAt: new Date(Date.now() + 60 * 60_000),
+    })).toBe(false);
+    expect((await listActiveUserSessions(owner.id)).map(session => session.id)).not.toContain(sessionId);
+  });
+
+  it("rejects an active session row presented by a different user", async () => {
+    const owner = await createUser("session-binding-owner", `${suffix}-binding-owner@example.ng`);
+    const other = await createUser("session-binding-other", `${suffix}-binding-other@example.ng`);
+    const sessionId = `${suffix}-bound-session`;
+    createdSessionIds.push(sessionId);
+
+    expect(await ensureActiveUserSession({
+      userId: owner.id,
+      sessionId,
+      source: "test",
+      expiresAt: new Date(Date.now() + 60 * 60_000),
+    })).toBe(true);
+    expect(await ensureActiveUserSession({
+      userId: other.id,
+      sessionId,
+      source: "test",
+      expiresAt: new Date(Date.now() + 60 * 60_000),
+    })).toBe(false);
   });
 });
