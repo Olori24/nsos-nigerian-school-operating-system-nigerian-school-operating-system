@@ -16,12 +16,30 @@ function rapidfileIdFromKey(key: string) {
   return /(?:^|\/)rf-([A-Za-z0-9_-]{6,64})(?:\/|$)/.exec(key)?.[1];
 }
 
-function canReadStoredObject(record: db.StoredObjectAccessRecord, input: { userId: number; role: SchoolRole }) {
+export function canReadStoredObject(record: db.StoredObjectAccessRecord, input: { userId: number; role: SchoolRole }) {
   if (record.scope === "public_website_media") return true;
   if (record.scope === "website_media" || record.scope === "knowledge_source") return isManagementRole(input.role);
   if (record.scope === "admission_document") return can(input.role, "students.read");
   if (record.scope === "curriculum_scheme") return can(input.role, "academics.read");
   return can(input.role, "finance.read") || (can(input.role, "portal.read") && record.createdBy === input.userId);
+}
+
+/**
+ * Pure tenant/role decision used by the proxy handler (and exercised with
+ * synthetic tenants by the staging diagnostic). Selected published website
+ * media is the only scope readable without an active same-school membership;
+ * every other scope requires an active membership in the owning school plus
+ * the scope's role permission. Cross-tenant memberships never qualify.
+ */
+export function isStoredObjectAccessAllowed(
+  record: db.StoredObjectAccessRecord,
+  input: { userId?: number; membership?: { schoolId: number; status: string; role: string } | null },
+): boolean {
+  if (record.scope === "public_website_media") return true;
+  const { userId, membership } = input;
+  if (userId === undefined || !membership) return false;
+  if (membership.schoolId !== record.schoolId || membership.status !== "active") return false;
+  return canReadStoredObject(record, { userId, role: membership.role as SchoolRole });
 }
 
 async function storageProxyHandler(req: Request, res: Response) {
@@ -57,7 +75,7 @@ async function storageProxyHandler(req: Request, res: Response) {
         return;
       }
       const membership = await db.getSchoolMembership(user.id, record.schoolId);
-      if (!membership || membership.schoolId !== record.schoolId || membership.status !== "active" || !canReadStoredObject(record, { userId: user.id, role: membership.role as SchoolRole })) {
+      if (!isStoredObjectAccessAllowed(record, { userId: user.id, membership })) {
         res.status(404).send("File not found");
         return;
       }

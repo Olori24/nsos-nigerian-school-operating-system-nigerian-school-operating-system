@@ -48,7 +48,9 @@ Staging database setup flags (set all three on the Enzonic staging
 project, then redeploy):
 
 - `NSOS_STAGING_DIAGNOSTIC=1` — enables `GET /healthz/db` (rate-limited,
-  safe error codes only; also enabled automatically on Vercel previews).
+  safe error codes only; also enabled automatically on Vercel previews) and
+  `GET /healthz/rapidfile` (staging-only Rapidfile smoke check, section 4;
+  not auto-enabled on previews).
 - `NSOS_RUN_MIGRATIONS=1` — at server startup, before listen, applies
   committed `drizzle/*.sql` migrations in order, tracked per file and
   per statement in `__nsos_migrations` /
@@ -89,9 +91,30 @@ RAPIDFILE_SECRET_KEY=... node scripts/rapidfile-staging-smoke-test.mjs
 Expected: private upload with `url: null`, signed download returns the same
 bytes, test file deleted, "Rapidfile staging smoke test passed."
 
-Then repeat through NSOS staging with two synthetic tenants and multiple
-roles: private admission/document upload + download, selected published
-logo/hero visible anonymously, unselected media and cross-tenant reads 404.
+Then validate through the NSOS app itself (no key leaves Enzonic): with
+`NSOS_STAGING_DIAGNOSTIC=1` and the staging `RAPIDFILE_SECRET_KEY` set on the
+staging project, redeploy and run:
+
+```sh
+curl -sS https://nsosstaging.enzonic.dev/healthz/rapidfile
+```
+
+Expected: HTTP 200 with `"status":"ok"`, every `checks` entry true
+(configured, uploaded, privateAcl, noPublicUrl, signedDownloadMatches,
+deleted) and every `accessChecks` entry true (selected published media
+anonymous-allowed; unselected media, cross-tenant, wrong-role and inactive
+memberships denied). The endpoint is rate-limited (6 per 10 minutes plus a
+30-second cooldown), takes no input, uploads one tiny fixed synthetic private
+file through the NSOS storage adapter under a non-existent synthetic school,
+verifies the signed-download bytes/hash server-side (signed URL never appears
+in the response or logs; download host allowlisted to `*.rapidfile.cc` with
+timeout/size caps), then deletes the test object. Without
+`NSOS_STAGING_DIAGNOSTIC=1` it returns 404. Never set the flag on production.
+
+Still repeat the full user journeys through NSOS staging with two synthetic
+tenants and multiple roles before any production decision: private
+admission/document upload + download, selected published logo/hero visible
+anonymously, unselected media and cross-tenant reads 404.
 
 ## 5. Remaining gates before any production decision
 

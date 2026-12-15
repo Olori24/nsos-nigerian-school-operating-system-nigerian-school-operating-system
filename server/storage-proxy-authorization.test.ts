@@ -6,7 +6,7 @@ vi.mock("../server/db", () => db);
 vi.mock("../server/_core/sdk", () => ({ sdk }));
 vi.mock("../server/_core/env", () => ({ ENV: { forgeApiUrl: "https://forge.example", forgeApiKey: "test-key", rapidfileSecretKey: "rapidfile-test-key" } }));
 
-import { isSafeStorageKey, registerStorageProxy } from "./_core/storageProxy";
+import { isSafeStorageKey, isStoredObjectAccessAllowed, registerStorageProxy } from "./_core/storageProxy";
 
 type Handler = (req: any, res: any) => Promise<void>;
 
@@ -140,5 +140,33 @@ describe("storage proxy authorization", () => {
     const owner = response();
     await route()({ params: { 0: "schools/34/knowledge-library/source/curriculum.md" } }, owner);
     expect(owner.code).toBe(307);
+  });
+
+  it("denies anonymous access to unselected website media without signing", async () => {
+    db.getStoredObjectAccessRecord.mockResolvedValue({ schoolId: 34, scope: "website_media" });
+    sdk.authenticateRequest.mockRejectedValue(new Error("no session"));
+    const res = response();
+    await route()({ params: { 0: "schools/34/website-media/logo/rf-Xy7Kq2Lm9P/unselected.png" } }, res);
+    expect(res.code).toBe(404);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("applies the synthetic tenant/role matrix for selected vs unselected media", () => {
+    const owner1 = { schoolId: 34, status: "active", role: "owner" };
+    const teacher1 = { schoolId: 34, status: "active", role: "teacher" };
+    const parent1 = { schoolId: 34, status: "active", role: "parent" };
+    const owner2 = { schoolId: 35, status: "active", role: "owner" };
+    const inactiveOwner1 = { schoolId: 34, status: "inactive", role: "owner" };
+    // Selected published logo/hero: anonymous allowed.
+    expect(isStoredObjectAccessAllowed({ schoolId: 34, scope: "public_website_media" }, {})).toBe(true);
+    // Unselected media: management only.
+    expect(isStoredObjectAccessAllowed({ schoolId: 34, scope: "website_media" }, {})).toBe(false);
+    expect(isStoredObjectAccessAllowed({ schoolId: 34, scope: "website_media" }, { userId: 2, membership: teacher1 })).toBe(false);
+    expect(isStoredObjectAccessAllowed({ schoolId: 34, scope: "website_media" }, { userId: 1, membership: owner1 })).toBe(true);
+    // Cross-tenant, wrong-role and inactive memberships never qualify.
+    expect(isStoredObjectAccessAllowed({ schoolId: 34, scope: "admission_document" }, { userId: 9, membership: owner2 })).toBe(false);
+    expect(isStoredObjectAccessAllowed({ schoolId: 34, scope: "admission_document" }, { userId: 3, membership: parent1 })).toBe(false);
+    expect(isStoredObjectAccessAllowed({ schoolId: 34, scope: "admission_document" }, { userId: 1, membership: inactiveOwner1 })).toBe(false);
+    expect(isStoredObjectAccessAllowed({ schoolId: 34, scope: "admission_document" }, { userId: 2, membership: teacher1 })).toBe(true);
   });
 });

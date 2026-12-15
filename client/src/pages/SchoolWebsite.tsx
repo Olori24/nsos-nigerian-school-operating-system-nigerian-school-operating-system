@@ -142,7 +142,7 @@ export function SchoolWebsiteLayout({ site, preview = false, highlightedSection 
     </section>
 
     <footer className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-10 text-xs text-[#758079] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-      <span>Powered by NSOS · Nigerian School Operating System</span>
+      <span>Powered by NSOS · Nigerian School Operating System{typeof window !== "undefined" && window.location.hostname.endsWith(".enzonic.dev") ? <> · Staging hosted on <a href="https://enzonic.com" target="_blank" rel="noreferrer" className="font-semibold hover:text-[#31463d]">Enzonic</a> (Powered by Enzonic)</> : null}</span>
       <span className="flex flex-wrap gap-3">{website.websiteContent?.socialLinks?.map(link => <a key={link.label} href={link.url} target="_blank" rel="noreferrer" className="font-semibold hover:text-[#31463d]">{link.label}</a>)}</span>
     </footer>
   </main>;
