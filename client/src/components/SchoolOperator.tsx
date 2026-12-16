@@ -160,12 +160,38 @@ export function SchoolOperator({
         <Loader2 className="h-6 w-6 animate-spin text-[#087158] motion-reduce:animate-none" />
       </div>
     );
-  if (!data)
+  if (!data) {
+    const forbidden =
+      workspace.error?.data?.code === "FORBIDDEN" ||
+      /do not have access|only school owners/i.test(
+        workspace.error?.message ?? ""
+      );
     return (
       <div className="rounded-[1.5rem] border border-[#efd2cb] bg-[#fff7f5] p-6 text-sm text-[#84463d]">
-        School Operator data is unavailable. Refresh the page and try again.
+        <p className="font-semibold">
+          {forbidden
+            ? "School Operator is available to school owners and administrators for this school."
+            : "School Operator could not load your school data just now."}
+        </p>
+        <p className="mt-1 leading-6">
+          {forbidden
+            ? "If you have just created this school, sign out and back in so your owner access refreshes, then try again."
+            : "Your school data is safe. Wait a moment and retry — a brand-new school can take a few seconds to prepare its first summary."}
+        </p>
+        <button
+          type="button"
+          onClick={() => void workspace.refetch()}
+          disabled={workspace.isFetching}
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0c4e43] disabled:opacity-60"
+        >
+          <RefreshCw
+            className={`h-4 w-4 ${workspace.isFetching ? "animate-spin" : ""}`}
+          />
+          {workspace.isFetching ? "Retrying…" : "Retry School Operator"}
+        </button>
       </div>
     );
+  }
   const metrics = [
     {
       label: "Active students",
