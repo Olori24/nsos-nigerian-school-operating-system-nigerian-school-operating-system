@@ -196,6 +196,7 @@ export function databasePoolOptions(uri: string) {
     idleTimeout: 60_000,
     waitForConnections: true,
     queueLimit: DB_POOL_QUEUE_LIMIT,
+    connectTimeout: 10_000,
     enableKeepAlive: true,
     keepAliveInitialDelay: 0,
   };

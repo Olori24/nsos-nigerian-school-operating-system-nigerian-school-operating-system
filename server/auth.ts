@@ -128,7 +128,25 @@ async function createSession(req: Request, res: Response, user: { id: number; op
   res.cookie(COOKIE_NAME, sessionToken, { ...getSessionCookieOptions(req), maxAge: ONE_YEAR_MS });
 }
 
+export class ResendDeliveryError extends Error {
+  readonly status: number;
+  readonly providerErrorName: string;
+  constructor(status: number, payload: Record<string, unknown>) {
+    super(`Resend rejected email delivery with status ${status}`);
+    this.name = "ResendDeliveryError";
+    this.status = status;
+    const name = typeof payload.name === "string" ? payload.name : "";
+    this.providerErrorName = /^[A-Za-z0-9_.-]{1,64}$/.test(name) ? name : "unknown";
+  }
+}
+
+function requireResendConfig() {
+  if (!ENV.resendApiKey.trim()) throw new Error("RESEND_API_KEY is not configured.");
+  if (!ENV.authEmailFrom.trim()) throw new Error("AUTH_EMAIL_FROM is not configured.");
+}
+
 async function sendMagicLinkEmail(input: { email: string; link: string; subject?: string; text?: string; html?: string }) {
+  requireResendConfig();
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${ENV.resendApiKey}`, "Content-Type": "application/json" },
@@ -142,11 +160,12 @@ async function sendMagicLinkEmail(input: { email: string; link: string; subject?
     }),
   });
   const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
-  if (!response.ok) throw new Error(`Resend rejected email delivery with status ${response.status}`);
+  if (!response.ok) throw new ResendDeliveryError(response.status, payload);
   return typeof payload.id === "string" ? payload.id.slice(0, 255) : undefined;
 }
 
 export async function sendAdmissionLetterEmail(input: { email: string; subject: string; text: string; html: string }) {
+  requireResendConfig();
   const email = db.normaliseAuthEmail(input.email);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -155,7 +174,7 @@ export async function sendAdmissionLetterEmail(input: { email: string; subject: 
     body: JSON.stringify({ from: normaliseAuthSender(ENV.authEmailFrom), to: email, subject: input.subject.slice(0, 255), text: input.text, html: input.html }),
   });
   const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
-  if (!response.ok) throw new Error(`Resend rejected admission-letter delivery with status ${response.status}`);
+  if (!response.ok) throw new ResendDeliveryError(response.status, payload);
   return typeof payload.id === "string" ? payload.id.slice(0, 255) : undefined;
 }
 
@@ -273,14 +292,24 @@ export function registerEmailAuthRoutes(app: Express, rateLimit = createRateLimi
     const origin = validOrigin(req.body?.origin);
     const headerOrigin = validOrigin(req.get("origin"));
     if (!origin || !headerOrigin || origin !== headerOrigin) return res.status(400).json({ error: "A valid application origin is required." });
+    let phase = "validate_email";
     try {
       const email = db.normaliseAuthEmail(req.body?.email ?? "");
+      phase = "create_magic_link";
       const token = await db.createAuthMagicLink({ email, redirectOrigin: origin });
+      phase = "send_email";
       await sendMagicLinkEmail({ email, link: `${origin}/api/auth/email/verify?token=${encodeURIComponent(token)}` });
       res.status(202).json({ success: true, message: "If this email can receive NSOS sign-in links, one is on its way." });
     } catch (error) {
       if (error instanceof Error && error.message === "Enter a valid email address.") return res.status(400).json({ error: error.message });
-      writeOperationalEvent("warn", "auth_passwordless_request_failed", { category: "provider_or_configuration_failure" });
+      writeOperationalEvent("warn", "auth_passwordless_request_failed", {
+        category: error instanceof ResendDeliveryError ? "resend_rejected" : phase === "create_magic_link" ? "magic_link_storage_failure" : "provider_or_configuration_failure",
+        phase,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+        ...(error instanceof ResendDeliveryError ? { providerStatus: error.status, providerErrorName: error.providerErrorName } : {}),
+        resendConfigured: Boolean(ENV.resendApiKey.trim()),
+        authEmailFromConfigured: Boolean(ENV.authEmailFrom.trim()),
+      });
       res.status(503).json({ error: "We could not send a sign-in link right now. Please try again shortly." });
     }
   });
