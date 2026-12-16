@@ -21,8 +21,10 @@ describe("website media library interface", () => {
   });
 
   it("renders selected assets with safe fallback branding in draft and public website layouts", () => {
-    expect(publicWebsite).toContain("website.logoUrl ? <img");
-    expect(publicWebsite).toContain("website.heroUrl && <img");
+    expect(publicWebsite).toContain("SchoolEmblem");
+    expect(publicWebsite).toContain("logoUrl={website.logoUrl}");
+    expect(publicWebsite).toContain("website.heroUrl && <div");
+    expect(publicWebsite).toContain("src={website.heroUrl}");
     expect(publicWebsite).toContain("School-provided website hero");
     expect(publicWebsite).toContain("<GraduationCap");
     expect(publicWebsite).toContain("const visualTheme = website.visualTheme ?? \"modern\"");

@@ -95,11 +95,27 @@ button, input, select, textarea { font: inherit; }
 .dark .school-website-studio .text-\[\#2d4439\], .dark .school-website-studio .text-\[\#37564b\], .dark .school-website-studio .text-\[\#406056\], .dark .school-website-studio .text-\[\#536159\] { color: #e5f1e9 !important; }
 .dark .school-website-studio .text-\[\#758079\], .dark .school-website-studio .text-\[\#7a847e\] { color: #b8c8bf !important; }
 .dark .school-website-studio .border-\[\#e0e5df\], .dark .school-website-studio .border-\[\#dfe5df\], .dark .school-website-studio .border-\[\#d8e2d9\] { border-color: #40574c !important; }
-.dark .school-public-site { background: #0e1713 !important; color: #eef6f0 !important; }
-.dark .school-public-site .bg-white { background-color: #18251f !important; }
-.dark .school-public-site .text-\[\#152b23\], .dark .school-public-site .text-\[\#1c3028\], .dark .school-public-site .text-\[\#31463d\] { color: #edf5ef !important; }
-.dark .school-public-site .text-\[\#617069\], .dark .school-public-site .text-\[\#65736b\], .dark .school-public-site .text-\[\#758079\], .dark .school-public-site .text-\[\#7a847e\] { color: #bccbc2 !important; }
-.dark .school-public-site .border-\[\#e0e5df\] { border-color: #3d5147 !important; }
+/* Public school sites carry the school's own branding: keep them in their
+   designed light/colourful scheme even when the NSOS app is in dark mode.
+   (Previously incomplete dark overrides left dark headline text on a dark
+   background.) */
+.school-public-site { color-scheme: light; }
+.dark .school-public-site { background: #f5f7f4 !important; color: #15201c !important; }
+.dark .school-public-site .bg-white { background-color: #ffffff !important; }
+.dark .school-public-site .bg-\[\#f8faf7\] { background-color: #f8faf7 !important; }
+.dark .school-public-site .bg-\[\#fafcf9\] { background-color: #fafcf9 !important; }
+.dark .school-public-site .text-\[\#15201c\] { color: #15201c !important; }
+.dark .school-public-site .text-\[\#1c3028\] { color: #1c3028 !important; }
+.dark .school-public-site .text-\[\#24372f\] { color: #24372f !important; }
+.dark .school-public-site .text-\[\#2b4036\] { color: #2b4036 !important; }
+.dark .school-public-site .text-\[\#31463d\] { color: #31463d !important; }
+.dark .school-public-site .text-\[\#536159\] { color: #536159 !important; }
+.dark .school-public-site .text-\[\#5d6b64\] { color: #5d6b64 !important; }
+.dark .school-public-site .text-\[\#5f6d66\] { color: #5f6d66 !important; }
+.dark .school-public-site .text-\[\#65736c\] { color: #65736c !important; }
+.dark .school-public-site .text-\[\#758079\] { color: #758079 !important; }
+.dark .school-public-site .text-\[\#7a847e\] { color: #7a847e !important; }
+.dark .school-public-site .border-\[\#e0e5df\], .dark .school-public-site .border-\[\#e0e7e1\], .dark .school-public-site .border-\[\#dce7df\], .dark .school-public-site .border-\[\#dfe7e1\] { border-color: #e0e7e1 !important; }
 
 @media (prefers-reduced-motion: no-preference) {
   .soft-enter { animation: soft-enter 360ms cubic-bezier(0.23, 1, 0.32, 1) both; }
