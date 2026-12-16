@@ -35,3 +35,6 @@ export const decodeOAuthState = (state: string): OAuthState => {
   }
   return { redirectUri: decoded };
 };
+
+export const AUTOMATION_REQUEST_MAX_CHARS = 4000;
+export const AUTOMATION_REQUEST_TOO_LONG_MSG = `Please shorten your request to ${AUTOMATION_REQUEST_MAX_CHARS.toLocaleString("en-GB")} characters or fewer.`;

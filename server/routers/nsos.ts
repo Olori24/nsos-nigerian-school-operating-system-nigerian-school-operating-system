@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { AUTOMATION_REQUEST_MAX_CHARS, AUTOMATION_REQUEST_TOO_LONG_MSG } from "@shared/const";
 import { z } from "zod";
 import * as db from "../db";
 import {
@@ -1284,7 +1285,7 @@ export const nsosRouter = router({
 
   enterpriseConcierge: router({
     plan: protectedProcedure
-      .input(schoolInput.extend({ request: z.string().trim().min(2).max(600) }))
+      .input(schoolInput.extend({ request: z.string().trim().min(2, "Please describe what NSOS should set up.").max(AUTOMATION_REQUEST_MAX_CHARS, AUTOMATION_REQUEST_TOO_LONG_MSG) }))
       .mutation(async ({ ctx, input }) => {
         const membership = await accessSchool(
           ctx.user.id,
@@ -1365,7 +1366,7 @@ export const nsosRouter = router({
     create: onboardingAdminProcedure
       .input(
         schoolInput.extend({
-          request: z.string().trim().min(2).max(600),
+          request: z.string().trim().min(2, "Please describe what NSOS should set up.").max(AUTOMATION_REQUEST_MAX_CHARS, AUTOMATION_REQUEST_TOO_LONG_MSG),
           idempotencyKey: z.string().trim().min(12).max(96),
         })
       )
@@ -1598,7 +1599,7 @@ export const nsosRouter = router({
         )
       ),
     plan: onboardingAdminProcedure
-      .input(schoolInput.extend({ request: z.string().trim().min(2).max(600) }))
+      .input(schoolInput.extend({ request: z.string().trim().min(2, "Please describe what NSOS should set up.").max(AUTOMATION_REQUEST_MAX_CHARS, AUTOMATION_REQUEST_TOO_LONG_MSG) }))
       .mutation(async ({ ctx, input }) => {
         const rate = await db.consumeSharedRateLimit({
           namespace: "nsos-ai-agent",

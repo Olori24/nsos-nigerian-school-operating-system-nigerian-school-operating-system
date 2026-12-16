@@ -66,7 +66,7 @@ describe("NSOS Enterprise Concierge route", () => {
 
   it("rejects blank or oversized prompt input before reaching the planning service", async () => {
     await expect(appRouter.createCaller(context()).nsos.enterpriseConcierge.plan({ schoolId: 16, request: " " })).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    await expect(appRouter.createCaller(context()).nsos.enterpriseConcierge.plan({ schoolId: 16, request: "x".repeat(601) })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(appRouter.createCaller(context()).nsos.enterpriseConcierge.plan({ schoolId: 16, request: "x".repeat(4001) })).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(concierge.buildEnterpriseConciergePlan).not.toHaveBeenCalled();
   });
 });
