@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { ArrowUpRight, BookOpen, Eye, GraduationCap, Loader2, MapPin, Phone, School, Sparkles, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRoute } from "wouter";
 import { isEnzonicStagingHost } from "@/lib/hostRouting";
 
@@ -23,6 +23,7 @@ export function safeBrandColor(value?: string | null) {
 }
 function SchoolEmblem({ school, logoUrl, brand, size = "md" }: { school: { name: string }; logoUrl?: string | null; brand: string; size?: "md" | "lg" }) {
   const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [logoUrl]);
   const box = size === "lg" ? "h-24 w-24 rounded-[1.75rem] text-3xl" : "h-12 w-12 rounded-2xl text-base";
   if (logoUrl && !failed) return <img src={logoUrl} alt={`${school.name} logo`} onError={() => setFailed(true)} className={`${box} shrink-0 border-2 border-white bg-white object-contain p-1.5 shadow-lg`} />;
   return <span aria-label={`${school.name} emblem`} role="img" className={`relative grid ${box} shrink-0 place-items-center overflow-hidden font-black tracking-tight text-white shadow-lg ring-2 ring-white/70`} style={{ background: `linear-gradient(135deg, ${brand} 0%, #0ea5e9 55%, #8b5cf6 100%)` }}>

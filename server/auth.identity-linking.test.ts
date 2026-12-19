@@ -72,7 +72,7 @@ describe("session-bound Google identity linking", () => {
 
     await withServer(async origin => {
       const sessionCookie = "app_session_id=legacy-session-token";
-      const start = await requestRoute(origin + "/api/auth/google/link/start?origin=" + encodeURIComponent("https://nsos.test"), { cookie: sessionCookie });
+      const start = await requestRoute(origin + "/api/auth/google/link/start?origin=" + encodeURIComponent("https://nsos.top"), { cookie: sessionCookie });
       expect(start.status).toBe(302);
       const stateCookie = cookiePair(start.headers, "__Host-google_oauth_state");
       const state = JSON.parse(parseCookieHeader(stateCookie)["__Host-google_oauth_state"]!);
@@ -83,7 +83,7 @@ describe("session-bound Google identity linking", () => {
       );
 
       expect(callback.status).toBe(302);
-      expect(callback.headers.location).toBe("https://nsos.test/app?identityLinked=google");
+      expect(callback.headers.location).toBe("https://nsos.top/app?identityLinked=google");
       expect(linkIdentity).toHaveBeenCalledWith({ userId: 44, provider: "google", providerSubject: "google-sub-44", email: "owner@example.ng" });
       expect(createSession).not.toHaveBeenCalled();
     });
@@ -100,7 +100,7 @@ describe("session-bound Google identity linking", () => {
 
     await withServer(async origin => {
       const sessionCookie = "app_session_id=legacy-session-token";
-      const start = await requestRoute(origin + "/api/auth/google/link/start?origin=" + encodeURIComponent("https://nsos.test"), { cookie: sessionCookie });
+      const start = await requestRoute(origin + "/api/auth/google/link/start?origin=" + encodeURIComponent("https://nsos.top"), { cookie: sessionCookie });
       const stateCookie = cookiePair(start.headers, "__Host-google_oauth_state");
       const state = JSON.parse(parseCookieHeader(stateCookie)["__Host-google_oauth_state"]!);
       const callback = await requestRoute(origin + "/api/auth/google/callback?code=verified-code&state=" + encodeURIComponent(state.state), { cookie: sessionCookie + "; " + stateCookie });
@@ -117,7 +117,7 @@ describe("session-bound Google identity linking", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ sub: "google-sub-legacy", email: "owner@example.ng", email_verified: true }), { status: 200 })));
 
     await withServer(async origin => {
-      const start = await requestRoute(origin + "/api/auth/google/start?origin=" + encodeURIComponent("https://nsos.test"));
+      const start = await requestRoute(origin + "/api/auth/google/start?origin=" + encodeURIComponent("https://nsos.top"));
       const stateCookie = cookiePair(start.headers, "__Host-google_oauth_state");
       const state = JSON.parse(parseCookieHeader(stateCookie)["__Host-google_oauth_state"]!);
       const callback = await requestRoute(origin + "/api/auth/google/callback?code=verified-code&state=" + encodeURIComponent(state.state), { cookie: stateCookie });

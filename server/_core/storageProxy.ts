@@ -90,6 +90,7 @@ async function storageProxyHandler(req: Request, res: Response) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ expiresIn: 3600 }),
+        signal: AbortSignal.timeout(5_000),
       });
       if (!rapidfileResp.ok) {
         console.error("[StorageProxy] Rapidfile signing failed", { status: rapidfileResp.status });
@@ -102,7 +103,7 @@ async function storageProxyHandler(req: Request, res: Response) {
       // Legacy fallback is deliberately retained only for pre-migration objects.
       const forgeUrl = new URL("v1/storage/presign/get", ENV.forgeApiUrl.replace(/\/+$/, "") + "/");
       forgeUrl.searchParams.set("path", key);
-      const forgeResp = await fetch(forgeUrl, { headers: { Authorization: `Bearer ${ENV.forgeApiKey}` } });
+      const forgeResp = await fetch(forgeUrl, { headers: { Authorization: `Bearer ${ENV.forgeApiKey}` }, signal: AbortSignal.timeout(5_000) });
       if (!forgeResp.ok) {
         console.error("[StorageProxy] legacy storage signing failed", { status: forgeResp.status });
         res.status(502).send("Storage backend error");
@@ -116,7 +117,7 @@ async function storageProxyHandler(req: Request, res: Response) {
       res.status(502).send("Empty signed URL from storage backend");
       return;
     }
-    res.set("Cache-Control", "no-store");
+    res.set("Cache-Control", record.scope === "public_website_media" ? "public, max-age=300, stale-while-revalidate=600" : "no-store");
     res.redirect(307, downloadUrl);
   } catch (err) {
     console.error("[StorageProxy] failed:", err);

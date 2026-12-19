@@ -97,6 +97,6 @@ describe("public school website privacy serializer", () => {
   });
 
   it("preserves the public admissions route without exposing the tenant id", () => {
-    expect(payload().admissionsUrl).toBe("/apply/GFA-001");
+    expect(payload().admissionsUrl).toBe("https://nsos.top/apply/GFA-001");
   });
 });
