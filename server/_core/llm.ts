@@ -313,7 +313,8 @@ const fetchWithBackoff = async (
         ? AbortSignal.any([init.signal, deadline])
         : deadline;
       const response = await fetch(url, { ...init, signal });
-      if (response.ok || attempt === RETRY_MAX_RETRIES) {
+      const transient = [408, 429, 500, 502, 503, 504].includes(response.status);
+      if (response.ok || !transient || attempt === RETRY_MAX_RETRIES) {
         return response;
       }
 
@@ -417,9 +418,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(
-      `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
-    );
+    console.error(`LLM invoke failed: ${response.status}`, errorText.slice(0, 500));
+    throw new Error("The AI service is unavailable right now. Please try again shortly.");
   }
 
   return (await response.json()) as InvokeResult;

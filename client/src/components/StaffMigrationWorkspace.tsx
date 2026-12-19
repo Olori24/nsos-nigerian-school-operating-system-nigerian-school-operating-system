@@ -16,6 +16,7 @@ function splitRow(line: string, delimiter: string) {
 export function parseStaffMigrationText(text: string): { rows: StaffRow[]; error?: string } {
   const lines = text.replace(/\r/g, "").split("\n").filter(line => line.trim());
   if (lines.length < 2) return { rows: [], error: "Paste a header row and at least one staff row." };
+  if (lines.length > 101) return { rows: [], error: `This file has ${lines.length - 1} data rows. Split it into batches of 100 rows or fewer — nothing was truncated or imported.` };
   const delimiter = lines[0].includes("\t") ? "\t" : ",";
   const columns = splitRow(lines[0], delimiter).map(value => headers[value.toLowerCase().replace(/[^a-z]/g, "")] ?? null);
   if (!columns.includes("employeeNo") || !columns.includes("firstName") || !columns.includes("lastName") || !columns.includes("jobTitle")) return { rows: [], error: "Use the required headers: employeeNo, firstName, lastName, jobTitle." };

@@ -19,8 +19,11 @@ export function serveStatic(app: Express) {
 
   app.use(express.static(distPath, {
     setHeaders: (res, filePath) => {
-      if (path.basename(filePath) === "sw.js") {
+      if (path.basename(filePath) === "sw.js" || path.basename(filePath) === "index.html") {
         res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        // Vite emits content-hashed filenames under assets/: safe to cache hard.
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
       }
     },
   }));

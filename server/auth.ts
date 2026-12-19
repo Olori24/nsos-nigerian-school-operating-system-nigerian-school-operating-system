@@ -64,6 +64,11 @@ function validOrigin(value: unknown) {
     const url = new URL(value);
     if (url.origin !== value || !["https:", "http:"].includes(url.protocol)) return undefined;
     if (url.protocol === "http:" && !["localhost", "127.0.0.1"].includes(url.hostname)) return undefined;
+    // Allowlist only: an attacker-supplied origin would receive magic-link
+    // tokens in its server logs (account takeover via invitation email).
+    const host = url.hostname.toLowerCase();
+    const allowed = host === "localhost" || host === "127.0.0.1" || host === "nsos.top" || host.endsWith(".nsos.top") || host === "nsos.enzonic.dev" || host === "nsosstaging.enzonic.dev";
+    if (!allowed) return undefined;
     return url.origin;
   } catch {
     return undefined;

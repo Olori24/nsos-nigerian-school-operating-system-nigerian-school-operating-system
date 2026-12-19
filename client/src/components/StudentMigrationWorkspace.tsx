@@ -48,6 +48,7 @@ function splitDelimitedLine(line: string, delimiter: string) {
 export function parseStudentMigrationText(text: string): { rows: ImportRow[]; error?: string } {
   const lines = text.replace(/\r/g, "").split("\n").filter(line => line.trim());
   if (lines.length < 2) return { rows: [], error: "Paste a header row and at least one student row." };
+  if (lines.length > 101) return { rows: [], error: `This file has ${lines.length - 1} data rows. Split it into batches of 100 rows or fewer — nothing was truncated or imported.` };
   const delimiter = lines[0].includes("\t") ? "\t" : ",";
   const headings = splitDelimitedLine(lines[0], delimiter).map(value => headerAliases[value.toLowerCase().replace(/[^a-z]/g, "")] ?? null);
   if (!headings.includes("admissionNo") || !headings.includes("firstName") || !headings.includes("lastName")) return { rows: [], error: "Use the required headers: admissionNo, firstName, lastName." };

@@ -1014,7 +1014,9 @@ export async function getSchoolByCode(shortCode: string) {
   return { ...school, admissionTemplate: publicAdmissionTemplate(template) };
 }
 
+const RESERVED_SHORT_CODES = new Set(["WWW","API","ADMIN","NSOS","OAE","CLINIC","KIROS","APP","AUTH","MAIL","SUPPORT","HELP","BILLING","PLATFORM","SYSTEM","ROOT"]);
 export async function createSchool(input: { name: string; shortCode: string; operatingType?: "school" | "vocational_institute" | "coaching_centre" | "online_training_provider" | "hybrid_learning_provider" | "corporate_academy"; state?: string; email?: string; phone?: string; createdBy: number }) {
+  if (RESERVED_SHORT_CODES.has(input.shortCode.trim().toUpperCase())) throw new Error("That school code is reserved. Choose a different code.");
   const db = await database();
   const created = await db.insert(schools).values({ ...input, shortCode: input.shortCode.trim().toUpperCase(), currency: "NGN", timezone: "Africa/Lagos" });
   const schoolId = Number(created[0].insertId);
@@ -1773,7 +1775,9 @@ export async function uploadSchoolWebsiteMedia(input: { schoolId: number; upload
   return { id: Number(created[0].insertId), purpose: input.purpose, label, url, fileName, mimeType: detectedMimeType, byteSize: bytes.length };
 }
 
-async function selectedWebsiteMedia(schoolId: number, input: { logoMediaId?: number | null; heroMediaId?: number | null }) {
+async function selectedWebsiteMedia(schoolId: number, input: { logoMediaId?: number | null; heroMediaId?: number | null }, existing?: { logoMediaId: number | null; heroMediaId: number | null }) {
+  // Omitted (undefined) preserves the current selection; explicit null clears.
+  input = { logoMediaId: input.logoMediaId === undefined ? existing?.logoMediaId ?? null : input.logoMediaId, heroMediaId: input.heroMediaId === undefined ? existing?.heroMediaId ?? null : input.heroMediaId };
   const requested = [{ id: input.logoMediaId, purpose: "logo" as const }, { id: input.heroMediaId, purpose: "hero" as const }].filter((item): item is { id: number; purpose: WebsiteMediaPurpose } => Boolean(item.id));
   if (!requested.length) return { logoMediaId: input.logoMediaId ?? null, heroMediaId: input.heroMediaId ?? null };
   const found = await (await database()).select({ id: schoolWebsiteMedia.id, purpose: schoolWebsiteMedia.purpose }).from(schoolWebsiteMedia).where(and(eq(schoolWebsiteMedia.schoolId, schoolId), inArray(schoolWebsiteMedia.id, requested.map(item => item.id))));
@@ -1927,17 +1931,19 @@ export async function createDraftFeesFromTemplate(input: { schoolId: number; ter
   return { createdCount: newRows.length, status: "draft" as const };
 }
 
-export async function saveSchoolWebsite(input: { schoolId: number; headline?: string; introduction?: string; primaryColor?: string; contactEmail?: string; contactPhone?: string; campusLocation?: string; customDomain?: string; admissionsEnabled?: boolean; logoMediaId?: number | null; heroMediaId?: number | null; visualTheme?: "modern" | "academic" | "community"; websiteContent?: import("../../drizzle/schema/core").SchoolWebsiteContent | null; published?: boolean }) {
+export async function saveSchoolWebsite(input: { schoolId: number; headline?: string; introduction?: string; primaryColor?: string; contactEmail?: string; contactPhone?: string; campusLocation?: string; customDomain?: string | null; admissionsEnabled?: boolean; logoMediaId?: number | null; heroMediaId?: number | null; visualTheme?: "modern" | "academic" | "community"; websiteContent?: import("../../drizzle/schema/core").SchoolWebsiteContent | null; published?: boolean }) {
   const db = await database();
-  const customDomain = normaliseDomain(input.customDomain);
+  const existingForDomain = (await db.select().from(schoolWebsites).where(eq(schoolWebsites.schoolId, input.schoolId)).limit(1))[0];
+  // Omitted customDomain preserves the configured domain; explicit null/"" clears it.
+  const customDomain = input.customDomain === undefined ? existingForDomain?.customDomain ?? null : normaliseDomain(input.customDomain ?? undefined);
   if (customDomain && !isValidCustomDomain(customDomain)) throw new Error("Enter a valid domain name without a protocol or path.");
-  const existing = (await db.select().from(schoolWebsites).where(eq(schoolWebsites.schoolId, input.schoolId)).limit(1))[0];
+  const existing = existingForDomain;
   const domainChanged = existing?.customDomain !== customDomain;
   const domainVerificationToken = customDomain ? (!domainChanged && existing?.domainVerificationToken ? existing.domainVerificationToken : crypto.randomUUID().replace(/-/g, "")) : null;
   const domainStatus = customDomain ? (domainChanged ? "pending" as const : existing?.domainStatus ?? "pending" as const) : "not_configured" as const;
-  const media = await selectedWebsiteMedia(input.schoolId, input);
+  const media = await selectedWebsiteMedia(input.schoolId, input, existing);
   const { websiteContent, ...websiteInput } = input;
-  const values = { ...websiteInput, ...media, websiteContent: websiteContent ?? existing?.websiteContent ?? null, customDomain, domainVerificationToken, domainStatus };
+  const values = { ...websiteInput, headline: input.headline ?? existing?.headline, introduction: input.introduction ?? existing?.introduction, primaryColor: input.primaryColor ?? existing?.primaryColor, contactEmail: input.contactEmail ?? existing?.contactEmail, contactPhone: input.contactPhone ?? existing?.contactPhone, campusLocation: input.campusLocation ?? existing?.campusLocation, admissionsEnabled: input.admissionsEnabled ?? existing?.admissionsEnabled ?? true, visualTheme: input.visualTheme ?? existing?.visualTheme, published: input.published ?? existing?.published ?? false, ...media, websiteContent: websiteContent ?? existing?.websiteContent ?? null, customDomain, domainVerificationToken, domainStatus };
   await db.insert(schoolWebsites).values(values).onDuplicateKeyUpdate({ set: values });
   return getSchoolWebsite(input.schoolId);
 }
@@ -1978,7 +1984,7 @@ export function publicSchoolWebsitePayload(
       logoUrl: media.logoUrl,
       heroUrl: media.heroUrl,
     },
-    admissionsUrl: row.website.admissionsEnabled ? `/apply/${row.school.shortCode}` : null,
+    admissionsUrl: row.website.admissionsEnabled ? `https://nsos.top/apply/${row.school.shortCode}` : null,
   };
 }
 
@@ -3044,8 +3050,10 @@ export async function createApplication(input: Record<string, unknown>) {
 
 export async function reviewApplication(input: { schoolId: number; applicationId: number; status: "under_review" | "accepted" | "declined"; decisionNote?: string; reviewerId: number }) {
   const db = await database();
-  const application = (await db.select({ id: admissionsApplications.id }).from(admissionsApplications).where(and(eq(admissionsApplications.id, input.applicationId), eq(admissionsApplications.schoolId, input.schoolId))).limit(1))[0];
+  const application = (await db.select({ id: admissionsApplications.id, status: admissionsApplications.status }).from(admissionsApplications).where(and(eq(admissionsApplications.id, input.applicationId), eq(admissionsApplications.schoolId, input.schoolId))).limit(1))[0];
   if (!application) throw new Error("Admission application not found in this school.");
+  const allowed: Record<string, string[]> = { submitted: ["under_review", "accepted", "declined"], under_review: ["accepted", "declined"], accepted: [], declined: [], enrolled: [] };
+  if (!(allowed[application.status] ?? []).includes(input.status)) throw new Error(`This application is ${application.status} and cannot move to ${input.status}.`);
   await db.update(admissionsApplications).set({ status: input.status, reviewerId: input.reviewerId, decisionNote: input.decisionNote ?? null, decidedAt: input.status === "under_review" ? null : new Date() }).where(and(eq(admissionsApplications.id, input.applicationId), eq(admissionsApplications.schoolId, input.schoolId)));
   return { success: true };
 }
@@ -3319,6 +3327,8 @@ export async function graduateStudent(schoolId: number, studentId: number, gradu
 
 export async function linkGuardianToStudent(input: { schoolId: number; studentId: number; firstName: string; lastName: string; relationship: string; email?: string; phone?: string; isPrimary?: boolean }) {
   const db = await database();
+  const student = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(and(eq(studentProfiles.id, input.studentId), eq(studentProfiles.schoolId, input.schoolId))).limit(1))[0];
+  if (!student) throw new Error("Student record was not found in this school.");
   const guardian = await db.insert(guardians).values({ schoolId: input.schoolId, firstName: input.firstName, lastName: input.lastName, relationship: input.relationship, email: input.email, phone: input.phone, isPrimaryContact: input.isPrimary ?? false });
   const guardianId = Number(guardian[0].insertId);
   await db.insert(studentGuardians).values({ studentId: input.studentId, guardianId, isPrimary: input.isPrimary ?? false });
@@ -3657,10 +3667,21 @@ export async function recordAttendance(input: Record<string, unknown>) {
   const data = input as typeof attendanceRecords.$inferInsert;
   if (data.attendeeType === "student" && !data.studentId) throw new Error("Student attendance requires a student.");
   if (data.attendeeType === "staff" && !data.staffId) throw new Error("Staff attendance requires a staff profile.");
+  if (data.attendeeType === "student") {
+    const student = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(and(eq(studentProfiles.id, data.studentId!), eq(studentProfiles.schoolId, data.schoolId))).limit(1))[0];
+    if (!student) throw new Error("Student record was not found in this school.");
+  } else {
+    const staff = (await db.select({ id: staffProfiles.id }).from(staffProfiles).where(and(eq(staffProfiles.id, data.staffId!), eq(staffProfiles.schoolId, data.schoolId))).limit(1))[0];
+    if (!staff) throw new Error("Staff record was not found in this school.");
+  }
+  if (data.classId) {
+    const classRow = (await db.select({ id: classes.id }).from(classes).where(and(eq(classes.id, data.classId), eq(classes.schoolId, data.schoolId))).limit(1))[0];
+    if (!classRow) throw new Error("Class record was not found in this school.");
+  }
   const target = data.attendeeType === "student" ? data.studentId : data.staffId;
-  const where = data.attendeeType === "student" ? and(eq(attendanceRecords.studentId, target!), eq(attendanceRecords.attendanceDate, data.attendanceDate)) : and(eq(attendanceRecords.staffId, target!), eq(attendanceRecords.attendanceDate, data.attendanceDate));
+  const where = data.attendeeType === "student" ? and(eq(attendanceRecords.schoolId, data.schoolId), eq(attendanceRecords.studentId, target!), eq(attendanceRecords.attendanceDate, data.attendanceDate)) : and(eq(attendanceRecords.schoolId, data.schoolId), eq(attendanceRecords.staffId, target!), eq(attendanceRecords.attendanceDate, data.attendanceDate));
   const existing = (await db.select().from(attendanceRecords).where(where).limit(1))[0];
-  if (existing) await db.update(attendanceRecords).set({ status: data.status, note: data.note ?? null, recordedBy: data.recordedBy }).where(eq(attendanceRecords.id, existing.id));
+  if (existing) await db.update(attendanceRecords).set({ status: data.status, note: data.note ?? null, recordedBy: data.recordedBy }).where(and(eq(attendanceRecords.id, existing.id), eq(attendanceRecords.schoolId, data.schoolId)));
   else await db.insert(attendanceRecords).values(data);
   return { success: true };
 }
@@ -3683,11 +3704,16 @@ export async function listGradeScales(schoolId: number) {
 }
 export async function upsertScore(input: { schoolId: number; assessmentId: number; studentId: number; score: number; comment?: string; enteredBy: number; percentage: number; grade: string }) {
   const db = await database();
+  const student = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(and(eq(studentProfiles.id, input.studentId), eq(studentProfiles.schoolId, input.schoolId))).limit(1))[0];
+  if (!student) throw new Error("Student record was not found in this school.");
   await db.insert(scores).values({ schoolId: input.schoolId, assessmentId: input.assessmentId, studentId: input.studentId, score: String(input.score), comment: input.comment ?? null, enteredBy: input.enteredBy }).onDuplicateKeyUpdate({ set: { score: String(input.score), comment: input.comment ?? null, enteredBy: input.enteredBy } });
   return { percentage: input.percentage, grade: input.grade };
 }
 export async function approveResults(schoolId: number, termId: number, classId: number, approvedBy: number) {
   const db = await database();
+  const term = (await db.select({ id: academicTerms.id }).from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1))[0];
+  const classRow = (await db.select({ id: classes.id }).from(classes).where(and(eq(classes.id, classId), eq(classes.schoolId, schoolId))).limit(1))[0];
+  if (!term || !classRow) throw new Error("Term and class must belong to this school.");
   await db.insert(resultPublications).values({ schoolId, termId, classId, status: "approved", approvedBy, approvedAt: new Date() }).onDuplicateKeyUpdate({ set: { status: "approved", approvedBy, approvedAt: new Date() } });
   return { success: true };
 }
@@ -3733,8 +3759,9 @@ export async function listFinanceData(schoolId: number) {
 export async function createSchoolBankAccount(input: { schoolId: number; bankName: string; accountName: string; accountNumber: string; accountType: "current" | "savings" | "corporate" | "other"; status: "draft" | "active"; isPrimary: boolean; paymentReferenceGuidance?: string; configuredBy: number }) {
   const db = await database();
   const accountNumber = normaliseNigerianBankAccountNumber(input.accountNumber);
-  if (input.isPrimary) await db.update(schoolBankAccounts).set({ isPrimary: false }).where(eq(schoolBankAccounts.schoolId, input.schoolId));
-  const created = await db.insert(schoolBankAccounts).values({ schoolId: input.schoolId, bankName: input.bankName.trim(), accountName: input.accountName.trim(), encryptedAccountNumber: sealBankAccountNumber(accountNumber), accountNumberLast4: accountNumber.slice(-4), accountType: input.accountType, status: input.status, isPrimary: input.isPrimary, paymentReferenceGuidance: input.paymentReferenceGuidance?.trim() || null, configuredBy: input.configuredBy });
+  const effectivePrimary = input.isPrimary && input.status === "active";
+  if (effectivePrimary) await db.update(schoolBankAccounts).set({ isPrimary: false }).where(eq(schoolBankAccounts.schoolId, input.schoolId));
+  const created = await db.insert(schoolBankAccounts).values({ schoolId: input.schoolId, bankName: input.bankName.trim(), accountName: input.accountName.trim(), encryptedAccountNumber: sealBankAccountNumber(accountNumber), accountNumberLast4: accountNumber.slice(-4), accountType: input.accountType, status: input.status, isPrimary: effectivePrimary, paymentReferenceGuidance: input.paymentReferenceGuidance?.trim() || null, configuredBy: input.configuredBy });
   const bankAccountId = Number(created[0].insertId);
   await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.configuredBy, eventType: "school_bank_account_created", targetType: "school_bank_account", targetId: bankAccountId, metadata: { bankName: input.bankName.trim(), accountType: input.accountType, status: input.status, isPrimary: input.isPrimary, accountNumberState: "encrypted" } });
   return { bankAccountId, accountNumberMasked: maskBankAccountNumber(accountNumber) };
@@ -3754,10 +3781,14 @@ export async function updateSchoolBankAccountStatus(input: { schoolId: number; b
 export const createFeeStructure = async (input: Record<string, unknown>) => (await database()).insert(feeStructures).values({ ...input, amount: String(input.amount), status: "active" } as typeof feeStructures.$inferInsert);
 export async function createInvoice(input: { schoolId: number; studentId: number; termId?: number; issueDate: string; dueDate?: string; lineItems: { description: string; quantity: number; unitAmount: number; feeStructureId?: number }[]; discount?: number; note?: string; createdBy: number }) {
   const db = await database();
+  const student = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(and(eq(studentProfiles.id, input.studentId), eq(studentProfiles.schoolId, input.schoolId))).limit(1))[0];
+  if (!student) throw new Error("Student record was not found in this school.");
+  if (input.termId) { const term = (await db.select({ id: academicTerms.id }).from(academicTerms).where(and(eq(academicTerms.id, input.termId), eq(academicTerms.schoolId, input.schoolId))).limit(1))[0]; if (!term) throw new Error("Term was not found in this school."); }
+  for (const item of input.lineItems) if (item.feeStructureId) { const fee = (await db.select({ id: feeStructures.id }).from(feeStructures).where(and(eq(feeStructures.id, item.feeStructureId), eq(feeStructures.schoolId, input.schoolId))).limit(1))[0]; if (!fee) throw new Error("Fee structure was not found in this school."); }
   const subtotal = input.lineItems.reduce((sum, item) => sum + item.quantity * item.unitAmount, 0);
-  const discount = input.discount ?? 0;
+  const discount = Math.min(input.discount ?? 0, subtotal);
   const total = Math.max(0, subtotal - discount);
-  const created = await db.insert(invoices).values({ schoolId: input.schoolId, studentId: input.studentId, termId: input.termId, invoiceNo: makeNumber("INV"), issueDate: asDate(input.issueDate)!, dueDate: asDate(input.dueDate), subtotal: String(subtotal), discount: String(discount), total: String(total), amountPaid: "0", status: "issued", note: input.note, createdBy: input.createdBy });
+  const created = await db.insert(invoices).values({ schoolId: input.schoolId, studentId: input.studentId, termId: input.termId, invoiceNo: makeNumber("INV"), issueDate: asDate(input.issueDate)!, dueDate: asDate(input.dueDate), subtotal: String(subtotal), discount: String(discount), total: String(total), amountPaid: "0", status: total === 0 ? "paid" : "issued", note: input.note, createdBy: input.createdBy });
   const invoiceId = Number(created[0].insertId);
   await db.insert(invoiceLineItems).values(input.lineItems.map(item => ({ invoiceId, feeStructureId: item.feeStructureId, description: item.description, quantity: item.quantity, unitAmount: String(item.unitAmount), lineTotal: String(item.quantity * item.unitAmount) })));
   return { invoiceId };
@@ -3766,12 +3797,13 @@ export async function recordPayment(input: { schoolId: number; invoiceId: number
   const db = await database();
   const invoice = (await db.select().from(invoices).where(and(eq(invoices.id, input.invoiceId), eq(invoices.schoolId, input.schoolId))).limit(1))[0];
   if (!invoice) throw new Error("Invoice not found.");
+  if (invoice.status === "void" || invoice.status === "draft" || invoice.status === "paid") throw new Error(`Payments cannot be recorded on a ${invoice.status} invoice.`);
   const currentPaid = Number(invoice.amountPaid);
   const newPaid = currentPaid + input.amount;
   const total = Number(invoice.total);
   if (newPaid > total + 0.009) throw new Error("Payment exceeds the outstanding balance.");
   await db.insert(payments).values({ schoolId: input.schoolId, invoiceId: input.invoiceId, receiptNo: makeNumber("RCT"), amount: String(input.amount), paidOn: asDate(input.paidOn)!, method: input.method, reference: input.reference, note: input.note, recordedBy: input.recordedBy });
-  await db.update(invoices).set({ amountPaid: String(newPaid), status: newPaid >= total ? "paid" : "partial" }).where(eq(invoices.id, input.invoiceId));
+  await db.update(invoices).set({ amountPaid: String(newPaid), status: newPaid >= total ? "paid" : "partial" }).where(and(eq(invoices.id, input.invoiceId), eq(invoices.schoolId, input.schoolId)));
   return { success: true, outstanding: Math.max(0, total - newPaid) };
 }
 
@@ -4367,7 +4399,7 @@ async function getFamilyStudentIds(schoolId: number, userId: number, role: Famil
   }
   const guardian = (await db.select().from(guardians).where(and(eq(guardians.schoolId, schoolId), eq(guardians.userId, userId))).limit(1))[0];
   if (!guardian) return [];
-  const relationships = await db.select().from(studentGuardians).where(eq(studentGuardians.guardianId, guardian.id));
+  const relationships = await db.select({ studentId: studentGuardians.studentId }).from(studentGuardians).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(and(eq(studentGuardians.guardianId, guardian.id), eq(studentProfiles.schoolId, schoolId)));
   return relationships.map(item => item.studentId);
 }
 
@@ -4717,9 +4749,14 @@ export const createStaffDuty = async (input: { schoolId: number; staffId: number
   await ensureStaffBelongsToSchool(input.schoolId, input.staffId);
   return (await database()).insert(staffDuties).values({ ...input, startsOn: asDate(input.startsOn) });
 };
-export const createLeaveRequest = async (input: { schoolId: number; staffId: number; leaveType: "annual" | "sick" | "maternity" | "paternity" | "compassionate" | "other"; startsOn: string; endsOn: string; reason: string }) => {
+export const createLeaveRequest = async (input: { schoolId: number; staffId: number; leaveType: "annual" | "sick" | "maternity" | "paternity" | "compassionate" | "other"; startsOn: string; endsOn: string; reason: string; requestedByUserId?: number; requesterIsManagement?: boolean }) => {
   await ensureStaffBelongsToSchool(input.schoolId, input.staffId);
-  return (await database()).insert(leaveRequests).values({ ...input, startsOn: asDate(input.startsOn)!, endsOn: asDate(input.endsOn)! });
+  if (!input.requesterIsManagement) {
+    const own = (await (await database()).select({ id: staffProfiles.id }).from(staffProfiles).where(and(eq(staffProfiles.id, input.staffId), eq(staffProfiles.schoolId, input.schoolId), eq(staffProfiles.userId, input.requestedByUserId ?? -1))).limit(1))[0];
+    if (!own) throw new Error("You can only request leave for your own staff profile.");
+  }
+  if (input.endsOn < input.startsOn) throw new Error("Leave end date cannot be before the start date.");
+  const { requestedByUserId: _r, requesterIsManagement: _m, ...leave } = input; return (await database()).insert(leaveRequests).values({ ...leave, startsOn: asDate(input.startsOn)!, endsOn: asDate(input.endsOn)! });
 };
 export async function reviewLeaveRequest(schoolId: number, leaveId: number, status: "approved" | "declined", reviewNote: string | undefined, reviewedBy: number) {
   await ensureLeaveBelongsToSchool(schoolId, leaveId);
@@ -4791,7 +4828,7 @@ export async function getGuardianPortal(schoolId: number, userId: number) {
   const db = await database();
   const guardian = (await db.select().from(guardians).where(and(eq(guardians.schoolId, schoolId), eq(guardians.userId, userId))).limit(1))[0];
   if (!guardian) return { guardian: null, students: [], attendance: [], invoices: [], reportCards: [], announcements: [] };
-  const wards = await db.select({ student: studentProfiles }).from(studentGuardians).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(eq(studentGuardians.guardianId, guardian.id));
+  const wards = await db.select({ student: studentProfiles }).from(studentGuardians).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(and(eq(studentGuardians.guardianId, guardian.id), eq(studentProfiles.schoolId, schoolId)));
   const studentIds = wards.map(row => row.student.id);
   const [attendance, invoiceRows, reportCards, portalAnnouncements] = await Promise.all([
     db.select().from(attendanceRecords).where(eq(attendanceRecords.schoolId, schoolId)).orderBy(desc(attendanceRecords.attendanceDate)),

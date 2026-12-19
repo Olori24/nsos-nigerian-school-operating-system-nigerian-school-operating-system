@@ -314,6 +314,7 @@ const customDomainInput = z
     /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i,
     "Enter a valid domain name without a protocol or path."
   )
+  .nullable()
   .optional();
 const admissionTemplateFieldInput = z.enum([
   "middleName",
@@ -766,6 +767,11 @@ export const nsosRouter = router({
             code: "FORBIDDEN",
             message: "Only school administrators can assign roles.",
           });
+        const targetMembership = await db.getSchoolMembership(input.userId, input.schoolId);
+        if (ctx.schoolRole !== "owner" && (input.role === "owner" || targetMembership?.role === "owner"))
+          throw new TRPCError({ code: "FORBIDDEN", message: "Only the school owner can grant or change the owner role." });
+        if (input.userId === ctx.user.id && targetMembership?.role === "owner" && input.role !== "owner")
+          throw new TRPCError({ code: "FORBIDDEN", message: "The owner cannot demote their own owner role." });
         const result = await db.upsertMembership(
           input.schoolId,
           input.userId,
@@ -981,7 +987,7 @@ export const nsosRouter = router({
                 .array(
                   z.object({
                     label: z.string().trim().min(2).max(40),
-                    url: z.string().url().max(2048),
+                    url: z.string().url().max(2048).refine(value => { try { return ["https:", "http:"].includes(new URL(value).protocol); } catch { return false; } }, "Social links must start with https://"),
                   })
                 )
                 .max(8)
@@ -1036,7 +1042,8 @@ export const nsosRouter = router({
           logoMediaId: input.logoMediaId,
           heroMediaId: input.heroMediaId,
           visualTheme: input.visualTheme,
-          published: false,
+          // Preserve publication state and custom domain: applying a draft
+          // must never unpublish a live site or destroy domain verification.
         });
         await db.recordSecurityAuditEvent({
           schoolId: input.schoolId,
@@ -4526,7 +4533,7 @@ export const nsosRouter = router({
       .query(({ input }) =>
         db.listApplications(input.schoolId, input.status, input.limit)
       ),
-    submit: managementProcedure("students.read")
+    submit: managementProcedure("students.write")
       .input(
         schoolInput.extend({
           firstName: z.string().min(1).max(120),
@@ -4559,7 +4566,7 @@ export const nsosRouter = router({
           ),
         });
       }),
-    review: managementProcedure("students.read")
+    review: managementProcedure("students.write")
       .input(
         schoolInput.extend({
           applicationId: z.number().int().positive(),
@@ -4588,7 +4595,7 @@ export const nsosRouter = router({
     documents: managementProcedure("students.read")
       .input(schoolInput.extend({ applicationId: z.number().int().positive() }))
       .query(({ input }) => db.listAdmissionDocuments(input)),
-    uploadDocument: managementProcedure("students.read")
+    uploadDocument: managementProcedure("students.write")
       .input(
         schoolInput.extend({
           applicationId: z.number().int().positive(),
@@ -4599,7 +4606,7 @@ export const nsosRouter = router({
         })
       )
       .mutation(({ input }) => db.uploadAdmissionDocument(input)),
-    reviewDocument: managementProcedure("students.read")
+    reviewDocument: managementProcedure("students.write")
       .input(
         schoolInput.extend({
           documentId: z.number().int().positive(),
@@ -5810,7 +5817,7 @@ export const nsosRouter = router({
         })
       )
       .mutation(({ input }) => db.createStaffDuty(input)),
-    operations: managementProcedure("students.read")
+    operations: managementProcedure("students.write")
       .input(schoolInput)
       .query(({ input }) => db.listStaffOperations(input.schoolId)),
     requestLeave: managementProcedure("students.read")
@@ -5830,7 +5837,7 @@ export const nsosRouter = router({
           reason: z.string().min(2).max(5000),
         })
       )
-      .mutation(({ input }) => db.createLeaveRequest(input)),
+      .mutation(({ ctx, input }) => db.createLeaveRequest({ ...input, requestedByUserId: ctx.user.id, requesterIsManagement: isManagementRole(ctx.schoolRole) })),
     reviewLeave: managementProcedure("students.write")
       .input(
         schoolInput.extend({

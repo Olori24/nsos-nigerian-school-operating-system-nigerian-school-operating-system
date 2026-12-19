@@ -27,7 +27,10 @@ export function requestIdFor(value: string | undefined) {
 }
 
 export function safeRequestPath(request: Pick<Request, "baseUrl" | "path">) {
-  return `${request.baseUrl || ""}${request.path || ""}`.split("?", 1)[0]!.slice(0, 320) || "/";
+  const raw = `${request.baseUrl || ""}${request.path || ""}`.split("?", 1)[0]!;
+  // Never log storage object keys (school id + object path) or auth tokens.
+  const redacted = raw.replace(/^\/(file-storage|manus-storage)\/.*/, "/$1/[redacted]");
+  return redacted.slice(0, 320) || "/";
 }
 
 export function writeOperationalEvent(level: "info" | "warn" | "error", event: string, fields: Record<string, string | number | boolean | undefined>) {
