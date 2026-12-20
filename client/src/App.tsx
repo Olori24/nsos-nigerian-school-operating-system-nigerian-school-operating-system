@@ -149,7 +149,8 @@ export default function App() {
             <NSOSUpdatePrompt />
           </Suspense>
           <InternalBiodataAutofillLauncher />
-          <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 sm:bottom-5 sm:right-5 sm:z-[70]">
+          {/* Keep day and night clear of the mobile tab bar and landing CTA. Both bottom bars are about 5rem tall, so on phones and tablets the toggle sits above them and More stays fully tappable. */}
+          <div className="fixed bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))_+_5.75rem)] right-[max(1rem,env(safe-area-inset-right))] z-50 lg:bottom-5 lg:right-5 lg:z-[70]">
             <BiodataThemeToggle />
           </div>
         </TooltipProvider>

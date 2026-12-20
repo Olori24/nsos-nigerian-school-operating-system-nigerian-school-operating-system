@@ -543,8 +543,14 @@ export const nsosRouter = router({
       .input(
         z.object({
           firstName: z.string().trim().min(1).max(80),
+          fullName: z.string().trim().min(1).max(120).optional(),
+          whatsapp: z.string().trim().min(7).max(32).optional(),
           email: z.string().trim().toLowerCase().email().max(320),
           schoolName: z.string().trim().max(180).optional(),
+          role: z.enum(["Proprietor", "Principal", "Bursar", "Admin", "Other"]).optional(),
+          pupilCount: z.enum(["Under 100", "100 to 300", "301 to 700", "Over 700"]).optional(),
+          biggestPain: z.enum(["Fees owing", "Attendance", "Results", "Parent calls", "Admissions", "Owner visibility"]).optional(),
+          bestTime: z.enum(["Morning", "Afternoon", "Evening", "Saturday"]).optional(),
           leadSource: z.string().trim().max(120).default("nsos.top/start"),
           consent: z.literal(true),
         })

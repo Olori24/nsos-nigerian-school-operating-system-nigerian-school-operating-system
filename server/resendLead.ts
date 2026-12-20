@@ -22,7 +22,9 @@ async function sendNsosEvent(event: string, input: NsosEventInput) {
 }
 
 export type NsosLeadEvent = {
-  email: string; firstName?: string; schoolName?: string; leadSource?: string; consent: true;
+  email: string; firstName?: string; fullName?: string; whatsapp?: string;
+  schoolName?: string; role?: string; pupilCount?: string; biggestPain?: string;
+  bestTime?: string; leadSource?: string; consent: true;
 };
 
 export async function sendNsosLeadEvent(input: NsosLeadEvent) {
@@ -30,7 +32,13 @@ export async function sendNsosLeadEvent(input: NsosLeadEvent) {
     email: input.email,
     payload: {
       first_name: input.firstName ?? "",
+      ...(input.fullName ? { full_name: input.fullName } : {}),
+      ...(input.whatsapp ? { whatsapp_number: input.whatsapp } : {}),
       school_name: input.schoolName ?? "",
+      ...(input.role ? { role: input.role } : {}),
+      ...(input.pupilCount ? { pupil_count: input.pupilCount } : {}),
+      ...(input.biggestPain ? { biggest_pain: input.biggestPain } : {}),
+      ...(input.bestTime ? { best_time_to_talk: input.bestTime } : {}),
       lead_source: input.leadSource ?? "nsos.top/start",
       consent: true,
     },
