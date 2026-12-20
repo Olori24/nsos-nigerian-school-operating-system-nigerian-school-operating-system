@@ -141,3 +141,42 @@ button, input, select, textarea { font: inherit; }
   @keyframes onboarding-completion-celebration-enter { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
   @keyframes onboarding-completion-confetti-fall { from { opacity: 0; transform: translate3d(0, -9px, 0) rotate(0deg); } to { opacity: 1; transform: translate3d(var(--confetti-x, 0), var(--confetti-y, 28px), 0) rotate(var(--confetti-turn, 28deg)); } }
 }
+
+/* Installed NSOS skills: calm School OS variants.
+   Premium loaders, micro animations and high craft transitions.
+   Transform and opacity only. No confetti, tilt, particles or bounce in school admin. */
+.nsos-skeleton { position: relative; overflow: hidden; background: var(--accent); }
+.nsos-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: nsos-skeleton-shimmer 1.6s ease-in-out infinite; }
+@keyframes nsos-skeleton-shimmer { to { transform: translateX(100%); } }
+.nsos-press { transition: transform 150ms cubic-bezier(.23,1,.32,1), background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+.nsos-press:active:not(:disabled) { transform: scale(.97); }
+.nsos-success-pop { animation: nsos-success-pop 450ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes nsos-success-pop { 0% { opacity: 0; transform: scale(.94); } 60% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
+.hc-state-swap { animation: hc-state-swap 220ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes hc-state-swap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.hc-check-draw path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: hc-check-draw 420ms cubic-bezier(.23,1,.32,1) forwards; }
+@keyframes hc-check-draw { to { stroke-dashoffset: 0; } }
+.hc-error-shake { animation: hc-error-shake 320ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes hc-error-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 55% { transform: translateX(4px); } 80% { transform: translateX(-2px); } }
+.hc-menu-morph { transform-origin: bottom center; animation: hc-menu-morph 240ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes hc-menu-morph { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.hc-toast { animation: hc-toast 260ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes hc-toast { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.hc-skeleton-reveal { animation: hc-skeleton-reveal 320ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes hc-skeleton-reveal { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: blur(0); } }
+.hc-arrow { transition: transform 180ms cubic-bezier(.23,1,.32,1); }
+.group:hover .hc-arrow, .group:focus-visible .hc-arrow { transform: translateX(3px); }
+.hc-shimmer-text { background: linear-gradient(100deg, currentColor 35%, #77bd92 50%, currentColor 65%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hc-shimmer-text 2.4s ease-in-out infinite; }
+@keyframes hc-shimmer-text { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .nsos-skeleton::after, .nsos-success-pop, .hc-state-swap, .hc-check-draw path, .hc-error-shake, .hc-menu-morph, .hc-toast, .hc-skeleton-reveal, .hc-shimmer-text { animation: none !important; }
+  .hc-check-draw path { stroke-dashoffset: 0; }
+  .hc-shimmer-text { color: inherit; background: none; }
+  .nsos-press, .hc-arrow { transition: none !important; }
+  .nsos-press:active:not(:disabled), .group:hover .hc-arrow { transform: none; }
+}
+@media (forced-colors: active) {
+  .nsos-skeleton { border: 1px solid CanvasText; background: Canvas; }
+  .nsos-skeleton::after { display: none; }
+  .hc-shimmer-text { color: CanvasText; background: none; }
+}
