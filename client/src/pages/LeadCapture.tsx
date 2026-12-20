@@ -94,7 +94,7 @@ export default function LeadCapture() {
             </> : <div className="py-6">
               <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#dcefe1] text-[#123b31]"><Sparkles className="h-6 w-6" /></div>
               <p className="mt-5 text-xl font-semibold">Walkthrough request received.</p>
-              <p className="mt-2 text-sm leading-6 text-white/60">Thank you{fullName ? `, ${fullName.trim().split(/\s+/)[0]}` : ""}. We will contact you on WhatsApp{bestTime ? ` in the ${bestTime.toLowerCase()}` : ""} to fix your walkthrough time, prepared around {biggestPain ? biggestPain.toLowerCase() : "your biggest pain"} at {schoolName || "your school"}.</p>
+              <p className="mt-2 text-sm leading-6 text-white/60">Thank you{fullName ? `, ${fullName.trim().split(/\s+/)[0]}` : ""}. We will contact you on WhatsApp{bestTime ? ` (${bestTime.toLowerCase()} preferred)` : ""} to fix your walkthrough time, prepared around {biggestPain ? biggestPain.toLowerCase() : "your biggest pain"} at {schoolName || "your school"}.</p>
               <p className="mt-3 text-[10px] leading-4 text-white/30">No password was created. We contact you only about your walkthrough unless you agree to updates.</p>
             </div>}
           </section>
