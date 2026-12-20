@@ -1,34 +1,80 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { BiodataThemeToggle } from "./components/BiodataThemeToggle";
-import {
-  BiodataDocumentAutofill,
-  type BiodataAutofillProposal,
-} from "./components/BiodataDocumentAutofill";
-import { InstallNSOSPrompt } from "./components/InstallNSOSPrompt";
-import { NSOSUpdatePrompt } from "./components/NSOSUpdatePrompt";
-import { DeveloperArsenalLaunch } from "./components/DeveloperArsenalLaunch";
-import { useEffect, useState } from "react";
-import Home from "./pages/Home";
+import type { BiodataAutofillProposal } from "./components/BiodataDocumentAutofill";
+import { lazy, Suspense, useEffect, useState } from "react";
 import EcosystemHome from "./pages/EcosystemHome";
-import PublicAdmissions from "./pages/PublicAdmissions";
-import SchoolWebsite from "./pages/SchoolWebsite";
-import DomainSchoolWebsite from "./pages/DomainSchoolWebsite";
 import { isNsosPlatformHost } from "./lib/hostRouting";
-import LeadCapture from "./pages/LeadCapture";
-import { PrivacyPolicy, TermsOfService } from "./pages/LegalPages";
+
+// Landing first: the public home page must not download the whole school
+// dashboard before it can paint. Every other route and heavy global widget
+// loads on demand in its own chunk.
+const Home = lazy(() => import("./pages/Home"));
+const PublicAdmissions = lazy(() => import("./pages/PublicAdmissions"));
+const SchoolWebsite = lazy(() => import("./pages/SchoolWebsite"));
+const DomainSchoolWebsite = lazy(() => import("./pages/DomainSchoolWebsite"));
+const LeadCapture = lazy(() => import("./pages/LeadCapture"));
+const NotFoundLazy = lazy(() => import("./pages/NotFound"));
+const PrivacyPolicy = lazy(() =>
+  import("./pages/LegalPages").then(m => ({ default: m.PrivacyPolicy }))
+);
+const TermsOfService = lazy(() =>
+  import("./pages/LegalPages").then(m => ({ default: m.TermsOfService }))
+);
+const BiodataDocumentAutofill = lazy(() =>
+  import("./components/BiodataDocumentAutofill").then(m => ({
+    default: m.BiodataDocumentAutofill,
+  }))
+);
+const InstallNSOSPrompt = lazy(() =>
+  import("./components/InstallNSOSPrompt").then(m => ({
+    default: m.InstallNSOSPrompt,
+  }))
+);
+const NSOSUpdatePrompt = lazy(() =>
+  import("./components/NSOSUpdatePrompt").then(m => ({
+    default: m.NSOSUpdatePrompt,
+  }))
+);
+const DeveloperArsenalLaunch = lazy(() =>
+  import("./components/DeveloperArsenalLaunch").then(m => ({
+    default: m.DeveloperArsenalLaunch,
+  }))
+);
+
+function RouteFallback() {
+  return (
+    <main
+      aria-busy="true"
+      style={{
+        minHeight: "100vh",
+        display: "grid",
+        placeItems: "center",
+        background: "#07130f",
+        color: "#c2d4c8",
+        fontFamily: "system-ui, sans-serif",
+      }}
+    >
+      <p>Loading NSOS School OS...</p>
+    </main>
+  );
+}
 
 function Router() {
   if (
     typeof window !== "undefined" &&
     !isNsosPlatformHost(window.location.hostname)
   )
-    return <DomainSchoolWebsite />;
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <DomainSchoolWebsite />
+      </Suspense>
+    );
   return (
+    <Suspense fallback={<RouteFallback />}>
     <Switch>
       <Route path="/" component={EcosystemHome} />
       <Route path="/app" component={Home} />
@@ -37,9 +83,10 @@ function Router() {
       <Route path="/terms" component={TermsOfService} />
       <Route path="/apply/:shortCode" component={PublicAdmissions} />
       <Route path="/school/:shortCode" component={SchoolWebsite} />
-      <Route path="/404" component={NotFound} />
-      <Route component={NotFound} />
+      <Route path="/404" component={NotFoundLazy} />
+      <Route component={NotFoundLazy} />
     </Switch>
+    </Suspense>
   );
 }
 
@@ -73,6 +120,7 @@ function InternalBiodataAutofillLauncher() {
   ) as Array<keyof BiodataAutofillProposal>;
   return (
     <div className="fixed bottom-5 left-5 z-[70] w-[min(28rem,calc(100vw-2.5rem))] shadow-[0_16px_40px_rgba(14,39,29,0.18)]">
+      <Suspense fallback={null}>
       <BiodataDocumentAutofill
         allowedKeys={allowedKeys}
         onApply={values =>
@@ -83,6 +131,7 @@ function InternalBiodataAutofillLauncher() {
           )
         }
       />
+      </Suspense>
     </div>
   );
 }
@@ -94,10 +143,12 @@ export default function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
-          <DeveloperArsenalLaunch />
+          <Suspense fallback={null}>
+            <DeveloperArsenalLaunch />
+            <InstallNSOSPrompt />
+            <NSOSUpdatePrompt />
+          </Suspense>
           <InternalBiodataAutofillLauncher />
-          <InstallNSOSPrompt />
-          <NSOSUpdatePrompt />
           <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 sm:bottom-5 sm:right-5 sm:z-[70]">
             <BiodataThemeToggle />
           </div>

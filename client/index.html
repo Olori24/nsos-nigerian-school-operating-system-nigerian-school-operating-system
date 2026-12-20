@@ -22,8 +22,17 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-    <script defer src="%VITE_ANALYTICS_ENDPOINT%/umami" data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"></script>
+    <div id="root">
+      <!-- Instant shell: painted from HTML before any JavaScript downloads.
+           React replaces it on mount. Keep wording in sync with the landing hero. -->
+      <main style="min-height:100vh;background:#07130f;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;padding:20px;box-sizing:border-box">
+        <p style="margin:0;font-weight:900;letter-spacing:.14em">NSOS</p>
+        <p style="margin:4px 0 0;font-size:9px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#9bc9ae">School Operating System</p>
+        <h1 style="margin:56px 0 0;max-width:640px;font-size:clamp(40px,9vw,76px);line-height:.98;letter-spacing:-.04em;font-weight:600">Your school should not run on memory, paper and <span style="color:#d8b45a">panic.</span></h1>
+        <p style="margin:24px 0 0;max-width:620px;font-size:18px;line-height:1.65;color:#c2d4c8">Fees owing. Registers late. Result week in chaos. Parents calling your personal phone. NSOS brings admissions, students, attendance, results, fees and family communication into one calm system.</p>
+        <p style="margin:32px 0 0"><a href="/start" style="display:inline-block;background:#d8b45a;color:#171106;font-weight:900;text-decoration:none;padding:16px 28px;border-radius:999px">Start my school setup</a></p>
+      </main>
+    </div>
+    <script type="module" data-cfasync="false" src="/src/main.tsx"></script>
   </body>
 </html>

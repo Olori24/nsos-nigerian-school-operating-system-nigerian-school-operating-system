@@ -19,3 +19,18 @@ describe("School OS landing", () => {
     expect(html).not.toContain("–");
   });
 });
+
+describe("School OS landing performance contract", () => {
+  it("does not bundle the dashboard into the landing or block first paint", async () => {
+    const { readFileSync } = await import("node:fs");
+    const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
+    const html = readFileSync(
+      new URL("../../index.html", import.meta.url),
+      "utf8"
+    );
+    expect(app).toContain('lazy(() => import("./pages/Home"))');
+    expect(app).not.toContain('import Home from "./pages/Home"');
+    expect(html).toContain("Your school should not run on memory");
+    expect(html).not.toContain("%VITE_ANALYTICS_ENDPOINT%");
+  });
+});
