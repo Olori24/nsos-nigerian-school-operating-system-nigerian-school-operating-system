@@ -10,11 +10,16 @@ describe("School OS landing", () => {
     expect(html).toContain("Fees are owing");
     expect(html).toContain("Attendance registers arrive late");
     expect(html).toContain("Result week becomes nights");
-    expect(html).toContain("Open one screen. Know your school.");
+    expect(html).toContain("Open one screen.");
+    expect(html).toContain("Know your school.");
     expect(html).toContain("Book my walkthrough");
     expect(html).toContain('href="/start"');
     expect(html).toContain('href="/app"');
     expect(html).toContain("data:image/webp;base64,");
+    expect(html).toContain("Monday, 7:04 am");
+    expect(html).toContain("Illustrative owner view");
+    expect(html).toContain("sl-hero-img");
+    expect(html).toContain("prefers-reduced-motion");
     expect(html).not.toContain("—");
     expect(html).not.toContain("–");
   });
