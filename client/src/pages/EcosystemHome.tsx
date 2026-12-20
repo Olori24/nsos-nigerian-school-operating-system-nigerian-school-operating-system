@@ -289,7 +289,7 @@ export default function EcosystemHome() {
         </div>
       </section>
 
-      <footer className="border-t border-white/10 px-5 py-10 text-sm text-[#81988a] sm:px-8 lg:px-10">
+      <footer className="border-t border-white/10 px-5 pb-44 pt-10 text-sm text-[#81988a] sm:px-8 lg:px-10 lg:pb-10">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} NSOS School Operating System. Built for schools that want calm control.</p>
           <nav className="flex flex-wrap gap-5" aria-label="Footer navigation">

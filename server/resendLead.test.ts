@@ -20,6 +20,20 @@ describe("NSOS lead Resend event integration", () => {
     });
   });
 
+  it("carries walkthrough callback details for a ready school", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_lead_key");
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ id: "evt_walk_123" }), { status: 202, headers: { "Content-Type": "application/json" } }));
+    globalThis.fetch = fetchMock;
+    const { sendNsosLeadEvent } = await import("./resendLead");
+    await sendNsosLeadEvent({ email:"owner@school.edu.ng", firstName:"Ada", fullName:"Ada Owner", whatsapp:"08030000000", schoolName:"Ada Academy", role:"Proprietor", pupilCount:"100 to 300", biggestPain:"Fees owing", bestTime:"Morning", leadSource:"nsos.top/start", consent:true });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body)).payload).toEqual({
+      first_name:"Ada", full_name:"Ada Owner", whatsapp_number:"08030000000",
+      school_name:"Ada Academy", role:"Proprietor", pupil_count:"100 to 300",
+      biggest_pain:"Fees owing", best_time_to_talk:"Morning",
+      lead_source:"nsos.top/start", consent:true
+    });
+  });
+
   it("sends a high-intent event for an explicit walkthrough request", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_lead_key");
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ id: "evt_intent_123" }), { status: 202, headers: { "Content-Type": "application/json" } }));

@@ -14,6 +14,24 @@ describe("installed NSOS skills in School OS", () => {
     expect(home).toContain("min-h-14");
   });
 
+  it("keeps the day and night toggle clear of the mobile More tab", () => {
+    const app = read("../App.tsx");
+    expect(app).toContain(
+      "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))_+_5.75rem)]"
+    );
+    expect(app).toContain("lg:bottom-5 lg:right-5");
+    expect(app).not.toContain("sm:bottom-5 sm:right-5");
+  });
+
+  it("keeps the walkthrough form ready to call a school back fast", () => {
+    const lead = read("../pages/LeadCapture.tsx");
+    for (const text of ["Book your School OS walkthrough", "WhatsApp number", "Your role", "Pupil count", "Biggest pain today", "Best time to talk", "Book my walkthrough", 'inputMode="tel" autoComplete="tel"', 'href="/privacy"', 'href="/terms"']) {
+      expect(lead).toContain(text);
+    }
+    expect(lead).not.toContain("we'll keep you updated");
+    expect(lead).not.toMatch(/[\u2013\u2014]/);
+  });
+
   it("uses accessible premium loaders and calm transitions", () => {
     const css = read("../index.css");
     const skeleton = read("../components/ui/skeleton.tsx");
