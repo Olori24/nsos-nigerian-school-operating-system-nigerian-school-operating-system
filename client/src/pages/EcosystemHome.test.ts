@@ -14,7 +14,7 @@ describe("School OS landing", () => {
     expect(html).toContain("Book my walkthrough");
     expect(html).toContain('href="/start"');
     expect(html).toContain('href="/app"');
-    expect(html).toContain("/images/school-owner-morning.webp");
+    expect(html).toContain("data:image/webp;base64,");
     expect(html).not.toContain("—");
     expect(html).not.toContain("–");
   });

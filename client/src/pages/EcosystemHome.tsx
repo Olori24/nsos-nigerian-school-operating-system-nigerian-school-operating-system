@@ -18,6 +18,7 @@ import {
   UserRoundSearch,
   WalletCards,
 } from "lucide-react";
+import { schoolHeroImage } from "./schoolHeroImage";
 
 const pains = [
   {
@@ -134,7 +135,7 @@ export default function EcosystemHome() {
           <figure className="relative">
             <div className="absolute -inset-5 rounded-[2.5rem] bg-gradient-to-br from-[#d8b45a]/25 via-transparent to-[#1d6a4c]/30 blur-2xl" />
             <img
-              src="/images/school-owner-morning.webp"
+              src={schoolHeroImage}
               alt="A Nigerian school proprietress standing calmly in her school office while staff welcome students and parents"
               className="relative aspect-[4/3] w-full rounded-[2rem] border border-white/15 object-cover shadow-2xl lg:aspect-[5/4]"
               loading="eager"
