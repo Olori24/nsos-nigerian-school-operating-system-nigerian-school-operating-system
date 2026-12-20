@@ -47,7 +47,7 @@ describe("biodata dark-mode preference", () => {
       '<ThemeProvider defaultTheme="light" switchable>'
     );
     expect(appSource).toContain("BiodataThemeToggle");
-    expect(appSource).toContain("z-50 sm:bottom-5 sm:right-5 sm:z-[70]");
+    expect(appSource).toContain("z-50 lg:bottom-5 lg:right-5 lg:z-[70]");
     expect(themeToggle).toContain("h-11 w-11");
     expect(themeToggle).toContain("sr-only sm:not-sr-only");
     expect(styles).toContain(".dark .biodata-draft-notice");
