@@ -34,6 +34,24 @@ describe("NSOS lead Resend event integration", () => {
     });
   });
 
+  it("falls back to a team email when the key cannot send events", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_lead_key");
+    vi.stubEnv("AUTH_EMAIL_FROM", "NSOS <onboarding@resend.dev>");
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: "This API key is restricted to only send emails" }), { status: 403, headers: { "Content-Type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "email_test_123" }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    globalThis.fetch = fetchMock;
+    const { sendNsosLeadEvent } = await import("./resendLead");
+    await expect(sendNsosLeadEvent({ email:"owner@school.edu.ng", firstName:"Ada", fullName:"Ada Owner", whatsapp:"08030000000", schoolName:"Ada Academy", role:"Proprietor", pupilCount:"100 to 300", biggestPain:"Fees owing", bestTime:"Morning", leadSource:"nsos.top/start", consent:true })).resolves.toEqual({ eventId:"email_test_123" });
+    expect(String(fetchMock.mock.calls[1]![0])).toBe("https://api.resend.com/emails");
+    const body = JSON.parse(String(fetchMock.mock.calls[1]![1]?.body));
+    expect(body.to).toBe("hello@nsos.top");
+    expect(body.reply_to).toBe("owner@school.edu.ng");
+    expect(body.subject).toContain("Ada Academy");
+    expect(body.text).toContain("WhatsApp: 08030000000");
+    expect(body.text).toContain("Biggest pain: Fees owing");
+  });
+
   it("sends a high-intent event for an explicit walkthrough request", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_lead_key");
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ id: "evt_intent_123" }), { status: 202, headers: { "Content-Type": "application/json" } }));

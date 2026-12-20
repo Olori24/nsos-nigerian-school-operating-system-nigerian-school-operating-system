@@ -27,8 +27,43 @@ export type NsosLeadEvent = {
   bestTime?: string; leadSource?: string; consent: true;
 };
 
+async function sendLeadNotificationEmail(input: NsosLeadEvent) {
+  if (!ENV.authEmailFrom.trim()) throw new Error("Lead email automation is not configured.");
+  const lines = [
+    "New School OS walkthrough request from nsos.top/start.",
+    "",
+    `Name: ${input.fullName ?? input.firstName ?? ""}`,
+    `WhatsApp: ${input.whatsapp ?? ""}`,
+    `Email: ${input.email}`,
+    `School: ${input.schoolName ?? ""}`,
+    `Role: ${input.role ?? ""}`,
+    `Pupil count: ${input.pupilCount ?? ""}`,
+    `Biggest pain: ${input.biggestPain ?? ""}`,
+    `Best time to talk: ${input.bestTime ?? "Any time"}`,
+    `Source: ${input.leadSource ?? "nsos.top/start"}`,
+    "",
+    "Call back on WhatsApp first, prepared around the biggest pain above.",
+  ];
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${ENV.resendApiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: ENV.authEmailFrom,
+      to: "hello@nsos.top",
+      reply_to: input.email,
+      subject: `New School OS walkthrough: ${input.schoolName || input.fullName || input.email}`.slice(0, 255),
+      text: lines.join("\n"),
+    }),
+    signal: AbortSignal.timeout(8_000),
+  });
+  const payload = (await response.json().catch(() => null)) as { id?: string; message?: string; error?: string } | null;
+  if (!response.ok) throw new Error(payload?.message || payload?.error || "Resend could not send the lead notification.");
+  return { eventId: payload?.id ?? null };
+}
+
 export async function sendNsosLeadEvent(input: NsosLeadEvent) {
-  return sendNsosEvent(LEAD_EVENT, {
+  try {
+    return await sendNsosEvent(LEAD_EVENT, {
     email: input.email,
     payload: {
       first_name: input.firstName ?? "",
@@ -41,8 +76,14 @@ export async function sendNsosLeadEvent(input: NsosLeadEvent) {
       ...(input.bestTime ? { best_time_to_talk: input.bestTime } : {}),
       lead_source: input.leadSource ?? "nsos.top/start",
       consent: true,
-    },
-  });
+      },
+    });
+  } catch {
+    // The production Resend key is restricted to sending emails, so the
+    // events endpoint rejects it. A walkthrough request must never be lost
+    // to that: notify the team by email instead, with every callback detail.
+    return sendLeadNotificationEmail(input);
+  }
 }
 
 export type NsosHighIntentEvent = {
