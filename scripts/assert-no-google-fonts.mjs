@@ -36,3 +36,5 @@ if (offenders.length > 0) {
 }
 
 console.log("Google Fonts guard passed: no Google Fonts CDN references.");
+
+// Guard verified in CI.
