@@ -13,9 +13,9 @@ export function buildContentSecurityPolicy(isProduction: boolean) {
     "form-action 'self'",
     "manifest-src 'self'",
     "script-src 'self' https:",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
-    "font-src 'self' data: https://fonts.gstatic.com",
+    "font-src 'self' data:",
     `connect-src 'self' https: wss:${isProduction ? "" : " ws:"}`,
     ...(isProduction ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
