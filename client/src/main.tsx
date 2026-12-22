@@ -7,6 +7,10 @@ import superjson from "superjson";
 import App from "./App";
 import { startLogin } from "./const";
 import { assertJsonTrpcResponse } from "./lib/apiResponseRecovery";
+import "@fontsource-variable/dm-sans/opsz.css";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource/dm-mono/400.css";
+import "@fontsource/dm-mono/500.css";
 import "./index.css";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
