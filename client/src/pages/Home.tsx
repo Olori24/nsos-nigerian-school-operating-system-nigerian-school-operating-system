@@ -2,6 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { isNsosPlatformHost } from "@/lib/hostRouting";
 import { AttendanceExport, DepartmentStation, FinanceReceiptStation, MessageHistory, ReportCardPrint, StudentLifecycleControls } from "@/components/OperationalAddons";
 import { BroadsheetPanel, BulkAttendanceGrid, FinanceCompetitorPanel, MorningIntelligence, TrustPanel } from "@/components/CompetitorWorkbench";
+import { AllFeaturesWorkbench } from "@/components/AllFeaturesWorkbench";
 import { FamilyCashAssurance } from "@/components/FamilyCashAssurance";
 import { ParentTrustCentre } from "@/components/ParentTrustCentre";
 import { CurriculumStation } from "@/components/CurriculumStation";
@@ -105,7 +106,7 @@ const AiTutorWorkspace = lazy(() => import("@/components/AiTutorWorkspace").then
 const StudentAiTutorHub = lazy(() => import("@/components/StudentAiTutorHub").then(module => ({ default: module.StudentAiTutorHub })));
 const TeacherAiTutorAnalytics = lazy(() => import("@/components/TeacherAiTutorAnalytics").then(module => ({ default: module.TeacherAiTutorAnalytics })));
 
-type View = "overview" | "knowledge-business" | "institution-builder" | "school-operator" | "automation" | "setup-management" | "admissions" | "students" | "academics" | "attendance" | "results" | "finance" | "staff" | "learning" | "portal" | "communications" | "reports" | "website" | "advertising" | "ai-tutors" | "tutor-analytics" | "account";
+type View = "overview" | "operations-plus" | "knowledge-business" | "institution-builder" | "school-operator" | "automation" | "setup-management" | "admissions" | "students" | "academics" | "attendance" | "results" | "finance" | "staff" | "learning" | "portal" | "communications" | "reports" | "website" | "advertising" | "ai-tutors" | "tutor-analytics" | "account";
 type Role = "owner" | "admin" | "staff" | "teacher" | "finance" | "parent" | "student";
 
 function WorkspaceLoading() {
@@ -149,6 +150,7 @@ const navGroups: { label: string; items: { id: View; label: string; icon: typeof
       { id: "staff", label: "Staff & HR", icon: BadgeCheck, roles: ["owner", "admin", "staff"] },
       { id: "learning", label: "Programmes", icon: GraduationCap, roles: ["owner", "admin"] },
       { id: "communications", label: "Communications", icon: Megaphone, roles: ["owner", "admin", "staff", "teacher", "finance", "parent", "student"] },
+      { id: "operations-plus", label: "Operations Plus", icon: ShieldCheck, roles: ["owner", "admin", "staff", "teacher", "finance"] },
       { id: "portal", label: "Family portal", icon: ShieldCheck, roles: ["parent", "student"] },
     ],
   },
@@ -188,6 +190,7 @@ const viewTitles: Record<View, { eyebrow: string; title: string; description: st
   advertising: { eyebrow: "Advertising", title: "Reach families with control.", description: "Prepare and approve school-owned Meta advertising campaigns with clear budgets and auditable safeguards." },
   "ai-tutors": { eyebrow: "AI study tutors", title: "Subject help with human accountability.", description: "Configure supervised AI study support for approved subjects, or access an available tutor through a linked student account." },
   "tutor-analytics": { eyebrow: "Tutor insights", title: "See explanation formats, with context.", description: "Review privacy-preserving adaptation indicators for AI tutors supporting your assigned class subjects." },
+  "operations-plus": { eyebrow: "Operations Plus", title: "Every daily workflow, honestly gated.", description: "Fees references, messaging queue, offline work, CBT, payroll preview, transport, campuses, pickup PIN, privacy, remarks, support and restore proof." },
   reports: { eyebrow: "Reporting", title: "Operational clarity for better decisions.", description: "A live term-level view of enrollment, attendance, fees, and results operations." },
   account: { eyebrow: "Account & security", title: "Your access, under your control.", description: "Review the devices signed in to your NSOS account and end sessions you no longer recognize." },
 };
@@ -628,6 +631,7 @@ function Workspace({ view, schoolId, schoolName, operatingType, role, summary, a
   if (view === "finance") return <><Finance schoolId={schoolId} data={finance} students={students} academics={academics} canManageTemplates={role === "owner" || role === "admin"} onRefresh={onRefresh} /><FinanceCompetitorPanel schoolId={schoolId} academics={academics} finance={finance} onDone={onRefresh} /><FinanceReceiptStation finance={finance.data} /></>;
   if (view === "staff") return <>{(role === "owner" || role === "admin") && <StaffMigrationWorkspace schoolId={schoolId} onDone={onRefresh} />}<Staff schoolId={schoolId} staff={staff} operations={staffOperations} onRefresh={onRefresh} /><DepartmentStation schoolId={schoolId} onDone={onRefresh} /><StaffAssignments schoolId={schoolId} staff={staff.data ?? []} onDone={onRefresh} /></>;
   if (view === "learning") return role === "owner" || role === "admin" ? <LearningOperationsWorkspace schoolId={schoolId} onOpenTutors={() => onNavigate("ai-tutors")} /> : role === "teacher" || role === "staff" ? <LearningEvidenceReview schoolId={schoolId} /> : <RoleWelcome role={role} announcements={announcements} />;
+  if (view === "operations-plus") return <AllFeaturesWorkbench schoolId={schoolId} />;
   if (view === "communications") return <><CommunicationsWithBulk schoolId={schoolId} announcements={announcements} onRefresh={onRefresh} /><MessageHistory schoolId={schoolId} /></>;
   if (view === "website") return <WebsiteStudio schoolId={schoolId} />;
   if (view === "advertising") return <AdvertisingWorkspace schoolId={schoolId} />;
