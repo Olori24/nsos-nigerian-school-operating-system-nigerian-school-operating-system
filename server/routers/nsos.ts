@@ -5251,6 +5251,9 @@ export const nsosRouter = router({
       .mutation(({ ctx, input }) =>
         db.recordAttendance({ ...input, recordedBy: ctx.user.id })
       ),
+    bulkRecord: managementProcedure("attendance.write")
+      .input(schoolInput.extend({ classId: z.number().int().positive(), attendanceDate: z.string().min(10).max(10), rows: z.array(z.object({ studentId: z.number().int().positive(), status: z.enum(["present", "late", "absent", "excused"]), note: z.string().max(1000).optional() })).min(1).max(200) }))
+      .mutation(({ ctx, input }) => db.bulkRecordAttendance({ ...input, recordedBy: ctx.user.id })),
     absenceAlerts: managementProcedure("attendance.read")
       .input(schoolInput)
       .query(({ input }) => db.getAbsenceAlerts(input.schoolId)),
@@ -5363,6 +5366,12 @@ export const nsosRouter = router({
         });
         return result;
       }),
+    bulkEnterScores: managementProcedure("results.write")
+      .input(schoolInput.extend({ assessmentId: z.number().int().positive(), rows: z.array(z.object({ studentId: z.number().int().positive(), score: z.number().min(0), comment: z.string().max(1000).optional() })).min(1).max(200) }))
+      .mutation(({ ctx, input }) => db.bulkEnterScores({ ...input, enteredBy: ctx.user.id })),
+    broadsheet: managementProcedure("results.read")
+      .input(schoolInput.extend({ termId: z.number().int().positive(), classId: z.number().int().positive() }))
+      .query(({ input }) => db.classBroadsheet(input.schoolId, input.termId, input.classId)),
     reportCard: managementProcedure("results.read")
       .input(
         schoolInput.extend({
@@ -5492,6 +5501,24 @@ export const nsosRouter = router({
         });
         return result;
       }),
+    bulkInvoices: managementProcedure("finance.write")
+      .input(schoolInput.extend({ classId: z.number().int().positive(), termId: z.number().int().positive(), feeStructureIds: z.array(z.number().int().positive()).min(1).max(20), issueDate: z.string().min(10).max(10), dueDate: z.string().optional(), previewOnly: z.boolean().default(true) }))
+      .mutation(({ ctx, input }) => db.bulkCreateInvoices({ ...input, createdBy: ctx.user.id })),
+    recordFamilyPayment: managementProcedure("finance.write")
+      .input(schoolInput.extend({ guardianId: z.number().int().positive(), amount: z.number().positive(), paidOn: z.string().min(10).max(10), method: z.enum(["cash", "bank_transfer", "card", "pos", "cheque", "other"]), reference: z.string().max(160).optional() }))
+      .mutation(({ ctx, input }) => db.recordFamilyPayment({ ...input, recordedBy: ctx.user.id })),
+    reconciliationPreview: managementProcedure("finance.read")
+      .input(schoolInput.extend({ transfers: z.array(z.object({ reference: z.string().max(160), amount: z.number().positive() })).min(1).max(100) }))
+      .query(({ input }) => db.reconciliationPreview(input.schoolId, input.transfers)),
+  }),
+
+  trust: router({
+    morning: managementProcedure("students.read").input(schoolInput).query(({ input }) => db.proprietorMorning(input.schoolId)),
+    pickupRegister: managementProcedure("students.read").input(schoolInput.extend({ studentId: z.number().int().positive() })).query(({ input }) => db.pickupRegister(input.schoolId, input.studentId)),
+    recordPickup: managementProcedure("students.write").input(schoolInput.extend({ studentId: z.number().int().positive(), guardianId: z.number().int().positive().optional(), guardianApprovedChange: z.boolean().optional(), note: z.string().max(1000).optional() })).mutation(({ ctx, input }) => db.recordPickupRelease({ ...input, actorUserId: ctx.user.id })),
+    queueParentMessage: managementProcedure("students.write").input(schoolInput.extend({ guardianId: z.number().int().positive(), kind: z.enum(["transactional", "marketing"]), subject: z.string().min(2).max(255), body: z.string().min(2).max(2000), consentTransactional: z.boolean(), consentMarketing: z.boolean(), optedOut: z.boolean().optional() })).mutation(({ ctx, input }) => db.queueParentMessage({ ...input, createdBy: ctx.user.id })),
+    exportSchool: managementProcedure("students.read").input(schoolInput).query(({ ctx, input }) => db.exportSchoolData(input.schoolId, ctx.user.id)),
+    auditEvents: managementProcedure("students.read").input(schoolInput).query(({ input }) => db.listSecurityAuditEvents(input.schoolId, 50)),
   }),
 
   cashAssurance: router({
@@ -5913,7 +5940,7 @@ export const nsosRouter = router({
         schoolInput.extend({ announcementId: z.number().int().positive() })
       )
       .mutation(({ input }) => db.publishAnnouncement(input.schoolId, input.announcementId)),
-    logBulkMessage: managementProcedure("communications.read")
+    logBulkMessage: managementProcedure("communications.write")
       .input(
         schoolInput.extend({
           channel: z.enum(["in_app", "email", "sms", "whatsapp"]),
@@ -5932,7 +5959,7 @@ export const nsosRouter = router({
       .mutation(({ ctx, input }) =>
         db.createMessageLog({ ...input, createdBy: ctx.user.id })
       ),
-    history: managementProcedure("communications.read")
+    history: managementProcedure("communications.write")
       .input(schoolInput)
       .query(({ input }) => db.listMessageLogs(input.schoolId)),
   }),

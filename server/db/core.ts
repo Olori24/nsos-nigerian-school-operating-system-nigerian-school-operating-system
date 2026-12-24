@@ -2,6 +2,7 @@ import { and, desc, eq, gt, inArray, isNull, like, ne, or, sql } from "drizzle-o
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2";
 import { databaseConnectionOptions } from "./connectionOptions";
+import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, classPositions, cumulativeAverage, morningIntelligence, parentQueueEligibility, pickupDecision, reconcileTransfers, remarkFor, validateBulkScores, weightedSubjectResults, admissionsFunnel } from "../../shared/competitorCore";
 
 export { databaseConnectionOptions } from "./connectionOptions";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -3714,6 +3715,8 @@ export async function approveResults(schoolId: number, termId: number, classId: 
   const term = (await db.select({ id: academicTerms.id }).from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1))[0];
   const classRow = (await db.select({ id: classes.id }).from(classes).where(and(eq(classes.id, classId), eq(classes.schoolId, schoolId))).limit(1))[0];
   if (!term || !classRow) throw new Error("Term and class must belong to this school.");
+  const existingPub = (await db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, schoolId), eq(resultPublications.termId, termId), eq(resultPublications.classId, classId))).limit(1))[0];
+  if (existingPub?.status === "published") throw new Error("Published results cannot be downgraded to approved. Withdraw first with an audited reason.");
   await db.insert(resultPublications).values({ schoolId, termId, classId, status: "approved", approvedBy, approvedAt: new Date() }).onDuplicateKeyUpdate({ set: { status: "approved", approvedBy, approvedAt: new Date() } });
   return { success: true };
 }
@@ -3729,19 +3732,63 @@ export async function getStudentReportCard(schoolId: number, studentId: number, 
   const db = await database();
   const student = (await db.select().from(studentProfiles).where(and(eq(studentProfiles.id, studentId), eq(studentProfiles.schoolId, schoolId))).limit(1))[0];
   if (!student) throw new Error("Student not found.");
-  const assessmentRows = await db.select().from(assessments).where(and(eq(assessments.schoolId, schoolId), eq(assessments.termId, termId)));
-  const scoreRows = assessmentRows.length ? await db.select().from(scores).where(and(eq(scores.schoolId, schoolId), eq(scores.studentId, studentId))) : [];
-  const scoreMap = new Map(scoreRows.map(item => [item.assessmentId, item]));
+  const term = (await db.select().from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1))[0];
+  if (!term) throw new Error("Term not found in this school.");
+  const enrolment = (await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.studentId, studentId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active"))).limit(1))[0];
+  if (!enrolment) throw new Error("Student is not enrolled for this term session.");
+  const assessmentRows = await db.select().from(assessments).where(and(eq(assessments.schoolId, schoolId), eq(assessments.termId, termId), eq(assessments.classId, enrolment.classId)));
+  const classEnrolments = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.classId, enrolment.classId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active")));
+  const scoreRows = assessmentRows.length ? await db.select().from(scores).where(and(eq(scores.schoolId, schoolId), inArray(scores.assessmentId, assessmentRows.map(a => a.id)))) : [];
   const subjectRows = await db.select().from(subjects).where(eq(subjects.schoolId, schoolId));
   const subjectMap = new Map(subjectRows.map(item => [item.id, item.name]));
-  const entries = assessmentRows.map(item => {
-    const score = scoreMap.get(item.id);
-    const percentage = score ? Number(((Number(score.score) / item.maximumScore) * 100).toFixed(2)) : null;
-    return { assessment: item.title, subject: subjectMap.get(item.subjectId) ?? `Subject #${item.subjectId}`, score: score ? Number(score.score) : null, maximumScore: item.maximumScore, percentage };
-  });
-  const recorded = entries.filter(entry => entry.percentage !== null);
-  const average = recorded.length ? Number((recorded.reduce((sum, entry) => sum + (entry.percentage ?? 0), 0) / recorded.length).toFixed(2)) : null;
-  return { student, termId, entries, average };
+  const mappedAssessments = assessmentRows.map(a => ({ id: a.id, classId: a.classId, subjectId: a.subjectId, title: a.title, maximumScore: a.maximumScore, weight: Number(a.weight), assessmentType: a.assessmentType }));
+  const mappedScores = scoreRows.map(x => ({ assessmentId: x.assessmentId, studentId: x.studentId, score: Number(x.score), comment: x.comment }));
+  const mine = weightedSubjectResults({ classId: enrolment.classId, assessments: mappedAssessments, scores: mappedScores, studentId });
+  const averages = classEnrolments.map(e => ({ studentId: e.studentId, average: weightedSubjectResults({ classId: enrolment.classId, assessments: mappedAssessments, scores: mappedScores, studentId: e.studentId }).average }));
+  const position = classPositions(averages).get(studentId) ?? null;
+  const attendanceRows = await db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.studentId, studentId), eq(attendanceRecords.classId, enrolment.classId)));
+  const attendance = attendanceSummary(attendanceRows.map(r => ({ studentId, status: r.status }))).get(studentId) ?? null;
+  const publication = (await db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, schoolId), eq(resultPublications.termId, termId), eq(resultPublications.classId, enrolment.classId))).limit(1))[0];
+  const entries = mine.subjects.flatMap(sub => (sub.entries as any[]).map(e => ({ ...e, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}`, subjectTotal: sub.total })));
+  return { student, termId, classId: enrolment.classId, entries, subjects: mine.subjects.map(sub => ({ ...sub, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}` })), average: mine.average, cumulativeAverage: cumulativeAverage([mine.average]), position, classSize: classEnrolments.length, remark: remarkFor(mine.average), attendance, publicationStatus: publication?.status ?? "draft", locked: publication?.status === "published" };
+}
+
+export async function bulkRecordAttendance(input: { schoolId: number; classId: number; attendanceDate: string; recordedBy: number; rows: { studentId: number; status: "present" | "late" | "absent" | "excused"; note?: string }[] }) {
+  const db = await database();
+  const classRow = (await db.select().from(classes).where(and(eq(classes.id, input.classId), eq(classes.schoolId, input.schoolId))).limit(1))[0];
+  if (!classRow) throw new Error("Class record was not found in this school.");
+  const enrolled = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.classId, input.classId), eq(enrollments.status, "active")));
+  const allowed = new Set(enrolled.map(e => e.studentId));
+  for (const row of input.rows) if (!allowed.has(row.studentId)) throw new Error(`Student ${row.studentId} is not enrolled in this class.`);
+  for (const row of input.rows) await recordAttendance({ schoolId: input.schoolId, attendeeType: "student", studentId: row.studentId, classId: input.classId, attendanceDate: asDate(input.attendanceDate), status: row.status, note: row.note, recordedBy: input.recordedBy });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.recordedBy, eventType: "attendance_bulk_recorded", targetType: "class", targetId: input.classId, metadata: { date: input.attendanceDate, count: input.rows.length } });
+  return { success: true, count: input.rows.length, absenceQueue: absenceQueue(input.rows.map(r => ({ ...r, date: input.attendanceDate })), input.attendanceDate) };
+}
+
+export async function bulkEnterScores(input: { schoolId: number; assessmentId: number; enteredBy: number; rows: { studentId: number; score: number; comment?: string }[] }) {
+  const db = await database();
+  const assessment = (await db.select().from(assessments).where(and(eq(assessments.id, input.assessmentId), eq(assessments.schoolId, input.schoolId))).limit(1))[0];
+  if (!assessment) throw new Error("Assessment not found in this school.");
+  if (assessment.status === "locked" || assessment.status === "published") throw new Error("Assessment is locked. Unlock through an audited correction first.");
+  const publication = (await db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, input.schoolId), eq(resultPublications.termId, assessment.termId), eq(resultPublications.classId, assessment.classId))).limit(1))[0];
+  if (publication?.status === "published") throw new Error("Results are published and locked for this class term.");
+  const enrolled = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.classId, assessment.classId), eq(enrollments.status, "active")));
+  const check = validateBulkScores({ maximumScore: assessment.maximumScore, rows: input.rows, enrolledStudentIds: enrolled.map(e => e.studentId) });
+  if (!check.ok) throw new Error(check.errors.join(" "));
+  for (const row of input.rows) await db.insert(scores).values({ schoolId: input.schoolId, assessmentId: input.assessmentId, studentId: row.studentId, score: String(row.score), comment: row.comment ?? null, enteredBy: input.enteredBy }).onDuplicateKeyUpdate({ set: { score: String(row.score), comment: row.comment ?? null, enteredBy: input.enteredBy } });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.enteredBy, eventType: "scores_bulk_entered", targetType: "assessment", targetId: input.assessmentId, metadata: { count: input.rows.length, classId: assessment.classId } });
+  return { success: true, count: input.rows.length };
+}
+
+export async function classBroadsheet(schoolId: number, termId: number, classId: number) {
+  const db = await database();
+  const term = (await db.select().from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1))[0];
+  const classRow = (await db.select().from(classes).where(and(eq(classes.id, classId), eq(classes.schoolId, schoolId))).limit(1))[0];
+  if (!term || !classRow) throw new Error("Term and class must belong to this school.");
+  const enrolled = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.classId, classId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active")));
+  const rows = [];
+  for (const e of enrolled) { const card = await getStudentReportCard(schoolId, e.studentId, termId); rows.push({ studentId: e.studentId, name: `${card.student.firstName} ${card.student.lastName}`, admissionNo: card.student.admissionNo, average: card.average, position: card.position, subjects: card.subjects, remark: card.remark }); }
+  return { termId, classId, className: classRow.name, rows: rows.sort((a, b) => (a.position ?? 999) - (b.position ?? 999)) };
 }
 
 export async function listFinanceData(schoolId: number) {
@@ -3806,6 +3853,137 @@ export async function recordPayment(input: { schoolId: number; invoiceId: number
   await db.update(invoices).set({ amountPaid: String(newPaid), status: newPaid >= total ? "paid" : "partial" }).where(and(eq(invoices.id, input.invoiceId), eq(invoices.schoolId, input.schoolId)));
   return { success: true, outstanding: Math.max(0, total - newPaid) };
 }
+
+export async function bulkCreateInvoices(input: { schoolId: number; classId: number; termId: number; feeStructureIds: number[]; issueDate: string; dueDate?: string; createdBy: number; previewOnly?: boolean }) {
+  const db = await database();
+  const [classRow, term] = await Promise.all([
+    db.select().from(classes).where(and(eq(classes.id, input.classId), eq(classes.schoolId, input.schoolId))).limit(1),
+    db.select().from(academicTerms).where(and(eq(academicTerms.id, input.termId), eq(academicTerms.schoolId, input.schoolId))).limit(1),
+  ]);
+  if (!classRow[0] || !term[0]) throw new Error("Class and term must belong to this school.");
+  const fees = await db.select().from(feeStructures).where(and(eq(feeStructures.schoolId, input.schoolId), inArray(feeStructures.id, input.feeStructureIds), eq(feeStructures.status, "active")));
+  if (fees.length !== new Set(input.feeStructureIds).size) throw new Error("Every fee structure must be active in this school.");
+  for (const fee of fees) {
+    if (fee.termId && fee.termId !== input.termId) throw new Error(`Fee ${fee.name} belongs to another term.`);
+    if (fee.classId && fee.classId !== input.classId) throw new Error(`Fee ${fee.name} belongs to another class.`);
+  }
+  const enrolled = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.classId, input.classId), eq(enrollments.sessionId, term[0].sessionId), eq(enrollments.status, "active")));
+  const existing = await db.select().from(invoices).where(and(eq(invoices.schoolId, input.schoolId), eq(invoices.termId, input.termId)));
+  const existingItems = existing.length ? await db.select().from(invoiceLineItems).where(inArray(invoiceLineItems.invoiceId, existing.map(i => i.id))) : [];
+  const already = new Set(existing.filter(inv => existingItems.some(item => item.invoiceId === inv.id && item.feeStructureId && input.feeStructureIds.includes(item.feeStructureId))).map(inv => inv.studentId));
+  const plan = enrolled.map(e => ({ studentId: e.studentId, skip: already.has(e.studentId), total: fees.reduce((sum, f) => sum + Number(f.amount), 0) }));
+  if (input.previewOnly) return { preview: true, created: 0, skipped: plan.filter(p => p.skip).length, plan };
+  const createdIds: number[] = [];
+  for (const row of plan.filter(p => !p.skip)) {
+    const result = await createInvoice({ schoolId: input.schoolId, studentId: row.studentId, termId: input.termId, issueDate: input.issueDate, dueDate: input.dueDate, createdBy: input.createdBy, lineItems: fees.map(f => ({ description: f.name, quantity: 1, unitAmount: Number(f.amount), feeStructureId: f.id })) });
+    createdIds.push(result.invoiceId);
+  }
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.createdBy, eventType: "invoices_bulk_created", targetType: "class", targetId: input.classId, metadata: { termId: input.termId, created: createdIds.length, skipped: plan.filter(p => p.skip).length } });
+  return { preview: false, created: createdIds.length, skipped: plan.filter(p => p.skip).length, invoiceIds: createdIds, plan };
+}
+
+export async function recordFamilyPayment(input: { schoolId: number; guardianId: number; amount: number; paidOn: string; method: "cash" | "bank_transfer" | "card" | "pos" | "cheque" | "other"; reference?: string; recordedBy: number }) {
+  const db = await database();
+  const guardian = (await db.select().from(guardians).where(and(eq(guardians.id, input.guardianId), eq(guardians.schoolId, input.schoolId))).limit(1))[0];
+  if (!guardian) throw new Error("Guardian not found in this school.");
+  if (input.reference) {
+    const dup = (await db.select().from(payments).where(and(eq(payments.schoolId, input.schoolId), eq(payments.reference, input.reference.trim()))).limit(1))[0];
+    if (dup) throw new Error("This payment reference already exists. Park it as a reconciliation exception, do not post twice.");
+  }
+  const links = await db.select().from(studentGuardians).where(eq(studentGuardians.guardianId, input.guardianId));
+  const studentIds = links.map(l => l.studentId);
+  const students = studentIds.length ? await db.select().from(studentProfiles).where(and(eq(studentProfiles.schoolId, input.schoolId), inArray(studentProfiles.id, studentIds))) : [];
+  const allowed = new Set(students.map(s => s.id));
+  const open = allowed.size ? await db.select().from(invoices).where(and(eq(invoices.schoolId, input.schoolId), inArray(invoices.studentId, Array.from(allowed)))) : [];
+  const plan = allocateFamilyPayment(open.map(i => ({ id: i.id, studentId: i.studentId, total: Number(i.total), amountPaid: Number(i.amountPaid), dueDate: i.dueDate ? String(i.dueDate).slice(0, 10) : null, status: i.status })), input.amount);
+  if (!plan.allocations.length) throw new Error("No open sibling invoice to allocate. Keep the transfer in the exception queue.");
+  const receipts: string[] = [];
+  for (const alloc of plan.allocations) {
+    const receiptNo = makeNumber("RCT"); receipts.push(receiptNo);
+    await db.insert(payments).values({ schoolId: input.schoolId, invoiceId: alloc.invoiceId, receiptNo, amount: String(alloc.amount), paidOn: asDate(input.paidOn)!, method: input.method, reference: input.reference?.trim() || null, note: `Family allocation via guardian ${input.guardianId}`, recordedBy: input.recordedBy });
+    const inv = open.find(i => i.id === alloc.invoiceId)!;
+    await db.update(invoices).set({ amountPaid: String(alloc.newPaid), status: alloc.settled ? "paid" : "partial" }).where(and(eq(invoices.id, alloc.invoiceId), eq(invoices.schoolId, input.schoolId)));
+    void inv;
+  }
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.recordedBy, eventType: "family_payment_allocated", targetType: "guardian", targetId: input.guardianId, metadata: { allocations: plan.allocations.length, unallocated: plan.unallocated, method: input.method } });
+  return { allocations: plan.allocations, unallocated: plan.unallocated, exception: plan.exception, receipts };
+}
+
+export async function reconciliationPreview(schoolId: number, transfers: { reference: string; amount: number }[]) {
+  const db = await database();
+  const open = await db.select().from(invoices).where(eq(invoices.schoolId, schoolId));
+  const students = await db.select().from(studentProfiles).where(eq(studentProfiles.schoolId, schoolId));
+  const admission = new Map(students.map(s => [s.id, s.admissionNo]));
+  const expected = open.flatMap(i => [{ reference: i.invoiceNo, invoiceId: i.id, amount: Number(i.total) - Number(i.amountPaid) }, { reference: admission.get(i.studentId) ?? "", invoiceId: i.id, amount: Number(i.total) - Number(i.amountPaid) }]).filter(e => e.reference && e.amount > 0);
+  const prior = await db.select().from(payments).where(eq(payments.schoolId, schoolId));
+  const priorRefs = new Set(prior.map(p => (p.reference ?? "").trim().toUpperCase()).filter(Boolean));
+  const result = reconcileTransfers({ transfers, expected });
+  const exceptions = [...(result.exceptions as any[]), ...transfers.filter(t => priorRefs.has(t.reference.trim().toUpperCase())).map(t => ({ ...t, reason: "already_posted_reference" }))];
+  return { matched: result.matched, exceptions, note: "Preview only. Ambiguous transfers stay exceptions until a person allocates them." };
+}
+
+export async function pickupRegister(schoolId: number, studentId: number) {
+  const db = await database();
+  const student = (await db.select().from(studentProfiles).where(and(eq(studentProfiles.id, studentId), eq(studentProfiles.schoolId, schoolId))).limit(1))[0];
+  if (!student) throw new Error("Student not found in this school.");
+  const links = await db.select().from(studentGuardians).where(eq(studentGuardians.studentId, studentId));
+  const rows = links.length ? await db.select().from(guardians).where(and(eq(guardians.schoolId, schoolId), inArray(guardians.id, links.map(l => l.guardianId)))) : [];
+  return { student: { id: student.id, name: `${student.firstName} ${student.lastName}`, admissionNo: student.admissionNo }, approved: rows.map(g => ({ guardianId: g.id, name: `${g.firstName} ${g.lastName}`, relationship: g.relationship, isPrimary: links.find(l => l.guardianId === g.id)?.isPrimary ?? false })) };
+}
+
+export async function recordPickupRelease(input: { schoolId: number; studentId: number; guardianId?: number; guardianApprovedChange?: boolean; actorUserId: number; note?: string }) {
+  const register = await pickupRegister(input.schoolId, input.studentId);
+  const approved = register.approved.map(g => ({ studentId: input.studentId, personName: g.name, codeHash: String(g.guardianId), active: true }));
+  const decision = pickupDecision({ studentId: input.studentId, approved, presentedCodeHash: String(input.guardianId ?? ""), guardianApprovedChange: input.guardianApprovedChange });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: decision.release ? "child_released" : "child_release_held", targetType: "student", targetId: input.studentId, metadata: { reason: decision.reason, guardianId: input.guardianId ?? 0 } });
+  return { ...decision, register };
+}
+
+export async function queueParentMessage(input: { schoolId: number; guardianId: number; kind: "transactional" | "marketing"; subject: string; body: string; consentTransactional: boolean; consentMarketing: boolean; optedOut?: boolean; createdBy: number }) {
+  const db = await database();
+  const guardian = (await db.select().from(guardians).where(and(eq(guardians.id, input.guardianId), eq(guardians.schoolId, input.schoolId))).limit(1))[0];
+  if (!guardian) throw new Error("Guardian not found in this school.");
+  const eligibility = parentQueueEligibility({ guardianVerified: Boolean(guardian.phone || guardian.email), consentTransactional: input.consentTransactional, consentMarketing: input.consentMarketing, kind: input.kind, optedOut: Boolean(input.optedOut) });
+  if (!eligibility.queue) throw new Error(`Parent message not queued: ${eligibility.reason}.`);
+  const created = await db.insert(messageLogs).values({ schoolId: input.schoolId, channel: "whatsapp", audience: "guardians", subject: input.subject.slice(0, 255), body: input.body, recipientCount: 1, status: "queued", createdBy: input.createdBy });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.createdBy, eventType: "parent_message_queued_manual", targetType: "guardian", targetId: input.guardianId, metadata: { kind: input.kind, manualSend: true } });
+  return { queued: true, messageId: Number(created[0].insertId), sending: "manual_only_until_provider_proof" };
+}
+
+export async function proprietorMorning(schoolId: number) {
+  const db = await database();
+  const today = new Date().toISOString().slice(0, 10);
+  const [invoiceRows, attendanceRows, applications, queued] = await Promise.all([
+    db.select().from(invoices).where(eq(invoices.schoolId, schoolId)),
+    db.select().from(attendanceRecords).where(eq(attendanceRecords.schoolId, schoolId)),
+    db.select().from(admissionsApplications).where(eq(admissionsApplications.schoolId, schoolId)),
+    db.select().from(messageLogs).where(and(eq(messageLogs.schoolId, schoolId), eq(messageLogs.status, "queued"))),
+  ]);
+  const invoiced = invoiceRows.reduce((s, i) => s + Number(i.total), 0);
+  const collected = invoiceRows.reduce((s, i) => s + Number(i.amountPaid), 0);
+  const ageing = arrearsAgeing(invoiceRows.map(i => ({ id: i.id, studentId: i.studentId, total: Number(i.total), amountPaid: Number(i.amountPaid), dueDate: i.dueDate ? String(i.dueDate).slice(0, 10) : null, status: i.status })), today);
+  const absent = absenceQueue(attendanceRows.filter(r => r.studentId).map(r => ({ studentId: r.studentId!, status: r.status, date: String(r.attendanceDate).slice(0, 10) })), today);
+  const funnel = admissionsFunnel(applications.map(a => ({ status: a.status })));
+  const collectionRate = invoiced ? Number(((collected / invoiced) * 100).toFixed(2)) : 0;
+  return { today, collectionRate, invoiced, collected, ageing, absentToday: absent.length, repeatAbsence: absent.filter(a => a.priority === "high").length, parentQueueOpen: queued.length, funnel, decisions: morningIntelligence({ collectionRate, arrearsOver30: Number(ageing.days31to60) + Number(ageing.over60), absentToday: absent.length, repeatAbsence: absent.filter(a => a.priority === "high").length, pickupExceptions: 0, parentQueueOpen: queued.length, admissionsAwaitingReview: Number(funnel.counts.submitted) + Number(funnel.counts.under_review) }) };
+}
+
+export async function exportSchoolData(schoolId: number, actorUserId: number) {
+  const db = await database();
+  const [students, guardianRows, classRows, invoiceRows, paymentRows, attendanceRows, assessmentRows, scoreRows] = await Promise.all([
+    db.select().from(studentProfiles).where(eq(studentProfiles.schoolId, schoolId)),
+    db.select().from(guardians).where(eq(guardians.schoolId, schoolId)),
+    db.select().from(classes).where(eq(classes.schoolId, schoolId)),
+    db.select().from(invoices).where(eq(invoices.schoolId, schoolId)),
+    db.select().from(payments).where(eq(payments.schoolId, schoolId)),
+    db.select().from(attendanceRecords).where(eq(attendanceRecords.schoolId, schoolId)),
+    db.select().from(assessments).where(eq(assessments.schoolId, schoolId)),
+    db.select().from(scores).where(eq(scores.schoolId, schoolId)),
+  ]);
+  await recordSecurityAuditEvent({ schoolId, actorUserId, eventType: "school_data_exported", targetType: "school", targetId: schoolId, metadata: { students: students.length, invoices: invoiceRows.length } });
+  return { exportedAt: new Date().toISOString(), schoolId, students, guardians: guardianRows, classes: classRows, invoices: invoiceRows, payments: paymentRows, attendance: attendanceRows, assessments: assessmentRows, scores: scoreRows, deletion: "Deletion and retention requests require owner confirmation and legal review. This export does not delete anything." };
+}
+
 
 type CashAssuranceCaseStatus = "open" | "contact_due" | "awaiting_promise" | "payment_under_review" | "disputed" | "escalated" | "settled" | "closed";
 type CashAssurancePriority = "low" | "normal" | "high" | "urgent";
@@ -4817,10 +4995,16 @@ async function getPublishedReportCards(schoolId: number, studentIds: number[]) {
   if (!studentIds.length) return [];
   const db = await database();
   const publications = await db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, schoolId), eq(resultPublications.status, "published"))).orderBy(desc(resultPublications.publishedAt));
-  const cards = await Promise.all(publications.flatMap(publication => studentIds.map(async studentId => {
-    const card = await getStudentReportCard(schoolId, studentId, publication.termId);
-    return { studentId, termId: publication.termId, publishedAt: publication.publishedAt, average: card.average, entries: card.entries };
-  })));
+  const cards = [];
+  for (const publication of publications) {
+    for (const studentId of studentIds) {
+      try {
+        const card = await getStudentReportCard(schoolId, studentId, publication.termId);
+        if (card.classId !== publication.classId) continue;
+        cards.push({ studentId, termId: publication.termId, classId: publication.classId, publishedAt: publication.publishedAt, average: card.average, position: card.position, entries: card.entries });
+      } catch { continue; }
+    }
+  }
   return cards.filter(card => card.entries.length > 0);
 }
 
@@ -4831,8 +5015,8 @@ export async function getGuardianPortal(schoolId: number, userId: number) {
   const wards = await db.select({ student: studentProfiles }).from(studentGuardians).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(and(eq(studentGuardians.guardianId, guardian.id), eq(studentProfiles.schoolId, schoolId)));
   const studentIds = wards.map(row => row.student.id);
   const [attendance, invoiceRows, reportCards, portalAnnouncements] = await Promise.all([
-    db.select().from(attendanceRecords).where(eq(attendanceRecords.schoolId, schoolId)).orderBy(desc(attendanceRecords.attendanceDate)),
-    db.select().from(invoices).where(eq(invoices.schoolId, schoolId)).orderBy(desc(invoices.createdAt)),
+    studentIds.length ? db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), inArray(attendanceRecords.studentId, studentIds))).orderBy(desc(attendanceRecords.attendanceDate)) : Promise.resolve([]),
+    studentIds.length ? db.select().from(invoices).where(and(eq(invoices.schoolId, schoolId), inArray(invoices.studentId, studentIds))).orderBy(desc(invoices.createdAt)) : Promise.resolve([]),
     getPublishedReportCards(schoolId, studentIds),
     listFamilyPortalAnnouncements(schoolId, "guardians"),
   ]);
