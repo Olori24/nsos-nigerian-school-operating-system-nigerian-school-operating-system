@@ -167,7 +167,7 @@ export default function EcosystemHome() {
             <span className="sl-line inline-block h-px w-12 bg-[#d8b45a]" />
             Built for Nigerian schools
           </p>
-          <h1 className="display-face mt-6 max-w-4xl text-[clamp(2.05rem,10.8vw,3.4rem)] font-medium leading-[1.04] tracking-[-0.02em] [text-wrap:balance] sm:text-7xl sm:leading-[1.02] lg:text-[92px]">
+          <h1 className="display-face mt-6 max-w-4xl text-[clamp(1.72rem,8.3vw,5.75rem)] font-medium leading-[1.06] tracking-[-0.02em]">
             <span className="block whitespace-nowrap">Your school should</span>
             <span className="block whitespace-nowrap">not run on memory,</span>
             <span className="block whitespace-nowrap">paper and <em className="text-[#e9c96f]">panic.</em></span>
