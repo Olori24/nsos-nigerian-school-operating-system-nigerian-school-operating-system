@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./_core/env", () => ({ ENV: { ownerOpenId: "platform-owner" } }));
+vi.mock("./_core/env", () => ({ ENV: { ownerOpenId: "platform-owner", ownerEmail: "bakande11@gmail.com" } }));
 
 vi.mock("./db", () => ({
   getPlatformRevenueOverview: vi.fn(),

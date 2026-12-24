@@ -4,6 +4,10 @@ export const ENV = {
   databaseUrl: process.env.DATABASE_URL ?? "",
   oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
+  // Standalone Google/email accounts have a random external openId, so the
+  // platform owner is also recognised by verified email. Override with
+  // OWNER_EMAIL when ownership changes; empty disables the email path.
+  ownerEmail: process.env.OWNER_EMAIL ?? "bakande11@gmail.com",
   // Vercel Preview runs with NODE_ENV=production; enforce production-only
   // configuration only for actual Production deployments.
   isProduction: process.env.VERCEL === "1"
