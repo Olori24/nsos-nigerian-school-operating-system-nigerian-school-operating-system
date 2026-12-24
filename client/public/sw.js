@@ -1,4 +1,4 @@
-const CACHE_NAME = "nsos-shell-v6";
+const CACHE_NAME = "nsos-shell-v7";
 const APP_SHELL = [
   "/",
   "/offline.html",
@@ -44,8 +44,10 @@ self.addEventListener("fetch", event => {
     event.respondWith(
       fetch(request)
         .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put("/", copy));
+          if (url.pathname === "/" && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put("/", copy));
+          }
           return response;
         })
         .catch(() => caches.match("/offline.html"))
@@ -54,8 +56,7 @@ self.addEventListener("fetch", event => {
   }
 
   if (
-    url.pathname.startsWith("/assets/") ||
-    url.pathname.startsWith("/manus-storage/")
+    url.pathname.startsWith("/assets/")
   ) {
     event.respondWith(
       caches.match(request).then(

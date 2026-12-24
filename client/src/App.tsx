@@ -1,6 +1,6 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { BiodataThemeToggle } from "./components/BiodataThemeToggle";
@@ -39,11 +39,6 @@ const NSOSUpdatePrompt = lazy(() =>
     default: m.NSOSUpdatePrompt,
   }))
 );
-const DeveloperArsenalLaunch = lazy(() =>
-  import("./components/DeveloperArsenalLaunch").then(m => ({
-    default: m.DeveloperArsenalLaunch,
-  }))
-);
 
 function RouteFallback() {
   return (
@@ -64,6 +59,11 @@ function RouteFallback() {
 }
 
 function Router() {
+  const [location] = useLocation();
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+  }, [location]);
   if (
     typeof window !== "undefined" &&
     !isNsosPlatformHost(window.location.hostname)
@@ -144,7 +144,6 @@ export default function App() {
           <Toaster />
           <Router />
           <Suspense fallback={null}>
-            <DeveloperArsenalLaunch />
             <InstallNSOSPrompt />
             <NSOSUpdatePrompt />
           </Suspense>
