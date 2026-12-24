@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./_core/env", () => ({ ENV: { ownerOpenId: "platform-owner" } }));
+vi.mock("./_core/env", () => ({ ENV: { ownerOpenId: "platform-owner", ownerEmail: "bakande11@gmail.com" } }));
 vi.mock("./db", () => ({
   platformAdminOverview: vi.fn(), platformRecordUsage: vi.fn(), platformUserAccessAll: vi.fn(), platformBroadcast: vi.fn(),
   adminUserAccess: vi.fn(), adminDeletionStep: vi.fn(), adminRefundStep: vi.fn(), adminResolveError: vi.fn(),
@@ -11,8 +11,8 @@ import * as db from "./db";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 
-const callerFor = (openId: string, role: "admin" | "user" = "user") => appRouter.createCaller({
-  user: { id: 1, openId, name: "Operator", email: "operator@example.com", loginMethod: "google", role, createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
+const callerFor = (openId: string, role: "admin" | "user" = "user", email = "operator@example.com", loginMethod = "google") => appRouter.createCaller({
+  user: { id: 1, openId, name: "Operator", email, loginMethod, role, createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
   req: {} as TrpcContext["req"],
   res: {} as TrpcContext["res"],
 });
@@ -26,6 +26,14 @@ describe("platform owner admin centre routes", () => {
     await expect(callerFor("another-global-admin", "admin").nsos.platformAdmin.overview()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(callerFor("platform-owner").nsos.platformAdmin.overview()).resolves.toMatchObject({ metrics: { schools: 2 } });
     expect(db.platformAdminOverview).toHaveBeenCalledTimes(1);
+  });
+
+  it("verified Google owner email opens centre despite random external openId, unverified methods do not", async () => {
+    vi.mocked(db.platformAdminOverview).mockResolvedValue({ metrics: { schools: 2, users: 5 } } as any);
+    await expect(callerFor("external:google:random", "user", "Bakande11@Gmail.com", "google").nsos.platformAdmin.overview()).resolves.toMatchObject({ metrics: { schools: 2 } });
+    await expect(callerFor("external:email:random", "user", "bakande11@gmail.com", "email").nsos.platformAdmin.overview()).resolves.toMatchObject({ metrics: { schools: 2 } });
+    await expect(callerFor("legacy-user", "admin", "bakande11@gmail.com", "manus").nsos.platformAdmin.overview()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(callerFor("external:google:other", "admin", "other@example.com", "google").nsos.platformAdmin.overview()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("non owner cannot ban, refund, broadcast or open support view through platform routes", async () => {

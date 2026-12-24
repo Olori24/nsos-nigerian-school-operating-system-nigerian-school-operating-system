@@ -120,6 +120,7 @@ import {
   users,
 } from "../../drizzle/schema";
 import { ENV } from "../_core/env";
+import { isConfiguredPlatformOwner } from "../_core/platformOwner";
 import { invokeLLM } from "../_core/llm";
 import { generateSupervisedTutorResponse } from "../aiTutor";
 import { generateReviewableAdCopy } from "../advertisingCopy";
@@ -727,7 +728,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   if (user.role !== undefined) {
     values.role = user.role;
     updateSet.role = user.role;
-  } else if (user.openId === ENV.ownerOpenId) {
+  } else if (isConfiguredPlatformOwner(user)) {
     values.role = "admin";
     updateSet.role = "admin";
   }
@@ -789,7 +790,7 @@ export async function resolveExternalAuthIdentity(input: { provider: ExternalAut
       await db.update(users).set({ avatarUrl }).where(eq(users.id, existingUser.id));
       existingUser.avatarUrl = avatarUrl;
     }
-    await upsertUser({ openId: existingUser.openId, lastSignedIn: new Date() });
+    await upsertUser({ openId: existingUser.openId, email, loginMethod: input.provider, lastSignedIn: new Date() });
     return existingUser;
   }
 
@@ -821,7 +822,7 @@ export async function resolveExternalAuthIdentity(input: { provider: ExternalAut
   if (!identity) throw new Error("Unable to link the external identity.");
   const linkedUser = (await db.select().from(users).where(eq(users.id, identity.userId)).limit(1))[0];
   if (!linkedUser) throw new Error("External identity is not linked to an NSOS account.");
-  await upsertUser({ openId: linkedUser.openId, lastSignedIn: new Date() });
+  await upsertUser({ openId: linkedUser.openId, email, loginMethod: input.provider, lastSignedIn: new Date() });
   return linkedUser;
 }
 
