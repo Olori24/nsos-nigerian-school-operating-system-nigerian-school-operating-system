@@ -71,18 +71,35 @@ for (const width of [320, 360, 390, 430, 768, 1280]) {
     const signIn = page.getByRole("link", { name: "Sign in", exact: true }).first();
     const book = page.getByRole("link", { name: "Book a walkthrough", exact: true }).first();
     const brand = page.getByRole("link", { name: "NSOS School OS home" });
+    const app = page.getByRole("button", { name: "Download NSOS app" });
+    const brandName = page.getByTestId("brand-name");
     await expect(signIn).toBeVisible();
     await expect(book).toBeVisible();
-    const boxes = await Promise.all([brand.boundingBox(), signIn.boundingBox(), book.boundingBox()]);
+    await expect(app).toBeVisible();
+    await expect(brandName).toHaveText("NSOS");
+    const boxes = await Promise.all([brand.boundingBox(), brandName.boundingBox(), app.boundingBox(), signIn.boundingBox(), book.boundingBox()]);
     expect(boxes.every(Boolean)).toBeTruthy();
-    const [b, s, k] = boxes as NonNullable<typeof boxes[number]>[];
-    expect(b.x + b.width).toBeLessThanOrEqual(s.x + 1);
+    const [b, n, a, s, k] = boxes as NonNullable<typeof boxes[number]>[];
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(n.x + n.width).toBeLessThanOrEqual(b.x + b.width + 1);
+    expect(b.x + b.width).toBeLessThanOrEqual(a.x + 1);
+    expect(a.x + a.width).toBeLessThanOrEqual(s.x + 1);
     expect(s.x + s.width).toBeLessThanOrEqual(k.x + 1);
     expect(k.x + k.width).toBeLessThanOrEqual(width + 1);
     expect(s.height).toBeGreaterThanOrEqual(44);
+    const heroLines = page.locator("h1 > span");
+    await expect(heroLines).toHaveCount(3);
+    for (let i = 0; i < 3; i++) {
+      const text = (await heroLines.nth(i).innerText()).trim();
+      expect(text.split(/\s+/).length, `hero line ${i + 1}: ${text}`).toBeGreaterThan(1);
+      const box = await heroLines.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+    }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
-    if (width === 390 || width === 1280) await page.screenshot({ path: `test-results/school-os-header-${width}.png` });
+    await page.screenshot({ path: `test-results/school-os-header-hero-${width}.png` });
   });
 }
 

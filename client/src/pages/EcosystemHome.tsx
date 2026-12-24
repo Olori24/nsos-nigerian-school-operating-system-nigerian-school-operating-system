@@ -137,12 +137,12 @@ export default function EcosystemHome() {
         </div>
 
         <header className="relative z-10">
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-4 min-[400px]:px-5 sm:gap-4 sm:px-8 sm:py-5 lg:px-10">
-            <a href="/" aria-label="NSOS School OS home" className="flex min-w-0 shrink items-center gap-2 sm:gap-3">
+          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-1.5 px-3 py-4 min-[400px]:gap-2 min-[400px]:px-5 sm:gap-4 sm:px-8 sm:py-5 lg:px-10">
+            <a href="/" aria-label="NSOS School OS home" className="flex shrink-0 items-center gap-2 sm:gap-3">
               <img src="/icons/nsos-icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-xl ring-1 ring-white/25 sm:h-10 sm:w-10" />
-              <span className="min-w-0">
-                <span className="block whitespace-nowrap text-sm font-black tracking-[0.16em] sm:text-base sm:tracking-[0.18em]">NSOS</span>
-                <span className="hidden whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.2em] text-[#b7e2c8] min-[520px]:block sm:text-[9px] sm:tracking-[0.28em]">School Operating System</span>
+              <span className="shrink-0">
+                <span data-testid="brand-name" className="block whitespace-nowrap text-sm font-black tracking-[0.14em] sm:text-base sm:tracking-[0.18em]">NSOS</span>
+                <span className="hidden whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.2em] text-[#b7e2c8] min-[760px]:block sm:text-[9px] sm:tracking-[0.28em]">School Operating System</span>
               </span>
             </a>
             <nav className="hidden items-center gap-9 text-sm font-medium text-white/75 lg:flex" aria-label="Main navigation">
@@ -151,12 +151,12 @@ export default function EcosystemHome() {
               <a className="transition hover:text-white" href="#day">Your school day</a>
             </nav>
             <div className="flex shrink-0 items-center gap-1.5 min-[400px]:gap-2 sm:gap-3">
-              <button type="button" aria-label="Download NSOS app" title="Download NSOS app" onClick={() => window.dispatchEvent(new CustomEvent("nsos:install-request"))} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 px-2.5 text-xs font-bold text-white/85 backdrop-blur transition hover:bg-white/10 min-[520px]:px-3.5 sm:text-sm">
-                <Download size={15} aria-hidden="true" /><span className="hidden min-[640px]:inline">Download app</span><span className="min-[640px]:hidden">App</span>
+              <button type="button" aria-label="Download NSOS app" title="Download NSOS app" onClick={() => window.dispatchEvent(new CustomEvent("nsos:install-request"))} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 px-2.5 text-xs font-bold text-white/85 backdrop-blur transition hover:bg-white/10 min-[760px]:px-3.5 sm:text-sm">
+                <Download size={15} aria-hidden="true" /><span className="hidden min-[760px]:inline">Download app</span>
               </button>
-              <a href="/app" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-white/30 px-3 text-xs font-semibold backdrop-blur transition hover:bg-white/10 min-[400px]:px-4 min-[400px]:text-sm">Sign in</a>
-              <a href="/start" aria-label="Book a walkthrough" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#d8b45a] px-3 text-xs font-black text-[#171106] shadow-[0_14px_40px_rgba(216,180,90,0.35)] transition hover:bg-[#f0cd78] min-[400px]:px-4 min-[400px]:text-sm sm:px-5">
-                <span className="hidden min-[520px]:inline">Book a walkthrough</span><span className="min-[520px]:hidden">Book tour</span> <ArrowRight size={16} aria-hidden="true" />
+              <a href="/app" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-white/30 px-2.5 text-xs font-semibold backdrop-blur transition hover:bg-white/10 min-[400px]:px-3.5 min-[400px]:text-sm">Sign in</a>
+              <a href="/start" aria-label="Book a walkthrough" className="inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#d8b45a] px-2.5 text-xs font-black text-[#171106] shadow-[0_14px_40px_rgba(216,180,90,0.35)] transition hover:bg-[#f0cd78] min-[400px]:gap-1.5 min-[400px]:px-3.5 min-[400px]:text-sm sm:px-5">
+                <span className="hidden min-[760px]:inline">Book a walkthrough</span><span className="min-[760px]:hidden">Book tour</span> <ArrowRight size={15} aria-hidden="true" className="hidden min-[360px]:block" />
               </a>
             </div>
           </div>
@@ -167,9 +167,10 @@ export default function EcosystemHome() {
             <span className="sl-line inline-block h-px w-12 bg-[#d8b45a]" />
             Built for Nigerian schools
           </p>
-          <h1 className="display-face mt-6 max-w-4xl text-[13.5vw] font-medium leading-[0.96] tracking-[-0.02em] sm:text-7xl lg:text-[96px]">
-            Your school should not run on memory, paper and{" "}
-            <em className="text-[#e9c96f]">panic.</em>
+          <h1 className="display-face mt-6 max-w-4xl text-[clamp(2.05rem,10.8vw,3.4rem)] font-medium leading-[1.04] tracking-[-0.02em] [text-wrap:balance] sm:text-7xl sm:leading-[1.02] lg:text-[92px]">
+            <span className="block whitespace-nowrap">Your school should</span>
+            <span className="block whitespace-nowrap">not run on memory,</span>
+            <span className="block whitespace-nowrap">paper and <em className="text-[#e9c96f]">panic.</em></span>
           </h1>
           <p className="mt-7 max-w-2xl text-base leading-8 text-white/82 sm:text-lg">
             Fees owing. Registers late. Result week in chaos. Parents calling your personal phone.

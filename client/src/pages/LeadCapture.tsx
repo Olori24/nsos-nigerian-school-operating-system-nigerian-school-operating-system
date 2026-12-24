@@ -56,9 +56,9 @@ export default function LeadCapture() {
     <main className="min-h-screen bg-[#0b1715] px-5 py-8 pb-44 text-white sm:px-8 lg:px-12 lg:pb-8">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col overflow-hidden rounded-[1.8rem] border border-white/10 bg-[radial-gradient(circle_at_76%_18%,rgba(47,113,92,0.4),transparent_28%),linear-gradient(115deg,#10251f_0%,#0b1715_62%,#123328_100%)] shadow-2xl">
         <header className="flex items-center justify-between gap-2 px-4 py-5 min-[400px]:px-6 sm:px-9 sm:py-6">
-          <a href="/" className="flex min-w-0 shrink items-center gap-2 sm:gap-3" aria-label="NSOS home">
+          <a href="/" className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="NSOS home">
             <img src="/icons/nsos-icon-192.png" alt="NSOS" className="h-9 w-9 shrink-0 rounded-xl" />
-            <span className="min-w-0"><strong className="block whitespace-nowrap text-sm">NSOS</strong><span className="hidden whitespace-nowrap text-[9px] font-semibold uppercase tracking-[.15em] text-white/45 min-[430px]:block">Nigerian School OS</span></span>
+            <span className="shrink-0"><strong className="block whitespace-nowrap text-sm">NSOS</strong><span className="hidden whitespace-nowrap text-[9px] font-semibold uppercase tracking-[.15em] text-white/45 min-[520px]:block">Nigerian School OS</span></span>
           </a>
           <nav className="flex shrink-0 items-center gap-2 sm:gap-4" aria-label="NSOS links"><a href={NSOS_BRAND.socialLinks[0].url} target="_blank" rel="noreferrer" className="hidden whitespace-nowrap text-xs font-semibold text-white/65 hover:text-white min-[520px]:inline">{NSOS_BRAND.socialLinks[0].label}</a><a href="/app" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-white/25 px-3.5 text-xs font-bold text-white hover:bg-white/10">Sign in</a></nav>
         </header>
@@ -66,7 +66,7 @@ export default function LeadCapture() {
         <div className="grid flex-1 items-center gap-12 px-6 py-12 sm:px-9 lg:grid-cols-[1.05fr_.85fr] lg:px-16">
           <section>
             <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#a6d7b5]">Book your School OS walkthrough</p>
-            <h1 className="mt-5 max-w-3xl text-5xl font-semibold leading-[.95] tracking-[-.055em] sm:text-7xl">Your school should not run on memory, paper and panic.</h1>
+            <h1 className="mt-5 max-w-3xl text-[clamp(2rem,10vw,3.2rem)] font-semibold leading-[1.04] tracking-[-.04em] [text-wrap:balance] sm:text-7xl sm:leading-[1.02]"><span className="block whitespace-nowrap">Your school should</span><span className="block whitespace-nowrap">not run on memory,</span><span className="block whitespace-nowrap">paper and panic.</span></h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-white/65">Tell us where your school is leaking time or fees. We will show you the exact NSOS screen that fixes it.</p>
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
               {["Fees owing, answered in one screen", "Attendance before first lesson ends", "Results without result week panic", "Parents informed, not calling your phone"].map(item => (

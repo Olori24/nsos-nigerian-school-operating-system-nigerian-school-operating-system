@@ -6,7 +6,9 @@ import EcosystemHome from "./EcosystemHome";
 describe("School OS landing", () => {
   it("leads with school pain, solution and a clear buying step", () => {
     const html = renderToStaticMarkup(createElement(EcosystemHome));
-    expect(html).toContain("Your school should not run on memory, paper and");
+    expect(html).toContain("Your school should");
+    expect(html).toContain("not run on memory,");
+    expect(html).toContain("paper and");
     expect(html).toContain("Fees are owing");
     expect(html).toContain("Attendance registers arrive late");
     expect(html).toContain("Result week becomes nights");
