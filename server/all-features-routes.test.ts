@@ -57,4 +57,26 @@ describe("operations plus routes tenant and role scope", () => {
     expect(rows[0].payload).not.toHaveProperty("salt");
     expect(rows[1].payload.questions[0]).not.toHaveProperty("correctIndex");
   });
+
+  it("admin record side door closed for teacher finance staff, open for owner", async () => {
+    const rows = [
+      { kind: "refund", recordId: "r1", payload: { amount: 5000, status: "requested" }, updatedAt: "", actorUserId: 7 },
+      { kind: "support_ticket", recordId: "t1", payload: { title: "Help", status: "open" }, updatedAt: "", actorUserId: 7 },
+    ] as any;
+    vi.mocked(db.opsList).mockResolvedValue(rows);
+    vi.mocked(db.opsOverview).mockResolvedValue({ byKind: { refund: 1, support_ticket: 1, broadcast: 1 }, records: [{ kind: "refund", recordId: "r1", status: "requested", updatedAt: "", summary: "" }, { kind: "support_ticket", recordId: "t1", status: "open", updatedAt: "", summary: "Help" }], gates: {} } as any);
+    const caller = appRouter.createCaller(ctx());
+    for (const role of ["teacher", "finance", "staff"]) {
+      vi.mocked(db.getSchoolMembership).mockResolvedValue(member(role));
+      const listed = await caller.nsos.ops.list({ schoolId: 1 });
+      expect(listed.map(r => r.kind)).toEqual(["support_ticket"]);
+      await expect(caller.nsos.ops.list({ schoolId: 1, kind: "refund" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+      const overview = await caller.nsos.ops.overview({ schoolId: 1 });
+      expect(overview.byKind).toEqual({ support_ticket: 1 });
+      expect(overview.records.map(r => r.kind)).toEqual(["support_ticket"]);
+    }
+    vi.mocked(db.getSchoolMembership).mockResolvedValue(member("owner"));
+    expect((await caller.nsos.ops.list({ schoolId: 1 })).map(r => r.kind)).toEqual(["refund", "support_ticket"]);
+    expect((await caller.nsos.ops.overview({ schoolId: 1 })).byKind).toEqual({ refund: 1, support_ticket: 1, broadcast: 1 });
+  });
 });
