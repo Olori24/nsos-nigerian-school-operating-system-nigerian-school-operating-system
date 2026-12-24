@@ -1,13 +1,27 @@
 {
-  "name": "NSOS — Nigerian School Operating System",
+  "name": "NSOS School OS",
   "short_name": "NSOS",
-  "description": "The operating system for well-run Nigerian schools.",
+  "description": "The operating system for well-run Nigerian schools. Admissions, attendance, results, fees and family communication in one calm system.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
+  "lang": "en-NG",
+  "dir": "ltr",
   "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
   "background_color": "#0b1715",
   "theme_color": "#0b1715",
+  "categories": [
+    "education",
+    "productivity",
+    "business"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icons/nsos-icon-192.png",
@@ -16,10 +30,50 @@
       "purpose": "any"
     },
     {
+      "src": "/icons/nsos-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "/icons/nsos-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/nsos-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Sign in",
+      "short_name": "Sign in",
+      "description": "Open your school workspace",
+      "url": "/app",
+      "icons": [
+        {
+          "src": "/icons/nsos-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Book a walkthrough",
+      "short_name": "Walkthrough",
+      "description": "Book an NSOS School OS walkthrough",
+      "url": "/start",
+      "icons": [
+        {
+          "src": "/icons/nsos-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

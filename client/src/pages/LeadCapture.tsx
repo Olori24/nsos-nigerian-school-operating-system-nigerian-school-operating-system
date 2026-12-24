@@ -55,12 +55,12 @@ export default function LeadCapture() {
   return (
     <main className="min-h-screen bg-[#0b1715] px-5 py-8 pb-44 text-white sm:px-8 lg:px-12 lg:pb-8">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col overflow-hidden rounded-[1.8rem] border border-white/10 bg-[radial-gradient(circle_at_76%_18%,rgba(47,113,92,0.4),transparent_28%),linear-gradient(115deg,#10251f_0%,#0b1715_62%,#123328_100%)] shadow-2xl">
-        <header className="flex items-center justify-between px-6 py-6 sm:px-9">
-          <a href="/" className="flex items-center gap-3" aria-label="NSOS home">
-            <img src="/icons/nsos-icon-192.png" alt="NSOS" className="h-9 w-9 rounded-xl" />
-            <span><strong className="block text-sm">NSOS</strong><span className="text-[9px] font-semibold uppercase tracking-[.15em] text-white/45">Nigerian School OS</span></span>
+        <header className="flex items-center justify-between gap-2 px-4 py-5 min-[400px]:px-6 sm:px-9 sm:py-6">
+          <a href="/" className="flex min-w-0 shrink items-center gap-2 sm:gap-3" aria-label="NSOS home">
+            <img src="/icons/nsos-icon-192.png" alt="NSOS" className="h-9 w-9 shrink-0 rounded-xl" />
+            <span className="min-w-0"><strong className="block whitespace-nowrap text-sm">NSOS</strong><span className="hidden whitespace-nowrap text-[9px] font-semibold uppercase tracking-[.15em] text-white/45 min-[430px]:block">Nigerian School OS</span></span>
           </a>
-          <nav className="flex items-center gap-4" aria-label="NSOS links"><a href={NSOS_BRAND.socialLinks[0].url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-white/65 hover:text-white">{NSOS_BRAND.socialLinks[0].label}</a><a href="/app" className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-4 text-xs font-bold text-white hover:bg-white/10">Sign in</a></nav>
+          <nav className="flex shrink-0 items-center gap-2 sm:gap-4" aria-label="NSOS links"><a href={NSOS_BRAND.socialLinks[0].url} target="_blank" rel="noreferrer" className="hidden whitespace-nowrap text-xs font-semibold text-white/65 hover:text-white min-[520px]:inline">{NSOS_BRAND.socialLinks[0].label}</a><a href="/app" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-white/25 px-3.5 text-xs font-bold text-white hover:bg-white/10">Sign in</a></nav>
         </header>
 
         <div className="grid flex-1 items-center gap-12 px-6 py-12 sm:px-9 lg:grid-cols-[1.05fr_.85fr] lg:px-16">
