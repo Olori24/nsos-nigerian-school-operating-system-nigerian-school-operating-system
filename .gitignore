@@ -121,3 +121,4 @@ backups/
 *.sql.gz
 *.sql.gz.sha256
 *.sql.gz.manifest.txt
+test-results/

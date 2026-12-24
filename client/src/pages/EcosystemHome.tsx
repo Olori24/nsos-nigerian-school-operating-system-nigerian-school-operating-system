@@ -103,7 +103,7 @@ function useReveal() {
 export default function EcosystemHome() {
   const ref = useReveal();
   return (
-    <main ref={ref} className="sl min-h-screen overflow-hidden bg-[#05100b] text-white">
+    <><a className="skip-link" href="#main-content">Skip to main content</a><main id="main-content" ref={ref} className="sl min-h-screen overflow-hidden bg-[#05100b] text-white">
       <style>{`
         .sl .display-face{font-family:"Newsreader",Georgia,serif}
         .sl-hero-img{animation:sl-zoom 22s ease-out both}
@@ -442,6 +442,6 @@ export default function EcosystemHome() {
           Book my school walkthrough <ArrowRight size={18} />
         </a>
       </div>
-    </main>
+    </main></>
   );
 }
