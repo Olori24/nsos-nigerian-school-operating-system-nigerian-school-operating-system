@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2";
 import { databaseConnectionOptions } from "./connectionOptions";
 import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, classPositions, cumulativeAverage, morningIntelligence, parentQueueEligibility, pickupDecision, reconcileTransfers, remarkFor, validateBulkScores, weightedSubjectResults, admissionsFunnel } from "../../shared/competitorCore";
+import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
 export { databaseConnectionOptions } from "./connectionOptions";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -5455,4 +5456,320 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
     const learner = enrollment ? learnerById.get(enrollment.studentId) : null;
     return { ...item, learnerName: learner ? `${learner.firstName} ${learner.lastName}` : "Unavailable learner", programTitle: enrollment ? programById.get(enrollment.programId)?.title ?? "Unavailable programme" : "Unavailable programme", milestoneTitle: milestoneById.get(item.milestoneId)?.title ?? "Unavailable milestone" };
   });
+}
+// ---------------------------------------------------------------------------
+// Operations-plus features (24 Dec 2026). No new tables and no production
+// migration: records persist as tenant-scoped operational JSON rows in the
+// existing automationJobs table (jobType manual_review, requestSummary
+// prefix "ops:") and every mutation also writes a security audit event.
+// Latest row per kind+recordId is current state; history is append-only.
+// Provider, payout, GPS and live-sending actions stay gated and are never
+// faked: adapters report disabled/synthetic states honestly.
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill";
+type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
+
+async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
+  const raw = JSON.stringify(input.payload);
+  if (raw.length > 24000) throw new Error("Record is too large. Split it into smaller records.");
+  if (/pin"\s*:\s*"\d|password|secret"\s*:\s*"/i.test(raw) && input.kind !== "pickup_pin") throw new Error("Secrets and raw PINs must never be stored.");
+  const db = await database();
+  const record: OpsRecord = { kind: input.kind, recordId: input.recordId, payload: input.payload, updatedAt: new Date().toISOString(), actorUserId: input.actorUserId };
+  await db.insert(automationJobs).values({
+    schoolId: input.schoolId, createdBy: input.actorUserId, jobType: "manual_review", status: "completed",
+    requestSummary: `ops:${input.kind}:${input.recordId}`.slice(0, 280),
+    plan: { title: `School OS ${input.kind}`, summary: "Tenant-scoped operational record. Latest version wins, history append-only.", steps: ["Recorded", "Audit logged"], missingFields: [], limitations: ["Provider, payout, GPS and live sending remain gated where applicable."], source: "guided" },
+    input: record as unknown as Record<string, unknown>,
+    idempotencyKey: `ops:${input.kind}:${input.recordId}:${randomUUID()}`.slice(0, 96),
+  });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: `ops_${input.kind}_recorded`, targetType: input.kind, targetId: input.recordId.slice(0, 128), metadata: { kind: input.kind, status: String(input.payload.status ?? "recorded").slice(0, 60) } });
+  return record;
+}
+
+export async function opsList(schoolId: number, kind?: OpsKind): Promise<OpsRecord[]> {
+  const db = await database();
+  const rows = await db.select().from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), like(automationJobs.requestSummary, "ops:%"))).orderBy(desc(automationJobs.id)).limit(800);
+  const latest = new Map<string, OpsRecord>();
+  for (const row of rows) {
+    const rec = row.input as unknown as OpsRecord | null;
+    if (!rec || typeof rec.kind !== "string" || typeof rec.recordId !== "string") continue;
+    if (kind && rec.kind !== kind) continue;
+    const key = `${rec.kind}:${rec.recordId}`;
+    if (!latest.has(key)) latest.set(key, rec);
+  }
+  return Array.from(latest.values());
+}
+async function opsGet(schoolId: number, kind: OpsKind, recordId: string) {
+  return (await opsList(schoolId, kind)).find(r => r.recordId === recordId) ?? null;
+}
+async function requireStudent(schoolId: number, studentId: number) {
+  const row = (await (await database()).select().from(studentProfiles).where(and(eq(studentProfiles.id, studentId), eq(studentProfiles.schoolId, schoolId))).limit(1))[0];
+  if (!row) throw new Error("Student not found in this school.");
+  return row;
+}
+async function requireGuardian(schoolId: number, guardianId: number) {
+  const row = (await (await database()).select().from(guardians).where(and(eq(guardians.id, guardianId), eq(guardians.schoolId, schoolId))).limit(1))[0];
+  if (!row) throw new Error("Guardian not found in this school.");
+  return row;
+}
+async function requireStaff(schoolId: number, staffId: number) {
+  const row = (await (await database()).select().from(staffProfiles).where(and(eq(staffProfiles.id, staffId), eq(staffProfiles.schoolId, schoolId))).limit(1))[0];
+  if (!row) throw new Error("Staff member not found in this school.");
+  return row;
+}
+
+// 1. Fees synthetic adapter
+export async function opsFeeAccount(input: { schoolId: number; studentId: number; invoiceId?: number; actorUserId: number }) {
+  await requireStudent(input.schoolId, input.studentId);
+  if (input.invoiceId) {
+    const inv = (await (await database()).select().from(invoices).where(and(eq(invoices.id, input.invoiceId), eq(invoices.schoolId, input.schoolId), eq(invoices.studentId, input.studentId))).limit(1))[0];
+    if (!inv) throw new Error("Invoice not found for this student in this school.");
+  }
+  const ref = virtualAccountReference(input);
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "fee_account", recordId: ref.reference, payload: { ...ref, studentId: input.studentId, invoiceId: input.invoiceId ?? null, status: "reference_issued_synthetic" } });
+  return ref;
+}
+export async function opsFeeWebhookSynthetic(input: { schoolId: number; actorUserId: number; eventId: string; reference: string; amount: number; signature: string; syntheticSecret: string }) {
+  const body = `${input.eventId}.${input.reference}.${input.amount}`;
+  const expected = createHmac("sha256", input.syntheticSecret).update(body).digest("hex");
+  const signatureValid = expected.length === input.signature.length && timingSafeEqual(Buffer.from(expected), Buffer.from(input.signature));
+  const prior = await opsList(input.schoolId, "fee_webhook");
+  const account = await opsGet(input.schoolId, "fee_account", input.reference);
+  let amountMatches = false;
+  if (account?.payload.invoiceId) {
+    const inv = (await (await database()).select().from(invoices).where(and(eq(invoices.id, Number(account.payload.invoiceId)), eq(invoices.schoolId, input.schoolId))).limit(1))[0];
+    amountMatches = !!inv && Math.abs(Number(inv.total) - Number(inv.amountPaid) - input.amount) < 0.01;
+  }
+  const decision = webhookDecision({ signatureValid, seenEventIds: prior.map(r => r.recordId), eventId: input.eventId, referenceKnown: !!account, amountMatches });
+  if (decision.status !== "duplicate_replay_ignored") {
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "fee_webhook", recordId: input.eventId, payload: { reference: input.reference, amount: input.amount, status: decision.status, synthetic: true, liveCollection: false } });
+  }
+  return { ...decision, synthetic: true as const, note: "Synthetic provider event only. Nothing was collected and no ledger entry was posted." };
+}
+
+// 2. Consent + WhatsApp/SMS queue (adapter disabled without credentials)
+export async function opsRecordConsent(input: { schoolId: number; actorUserId: number; guardianId: number; channel: "whatsapp" | "sms"; consent: boolean; optedOut: boolean; purpose: string }) {
+  await requireGuardian(input.schoolId, input.guardianId);
+  const recordId = `${input.guardianId}:${input.channel}`;
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "consent", recordId, payload: { guardianId: input.guardianId, channel: input.channel, consent: input.consent, optedOut: input.optedOut, purpose: input.purpose.slice(0, 200), status: input.optedOut ? "opted_out" : input.consent ? "consented" : "not_consented", recordedAt: new Date().toISOString() } });
+  return { recordId, status: input.optedOut ? "opted_out" : input.consent ? "consented" : "not_consented" };
+}
+export async function opsQueueMessage(input: { schoolId: number; actorUserId: number; guardianId: number; channel: "whatsapp" | "sms"; template: MessageTemplateKey; vars: Record<string, string> }) {
+  const guardian = await requireGuardian(input.schoolId, input.guardianId);
+  const consentRec = await opsGet(input.schoolId, "consent", `${input.guardianId}:${input.channel}`);
+  const eligibility = messageEligibility({ channel: input.channel, consent: Boolean(consentRec?.payload.consent), optedOut: Boolean(consentRec?.payload.optedOut), hasContact: Boolean(guardian.phone), providerConfigured: false });
+  if (!eligibility.queue) throw new Error(`Message not queued: ${eligibility.dispatch}. Record guardian consent first.`);
+  const body = renderTemplate(input.template, input.vars);
+  const created = await (await database()).insert(messageLogs).values({ schoolId: input.schoolId, channel: input.channel, audience: "guardians", subject: input.template, body, recipientCount: 1, status: "queued", createdBy: input.actorUserId });
+  const messageId = Number(created[0].insertId);
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "message_delivery", recordId: String(messageId), payload: { guardianId: input.guardianId, channel: input.channel, template: input.template, status: "queued", dispatch: eligibility.dispatch, sent: false } });
+  return { messageId, status: "queued" as const, dispatch: eligibility.dispatch, sent: false as const, note: "Queued only. Sending is disabled until provider credentials and template approval are verified. Nothing was sent." };
+}
+export async function opsMessageDeliveryCallback(input: { schoolId: number; actorUserId: number; messageId: number; status: "delivered" | "failed" | "read"; synthetic: boolean }) {
+  const existing = await opsGet(input.schoolId, "message_delivery", String(input.messageId));
+  if (!existing) throw new Error("Queued message not found in this school.");
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "message_delivery", recordId: String(input.messageId), payload: { ...existing.payload, status: input.status, syntheticCallback: input.synthetic, callbackAt: new Date().toISOString() } });
+  return { messageId: input.messageId, status: input.status, synthetic: input.synthetic };
+}
+
+// 4. CBT
+export async function opsCreateCbtExam(input: { schoolId: number; actorUserId: number; title: string; subject: string; durationMinutes: number; questions: CbtQuestion[] }) {
+  if (!input.questions.length) throw new Error("Add at least one question.");
+  for (const q of input.questions) if (q.correctIndex < 0 || q.correctIndex >= q.options.length) throw new Error(`Question ${q.id} has an invalid correct answer.`);
+  const examId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_exam", recordId: examId, payload: { title: input.title.slice(0, 200), subject: input.subject.slice(0, 120), durationMinutes: input.durationMinutes, questions: input.questions, status: "ready", internalMockOnly: true } });
+  return { examId, questionCount: input.questions.length, note: "Internal school mock only. Not an official WAEC, NECO or JAMB platform." };
+}
+export async function opsStartCbtAttempt(input: { schoolId: number; actorUserId: number; examId: string; studentId: number }) {
+  await requireStudent(input.schoolId, input.studentId);
+  const exam = await opsGet(input.schoolId, "cbt_exam", input.examId);
+  if (!exam) throw new Error("CBT exam not found in this school.");
+  const attemptId = randomUUID();
+  const startedAt = new Date().toISOString();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_attempt", recordId: attemptId, payload: { examId: input.examId, studentId: input.studentId, startedAt, status: "in_progress" } });
+  return { attemptId, startedAt, durationMinutes: exam.payload.durationMinutes, questions: publicCbtQuestions(exam.payload.questions as CbtQuestion[]) };
+}
+export async function opsSubmitCbtAttempt(input: { schoolId: number; actorUserId: number; attemptId: string; answers: Record<string, number> }) {
+  const attempt = await opsGet(input.schoolId, "cbt_attempt", input.attemptId);
+  if (!attempt) throw new Error("CBT attempt not found in this school.");
+  if (attempt.payload.status === "submitted") throw new Error("This attempt was already submitted.");
+  const exam = await opsGet(input.schoolId, "cbt_exam", String(attempt.payload.examId));
+  if (!exam) throw new Error("CBT exam not found in this school.");
+  const result = markCbtAttempt({ questions: exam.payload.questions as CbtQuestion[], answers: input.answers, startedAt: String(attempt.payload.startedAt), submittedAt: new Date().toISOString(), durationMinutes: Number(exam.payload.durationMinutes) });
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_attempt", recordId: input.attemptId, payload: { ...attempt.payload, status: "submitted", submittedAt: new Date().toISOString(), result } });
+  return { attemptId: input.attemptId, ...result };
+}
+
+// 5. Timetable clash-validated create on the existing table
+export async function opsCreateTimetableEntry(input: { schoolId: number; actorUserId: number; classId: number; subjectId: number; teacherId?: number; dayOfWeek: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday"; startsAt: string; endsAt: string; room?: string }) {
+  const db = await database();
+  const [cls, subj] = await Promise.all([
+    db.select().from(classes).where(and(eq(classes.id, input.classId), eq(classes.schoolId, input.schoolId))).limit(1),
+    db.select().from(subjects).where(and(eq(subjects.id, input.subjectId), eq(subjects.schoolId, input.schoolId))).limit(1),
+  ]);
+  if (!cls[0] || !subj[0]) throw new Error("Select a class and subject that belong to this school.");
+  if (input.teacherId) await requireStaff(input.schoolId, input.teacherId);
+  const existing = await db.select().from(timetableEntries).where(eq(timetableEntries.schoolId, input.schoolId));
+  const clashes = timetableClashes(input, existing);
+  if (clashes.length) return { created: false as const, clashes };
+  const inserted = await db.insert(timetableEntries).values({ schoolId: input.schoolId, classId: input.classId, subjectId: input.subjectId, teacherId: input.teacherId ?? null, dayOfWeek: input.dayOfWeek, startsAt: input.startsAt, endsAt: input.endsAt, room: input.room?.slice(0, 80) ?? null });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: "timetable_entry_created_clash_checked", targetType: "timetable_entry", targetId: Number(inserted[0].insertId), metadata: { dayOfWeek: input.dayOfWeek, clashFree: true } });
+  return { created: true as const, entryId: Number(inserted[0].insertId), clashes: [] };
+}
+
+// 6. Payroll preview + approval state (no payout)
+export async function opsPayrollPreview(input: { schoolId: number; actorUserId: number; staffId: number; periodLabel: string; grossMonthly: number; pensionRate?: number; otherDeductions?: number; allowances?: number }) {
+  const staff = await requireStaff(input.schoolId, input.staffId);
+  const estimate = payrollEstimate(input);
+  const recordId = `${input.staffId}:${input.periodLabel}`;
+  const existing = await opsGet(input.schoolId, "payroll_run", recordId);
+  if (existing?.payload.status === "approved") throw new Error("This payslip was already approved. Create a correction period instead of overwriting it.");
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "payroll_run", recordId, payload: { staffId: input.staffId, staffName: `${staff.firstName} ${staff.lastName}`, periodLabel: input.periodLabel, ...estimate, status: "draft_preview" } });
+  return { recordId, staffName: `${staff.firstName} ${staff.lastName}`, periodLabel: input.periodLabel, ...estimate, status: "draft_preview" as const };
+}
+export async function opsPayrollApprove(input: { schoolId: number; actorUserId: number; recordId: string }) {
+  const existing = await opsGet(input.schoolId, "payroll_run", input.recordId);
+  if (!existing) throw new Error("Payroll preview not found in this school.");
+  if (existing.payload.status === "approved") return { recordId: input.recordId, status: "approved" as const, alreadyApproved: true };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "payroll_run", recordId: input.recordId, payload: { ...existing.payload, status: "approved", approvedBy: input.actorUserId, approvedAt: new Date().toISOString(), payout: "not_paid_no_bank_file" } });
+  return { recordId: input.recordId, status: "approved" as const, payout: "not_paid_no_bank_file" as const, note: "Approved for records only. No bank file, transfer, tax filing or pension remittance was made." };
+}
+
+// 7. Transport (no GPS claim)
+export async function opsTransportRoute(input: { schoolId: number; actorUserId: number; name: string; vehicle: string; driverName: string; stops: string[]; studentIds: number[]; campusId?: string }) {
+  for (const id of input.studentIds.slice(0, 60)) await requireStudent(input.schoolId, id);
+  const routeId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "transport_route", recordId: routeId, payload: { name: input.name.slice(0, 160), vehicle: input.vehicle.slice(0, 120), driverName: input.driverName.slice(0, 120), stops: input.stops.slice(0, 40), studentIds: input.studentIds, campusId: input.campusId ?? null, status: "active", gps: false } });
+  return { routeId, gps: false as const, note: "Route register only. No live GPS or ETA claim." };
+}
+export async function opsTransportLog(input: { schoolId: number; actorUserId: number; routeId: string; studentId: number; event: "pickup" | "dropoff"; stop: string }) {
+  await requireStudent(input.schoolId, input.studentId);
+  const route = await opsGet(input.schoolId, "transport_route", input.routeId);
+  if (!route) throw new Error("Transport route not found in this school.");
+  const decision = transportLogDecision({ routeActive: route.payload.status === "active", studentOnRoute: (route.payload.studentIds as number[]).includes(input.studentId), event: input.event });
+  const logId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "transport_log", recordId: logId, payload: { routeId: input.routeId, studentId: input.studentId, event: input.event, stop: input.stop.slice(0, 160), status: decision.record ? "recorded" : "held", reason: decision.reason, at: new Date().toISOString(), gps: false } });
+  return { logId, ...decision };
+}
+
+// 8. Multi campus on the existing institution tenant
+export async function opsCampus(input: { schoolId: number; actorUserId: number; name: string; location?: string }) {
+  const campusId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "campus", recordId: campusId, payload: { name: input.name.slice(0, 160), location: input.location?.slice(0, 200) ?? null, status: "active" } });
+  return { campusId, note: "Campus scope inside this institution tenant. Separate legal entities still need separate tenants and permissions review." };
+}
+export async function opsGroupSummary(schoolId: number) {
+  const db = await database();
+  const [campusRecs, allOps, studentRows, invoiceRows, attendanceRows] = await Promise.all([
+    opsList(schoolId, "campus"), opsList(schoolId),
+    db.select().from(studentProfiles).where(eq(studentProfiles.schoolId, schoolId)),
+    db.select().from(invoices).where(eq(invoices.schoolId, schoolId)),
+    db.select().from(attendanceRecords).where(eq(attendanceRecords.schoolId, schoolId)),
+  ]);
+  const campuses = campusRecs.map(c => ({ id: c.recordId, name: String(c.payload.name) }));
+  return {
+    campuses: campusSummary(campuses, allOps.map(r => ({ campusId: (r.payload.campusId as string | null) ?? null }))),
+    institution: { students: studentRows.length, invoiced: invoiceRows.reduce((s, i) => s + Number(i.total), 0), collected: invoiceRows.reduce((s, i) => s + Number(i.amountPaid), 0), attendanceRecords: attendanceRows.length },
+    note: "Group summary aggregates this institution tenant. Campus-tagged operational records are counted per campus.",
+  };
+}
+
+// 9. Pickup PIN hashing, photo custody metadata, release audit. Raw PIN never stored.
+export async function opsSetPickupPin(input: { schoolId: number; actorUserId: number; studentId: number; personName: string; pin: string; photoReference?: string; photoConsent: boolean }) {
+  await requireStudent(input.schoolId, input.studentId);
+  if (!/^\d{4,8}$/.test(input.pin)) throw new Error("Pickup PIN must be 4 to 8 digits.");
+  const salt = randomBytes(16).toString("hex");
+  const pinHash = createHash("sha256").update(`${salt}:${input.pin}`).digest("hex");
+  const recordId = `${input.studentId}:${input.personName.trim().toLowerCase().slice(0, 80)}`;
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "pickup_pin", recordId, payload: { studentId: input.studentId, personName: input.personName.slice(0, 160), salt, pinHash, photoReference: input.photoReference?.slice(0, 255) ?? null, photoConsent: input.photoConsent, status: "active", rawPinStored: false } });
+  return { recordId, rawPinStored: false as const, note: "Only a salted hash is stored. The raw PIN is never saved or shown again." };
+}
+export async function opsVerifyPickupPin(input: { schoolId: number; actorUserId: number; studentId: number; personName: string; pin: string }) {
+  await requireStudent(input.schoolId, input.studentId);
+  const recordId = `${input.studentId}:${input.personName.trim().toLowerCase().slice(0, 80)}`;
+  const rec = await opsGet(input.schoolId, "pickup_pin", recordId);
+  let release = false;
+  if (rec && rec.payload.status === "active") {
+    const candidate = createHash("sha256").update(`${rec.payload.salt}:${input.pin}`).digest("hex");
+    release = candidate.length === String(rec.payload.pinHash).length && timingSafeEqual(Buffer.from(candidate), Buffer.from(String(rec.payload.pinHash)));
+  }
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: release ? "child_released_pin_verified" : "child_release_held_pin_failed", targetType: "student", targetId: input.studentId, metadata: { method: "pickup_pin_hash", release } });
+  return { release, reason: release ? "pin_verified_release_and_log" as const : "hold_child_and_call_guardian" as const };
+}
+
+// 10. Deletion/anonymisation workflow + retention (synthetic execution)
+export async function opsDeletionRequest(input: { schoolId: number; actorUserId: number; subjectType: "student" | "guardian" | "staff"; subjectId: number; reason: string }) {
+  if (input.subjectType === "student") await requireStudent(input.schoolId, input.subjectId);
+  if (input.subjectType === "guardian") await requireGuardian(input.schoolId, input.subjectId);
+  if (input.subjectType === "staff") await requireStaff(input.schoolId, input.subjectId);
+  const requestId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "deletion_request", recordId: requestId, payload: { subjectType: input.subjectType, subjectId: input.subjectId, reason: input.reason.slice(0, 500), status: "requested", requestedAt: new Date().toISOString(), retentionDays: 2555 } });
+  return { requestId, status: "requested" as const, note: "Request recorded. Approval and legal review gate any real deletion." };
+}
+export async function opsDeletionStep(input: { schoolId: number; actorUserId: number; requestId: string; action: "approve" | "reject" | "execute_synthetic" }) {
+  const rec = await opsGet(input.schoolId, "deletion_request", input.requestId);
+  if (!rec) throw new Error("Deletion request not found in this school.");
+  const step = deletionWorkflowStep(String(rec.payload.status), input.action);
+  if (!step.ok) throw new Error(step.reason);
+  const syntheticPreview = input.action === "execute_synthetic" ? anonymiseRecord({ subjectType: rec.payload.subjectType, subjectId: rec.payload.subjectId, name: "Synthetic Subject", phone: "08000000000", email: "synthetic@example.com" }, ["name", "phone", "email"]) : null;
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "deletion_request", recordId: input.requestId, payload: { ...rec.payload, status: step.next, syntheticPreview, realDataDeleted: false, updatedAt: new Date().toISOString() } });
+  return { requestId: input.requestId, status: step.next, realDataDeleted: false as const, syntheticPreview, note: step.reason };
+}
+export async function opsRetentionReport(schoolId: number) {
+  const requests = await opsList(schoolId, "deletion_request");
+  const due = retentionDue(requests.map(r => ({ id: r.recordId, createdAt: String(r.payload.requestedAt), retentionDays: Number(r.payload.retentionDays ?? 2555) })), new Date().toISOString());
+  return { deletionRequests: requests.length, retentionDueIds: due, note: "Retention report only. Nothing is auto-deleted." };
+}
+
+// 11. Affective/psychomotor remarks + absent/exempt handling
+export async function opsReportRemarks(input: { schoolId: number; actorUserId: number; studentId: number; termLabel: string; affective: Record<string, number>; psychomotor: Record<string, number>; scores: { score: number | null; maximumScore: number; status: "present" | "absent" | "exempt" }[] }) {
+  await requireStudent(input.schoolId, input.studentId);
+  const avg = (obj: Record<string, number>) => { const vals = Object.values(obj).filter(v => v >= 1 && v <= 5); return vals.length ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2)) : null; };
+  const affectiveAverage = avg(input.affective); const psychomotorAverage = avg(input.psychomotor);
+  const totals = scoreStatusTotals(input.scores);
+  const recordId = `${input.studentId}:${input.termLabel}`;
+  const payload = { studentId: input.studentId, termLabel: input.termLabel, affective: input.affective, psychomotor: input.psychomotor, affectiveAverage, psychomotorAverage, affectiveRemark: traitRemark(affectiveAverage), psychomotorRemark: traitRemark(psychomotorAverage), scoreTotals: totals, status: "recorded" };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "report_remarks", recordId, payload });
+  return { recordId, ...payload };
+}
+
+// 12. Support tickets
+export async function opsSupportTicket(input: { schoolId: number; actorUserId: number; title: string; body: string; priority: "low" | "normal" | "high" | "urgent"; campusId?: string }) {
+  const ticketId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "support_ticket", recordId: ticketId, payload: { title: input.title.slice(0, 200), body: input.body.slice(0, 4000), priority: input.priority, slaHours: ticketPrioritySla(input.priority), campusId: input.campusId ?? null, status: "open", createdAt: new Date().toISOString() } });
+  return { ticketId, status: "open" as const, slaHours: ticketPrioritySla(input.priority) };
+}
+export async function opsSupportTicketStatus(input: { schoolId: number; actorUserId: number; ticketId: string; status: "open" | "in_progress" | "waiting" | "resolved" | "closed"; priority?: "low" | "normal" | "high" | "urgent" }) {
+  const rec = await opsGet(input.schoolId, "support_ticket", input.ticketId);
+  if (!rec) throw new Error("Support ticket not found in this school.");
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "support_ticket", recordId: input.ticketId, payload: { ...rec.payload, status: input.status, priority: input.priority ?? rec.payload.priority, slaHours: ticketPrioritySla(input.priority ?? rec.payload.priority), updatedAt: new Date().toISOString() } });
+  return { ticketId: input.ticketId, status: input.status };
+}
+
+// 13. Restore drill on synthetic data with SHA-256 checksum and rollback proof
+export async function opsRestoreDrill(input: { schoolId: number; actorUserId: number; rows: Record<string, unknown>[] }) {
+  const checksumOf = (rows: Record<string, unknown>[]) => createHash("sha256").update(canonicalJson(rows)).digest("hex");
+  const expected = checksumOf(input.rows);
+  const result = restoreDrill(input.rows, checksumOf, expected);
+  const tampered = restoreDrill(input.rows, checksumOf, "0".repeat(64));
+  const drillId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "restore_drill", recordId: drillId, payload: { status: result.checksumOk ? "passed" : "failed", checksum: expected, exported: result.exported, imported: result.imported, rollbackProof: result.rollbackProof, tamperRejected: !tampered.checksumOk, synthetic: true, ranAt: new Date().toISOString() } });
+  return { drillId, checksum: expected, ...result, tamperRejected: !tampered.checksumOk, synthetic: true as const, note: "Synthetic export, import, checksum and rollback proof. Production backup restore still needs its own scheduled drill on real infrastructure." };
+}
+
+export async function opsOverview(schoolId: number) {
+  const all = await opsList(schoolId);
+  const byKind: Record<string, number> = {};
+  for (const r of all) byKind[r.kind] = (byKind[r.kind] ?? 0) + 1;
+  return {
+    byKind,
+    records: all.slice(0, 120).map(r => ({ kind: r.kind, recordId: r.recordId, status: String(r.payload.status ?? "recorded"), updatedAt: r.updatedAt, summary: String(r.payload.title ?? r.payload.name ?? r.payload.reference ?? r.payload.periodLabel ?? r.payload.subject ?? "").slice(0, 120) })),
+    gates: {
+      fees: "Synthetic adapter only. Live collection needs provider contract, credentials and webhook endpoint verification.",
+      messaging: "Queue and consent only. WhatsApp/SMS sending disabled without provider credentials and approved templates.",
+      payroll: "Estimate and approval only. No payout, bank file, PAYE filing or pension remittance.",
+      transport: "Route register and logs only. No GPS or ETA.",
+      privacy: "Consent and deletion workflow with synthetic execution. NDPA legal review gates real deletion.",
+      cbt: "Internal mocks only. Not an official examination platform.",
+    },
+  };
 }
