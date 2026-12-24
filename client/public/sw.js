@@ -1,10 +1,11 @@
-const CACHE_NAME = "nsos-shell-v7";
+const CACHE_NAME = "nsos-shell-v8";
 const APP_SHELL = [
   "/",
   "/offline.html",
   "/manifest.webmanifest",
   "/icons/nsos-icon-192.png",
   "/icons/nsos-icon-512.png",
+  "/screenshots/nsos-phone.png",
 ];
 
 self.addEventListener("install", event => {

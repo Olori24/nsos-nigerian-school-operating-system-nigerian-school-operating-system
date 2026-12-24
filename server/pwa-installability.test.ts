@@ -47,7 +47,7 @@ describe("NSOS installable web app", () => {
   });
 
   it("uses an offline shell without caching NSOS API responses", () => {
-    expect(worker).toContain('const CACHE_NAME = "nsos-shell-v7"');
+    expect(worker).toContain('const CACHE_NAME = "nsos-shell-v8"');
     expect(worker).toContain('"/offline.html"');
     expect(worker).toContain('url.pathname.startsWith("/api/")');
     expect(worker).toContain('request.mode === "navigate"');
@@ -66,12 +66,17 @@ describe("NSOS installable web app", () => {
     expect(updatePrompt).toContain("Refresh NSOS");
   });
 
-  it("shows an install control only after a browser-supported install event", () => {
+  it("downloadable PC mobile with browser prompt, iOS steps and header request", () => {
     expect(prompt).toContain('"beforeinstallprompt"');
     expect(prompt).toContain("event.preventDefault()");
     expect(prompt).toContain("deferredPrompt.prompt()");
     expect(prompt).toContain("nsos:pwa-install-dismissed");
     expect(prompt).toContain("bottom-24");
     expect(prompt).toContain("sm:bottom-5");
+    expect(prompt).toContain("nsos:install-request");
+    expect(prompt).toContain("Add to Home Screen");
+    expect(manifest).toContain("\"purpose\": \"maskable\"");
+    expect(manifest).toContain("\"shortcuts\"");
+    expect(manifest).toContain("\"screenshots\"");
   });
 });

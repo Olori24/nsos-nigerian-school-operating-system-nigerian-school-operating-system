@@ -63,3 +63,47 @@ test("start page sign in goes to app, not landing", async ({ page }) => {
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole("button", { name: /Continue with Google/ })).toBeVisible();
 });
+
+for (const width of [320, 360, 390, 430, 768, 1280]) {
+  test(`header no overlap or overflow at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+    await page.goto("/");
+    const signIn = page.getByRole("link", { name: "Sign in", exact: true }).first();
+    const book = page.getByRole("link", { name: "Book a walkthrough", exact: true }).first();
+    const brand = page.getByRole("link", { name: "NSOS School OS home" });
+    await expect(signIn).toBeVisible();
+    await expect(book).toBeVisible();
+    const boxes = await Promise.all([brand.boundingBox(), signIn.boundingBox(), book.boundingBox()]);
+    expect(boxes.every(Boolean)).toBeTruthy();
+    const [b, s, k] = boxes as NonNullable<typeof boxes[number]>[];
+    expect(b.x + b.width).toBeLessThanOrEqual(s.x + 1);
+    expect(s.x + s.width).toBeLessThanOrEqual(k.x + 1);
+    expect(k.x + k.width).toBeLessThanOrEqual(width + 1);
+    expect(s.height).toBeGreaterThanOrEqual(44);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+    if (width === 390 || width === 1280) await page.screenshot({ path: `test-results/school-os-header-${width}.png` });
+  });
+}
+
+test("download app button opens install guidance on phone and desktop", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Download NSOS app" }).click();
+  await expect(page.getByLabel("Install NSOS")).toBeVisible();
+  await expect(page.getByText("Download NSOS")).toBeVisible();
+  await page.screenshot({ path: "test-results/school-os-install-phone.png" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByLabel("Install NSOS")).toBeVisible();
+  await page.screenshot({ path: "test-results/school-os-install-desktop.png" });
+});
+
+test("manifest is installable metadata", async ({ request }) => {
+  const res = await request.get("/manifest.webmanifest");
+  expect(res.ok()).toBeTruthy();
+  const manifest = await res.json();
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.icons.some((i: any) => i.sizes === "192x192" && i.purpose === "maskable")).toBeTruthy();
+  expect(manifest.icons.some((i: any) => i.sizes === "512x512" && i.purpose === "maskable")).toBeTruthy();
+  expect(manifest.shortcuts.length).toBeGreaterThanOrEqual(2);
+  expect(manifest.screenshots.length).toBeGreaterThanOrEqual(1);
+});
