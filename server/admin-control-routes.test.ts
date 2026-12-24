@@ -48,4 +48,17 @@ describe("admin control routes tenant and role scope", () => {
     await caller.nsos.adminControl.supportConsentDecision({ schoolId: 1, requestId: "req-1", action: "grant" });
     expect(db.adminSupportConsentStep).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 1, actorUserId: 7, action: "grant" }));
   });
+
+  it("only owner or admin can record admin usage", async () => {
+    const caller = appRouter.createCaller(ctx());
+    for (const role of ["teacher", "finance", "staff", "parent", "student"]) {
+      vi.mocked(db.getSchoolMembership).mockResolvedValue(member(role));
+      await expect(caller.nsos.adminControl.recordUsage({ schoolId: 1, feature: "admin_control" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
+    expect(db.adminRecordUsage).not.toHaveBeenCalled();
+    vi.mocked(db.getSchoolMembership).mockResolvedValue(member("admin"));
+    vi.mocked(db.adminRecordUsage).mockResolvedValue({ recordId: "u1", feature: "admin_control" } as any);
+    await caller.nsos.adminControl.recordUsage({ schoolId: 1, feature: "admin_control" });
+    expect(db.adminRecordUsage).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 1, actorUserId: 7 }));
+  });
 });

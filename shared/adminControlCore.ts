@@ -1,5 +1,5 @@
 // Pure admin-control decisions. No database, provider, or personal data here.
-export const adminFeatures = ["admin_control", "directory", "payments", "refunds", "usage", "errors", "broadcast", "support_view", "operations_plus"] as const;
+export const adminFeatures = ["admin_control", "directory", "payments", "refunds", "usage", "errors", "broadcast", "support_view", "operations_plus", "platform_admin"] as const;
 export type AdminFeature = (typeof adminFeatures)[number];
 
 const time = (value: Date | string | null | undefined) => {

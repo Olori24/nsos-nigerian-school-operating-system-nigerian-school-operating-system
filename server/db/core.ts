@@ -6006,3 +6006,210 @@ export async function adminOpenSupportView(input: { schoolId: number; actorUserI
   await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: "admin_support_view_opened", targetType: "user", targetId: targetUserId, metadata: { readOnly: true, impersonation: false } });
   return { viewId, banner: "Read only support view. Consent active. You are not logged in as this user. This open was audited.", user: { id: targetUserId, name: user?.name ?? "Unnamed user", email: user?.email ?? null, signupAt: user?.createdAt?.toISOString() ?? null, lastLoginAt: user?.lastSignedIn?.toISOString() ?? null, schoolRole: membership.role, status: membership.status }, expiresAt: rec.payload.expiresAt, impersonation: false };
 }
+
+// ---------------------------------------------------------------------------
+// Platform owner control centre (24 Dec 2026). Separate from school Admin
+// Control: routes using these helpers must sit behind platformOwnerProcedure,
+// which allows only the configured NSOS platform owner account. This layer
+// aggregates every school for that one owner. School users never receive this
+// data. Existing tables only, no migration, no provider payout or external
+// send claimed.
+type PlatformOpsRecord = OpsRecord & { schoolId: number };
+
+async function opsListAllSchools(): Promise<PlatformOpsRecord[]> {
+  const db = await database();
+  const rows = await db.select().from(automationJobs).where(like(automationJobs.requestSummary, "ops:%")).orderBy(desc(automationJobs.id)).limit(5000);
+  const latest = new Map<string, PlatformOpsRecord>();
+  for (const row of rows) {
+    const rec = row.input as unknown as OpsRecord | null;
+    if (!rec || typeof rec.kind !== "string" || typeof rec.recordId !== "string") continue;
+    const key = `${row.schoolId}:${rec.kind}:${rec.recordId}`;
+    if (!latest.has(key)) latest.set(key, { ...rec, schoolId: row.schoolId });
+  }
+  return Array.from(latest.values());
+}
+
+export async function platformAdminOverview() {
+  const db = await database();
+  const [schoolRows, userRows, memberships, sessionRows, invoiceRows, paymentRows, billingRows, subscriptionRows, messageRows, jobRows, auditRows, ops] = await Promise.all([
+    db.select({ id: schools.id, name: schools.name, shortCode: schools.shortCode, state: schools.state, operatingType: schools.operatingType, createdAt: schools.createdAt }).from(schools).orderBy(desc(schools.createdAt)).limit(500),
+    db.select({ id: users.id, name: users.name, email: users.email, role: users.role, loginMethod: users.loginMethod, createdAt: users.createdAt, lastSignedIn: users.lastSignedIn }).from(users).orderBy(desc(users.createdAt)).limit(2000),
+    db.select().from(schoolMemberships).limit(5000),
+    db.select({ userId: userSessions.userId, lastSeenAt: userSessions.lastSeenAt, revokedAt: userSessions.revokedAt, expiresAt: userSessions.expiresAt }).from(userSessions).limit(5000),
+    db.select().from(invoices).orderBy(desc(invoices.createdAt)).limit(1000),
+    db.select().from(payments).orderBy(desc(payments.createdAt)).limit(1000),
+    db.select().from(platformBillingRecords).orderBy(desc(platformBillingRecords.createdAt)).limit(1000),
+    db.select().from(schoolSubscriptions).limit(500),
+    db.select().from(messageLogs).orderBy(desc(messageLogs.createdAt)).limit(500),
+    db.select().from(automationJobs).orderBy(desc(automationJobs.createdAt)).limit(1000),
+    db.select().from(securityAuditEvents).orderBy(desc(securityAuditEvents.occurredAt)).limit(500),
+    opsListAllSchools(),
+  ]);
+  const now = new Date();
+  const schoolName = new Map(schoolRows.map(s => [s.id, s.name]));
+  const membershipsByUser = new Map<number, typeof memberships>();
+  for (const m of memberships) membershipsByUser.set(m.userId, [...(membershipsByUser.get(m.userId) ?? []), m]);
+  const sessionsByUser = new Map<number, typeof sessionRows>();
+  for (const s of sessionRows) sessionsByUser.set(s.userId, [...(sessionsByUser.get(s.userId) ?? []), s]);
+
+  const directory = userRows.map(user => {
+    const userMemberships = membershipsByUser.get(user.id) ?? [];
+    const sessions = sessionsByUser.get(user.id) ?? [];
+    const activity = activeWindows([user.lastSignedIn, ...sessions.map(s => s.lastSeenAt)], now);
+    return {
+      userId: user.id,
+      name: user.name ?? "Unnamed user",
+      email: user.email,
+      platformRole: user.role,
+      loginMethod: user.loginMethod,
+      signupAt: user.createdAt.toISOString(),
+      lastLoginAt: activity.lastSeenAt,
+      activeToday: activity.today,
+      activeWeek: activity.week,
+      activeMonth: activity.month,
+      dormant30: activity.dormant30,
+      activeSessions: sessions.filter(s => !s.revokedAt && s.expiresAt > now).length,
+      memberships: userMemberships.map(m => ({ membershipId: m.id, schoolId: m.schoolId, schoolName: schoolName.get(m.schoolId) ?? `School ${m.schoolId}`, role: m.role, status: m.status, membershipAt: m.createdAt.toISOString() })),
+    };
+  }).sort((a, b) => String(b.lastLoginAt ?? "").localeCompare(String(a.lastLoginAt ?? "")));
+
+  const refunds = ops.filter(r => r.kind === "refund").map(r => ({ recordId: r.recordId, schoolId: r.schoolId, schoolName: schoolName.get(r.schoolId) ?? `School ${r.schoolId}`, ...r.payload, updatedAt: r.updatedAt }));
+  const refundedTotal = refunds.filter((r: any) => r.status === "recorded_manual").reduce((sum: number, r: any) => sum + Number(r.amount ?? 0), 0);
+  const schoolFeesInvoiced = invoiceRows.filter(i => i.status !== "void").reduce((sum, i) => sum + Number(i.total), 0);
+  const schoolFeesCollected = paymentRows.reduce((sum, p) => sum + Number(p.amount), 0);
+  const platformInvoiced = billingRows.filter(r => r.status === "issued" || r.status === "paid").reduce((sum, r) => sum + Number(r.amount), 0);
+  const platformCollected = billingRows.filter(r => r.status === "paid").reduce((sum, r) => sum + Number(r.amount), 0);
+
+  const failedPayments = [
+    ...invoiceRows.filter(i => i.status === "overdue" || i.status === "partial").map(i => ({ id: `invoice:${i.id}`, schoolId: i.schoolId, schoolName: schoolName.get(i.schoolId) ?? `School ${i.schoolId}`, kind: "school_invoice", label: i.invoiceNo, status: i.status, amount: Number(i.total) - Number(i.amountPaid), occurredAt: i.updatedAt.toISOString() })),
+    ...billingRows.filter(r => r.status === "issued" && r.dueDate && new Date(String(r.dueDate)) < now).map(r => ({ id: `platform:${r.id}`, schoolId: r.schoolId, schoolName: schoolName.get(r.schoolId) ?? `School ${r.schoolId}`, kind: "platform_billing", label: r.invoiceNo, status: "overdue", amount: Number(r.amount), occurredAt: r.updatedAt.toISOString() })),
+    ...subscriptionRows.filter(s => s.status === "payment_due").map(s => ({ id: `subscription:${s.id}`, schoolId: s.schoolId, schoolName: schoolName.get(s.schoolId) ?? `School ${s.schoolId}`, kind: "subscription", label: "Subscription payment due", status: s.status, amount: 0, occurredAt: s.updatedAt.toISOString() })),
+    ...ops.filter(r => r.kind === "fee_webhook" && String(r.payload.status).includes("exception")).map(r => ({ id: `webhook:${r.schoolId}:${r.recordId}`, schoolId: r.schoolId, schoolName: schoolName.get(r.schoolId) ?? `School ${r.schoolId}`, kind: "fee_webhook", label: String(r.payload.reference ?? r.recordId), status: String(r.payload.status), amount: Number(r.payload.amount ?? 0), occurredAt: r.updatedAt })),
+  ].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+
+  const usageEvents = ops.filter(r => r.kind === "usage_event").map(r => ({ feature: String(r.payload.feature), occurredAt: String(r.payload.occurredAt ?? r.updatedAt), actorUserId: r.actorUserId, schoolId: r.schoolId }));
+  const resolvedKeys = new Set(ops.filter(r => r.kind === "error_resolution" && r.payload.status === "resolved").map(r => `${r.schoolId}:${String(r.payload.errorId)}`));
+  const errorItem = (schoolId: number, input: { id: string; source: string; title: string; detail?: string; occurredAt?: string }) => ({
+    ...errorInboxItem({ ...input, resolvedIds: resolvedKeys.has(`${schoolId}:${input.id}`) ? [input.id] : [] }),
+    schoolId,
+    schoolName: schoolName.get(schoolId) ?? `School ${schoolId}`,
+  });
+  const errors = [
+    ...jobRows.filter(j => (j.status === "failed" || j.status === "blocked") && !j.requestSummary.startsWith("ops:")).map(j => errorItem(j.schoolId, { id: `job:${j.id}`, source: "automation", title: j.requestSummary, detail: j.failureCode ?? j.status, occurredAt: j.updatedAt.toISOString() })),
+    ...messageRows.filter(m => m.status === "failed").map(m => errorItem(m.schoolId, { id: `message:${m.id}`, source: m.channel, title: m.subject ?? "Message delivery failed", detail: m.body, occurredAt: m.createdAt.toISOString() })),
+    ...auditRows.filter(a => /failed|error|blocked|denied/i.test(a.eventType)).map(a => errorItem(a.schoolId, { id: `audit:${a.id}`, source: "security_audit", title: a.eventType, detail: `${a.targetType} ${a.targetId ?? ""}`, occurredAt: a.occurredAt.toISOString() })),
+  ].sort((a, b) => String(b.occurredAt ?? "").localeCompare(String(a.occurredAt ?? ""))).slice(0, 200);
+
+  const schoolSummaries = schoolRows.map(school => {
+    const schoolMemberships = memberships.filter(m => m.schoolId === school.id);
+    const subscription = subscriptionRows.find(s => s.schoolId === school.id) ?? null;
+    return {
+      ...school,
+      createdAt: school.createdAt.toISOString(),
+      users: new Set(schoolMemberships.map(m => m.userId)).size,
+      activeMemberships: schoolMemberships.filter(m => m.status === "active").length,
+      suspendedMemberships: schoolMemberships.filter(m => m.status === "suspended").length,
+      subscriptionStatus: subscription?.status ?? "none",
+      schoolFeesInvoiced: invoiceRows.filter(i => i.schoolId === school.id && i.status !== "void").reduce((sum, i) => sum + Number(i.total), 0),
+      schoolFeesCollected: paymentRows.filter(p => p.schoolId === school.id).reduce((sum, p) => sum + Number(p.amount), 0),
+      platformInvoiced: billingRows.filter(r => r.schoolId === school.id && (r.status === "issued" || r.status === "paid")).reduce((sum, r) => sum + Number(r.amount), 0),
+      platformCollected: billingRows.filter(r => r.schoolId === school.id && r.status === "paid").reduce((sum, r) => sum + Number(r.amount), 0),
+      failedPayments: failedPayments.filter(p => p.schoolId === school.id).length,
+      openErrors: errors.filter(e => e.schoolId === school.id && e.status === "open").length,
+    };
+  });
+
+  const withSchool = (rows: PlatformOpsRecord[]) => rows.map(r => ({ recordId: r.recordId, schoolId: r.schoolId, schoolName: schoolName.get(r.schoolId) ?? `School ${r.schoolId}`, ...r.payload, updatedAt: r.updatedAt }));
+
+  return {
+    generatedAt: now.toISOString(),
+    schools: schoolSummaries,
+    directory,
+    metrics: {
+      schools: schoolRows.length,
+      users: directory.length,
+      memberships: memberships.length,
+      activeToday: directory.filter(u => u.activeToday).length,
+      activeWeek: directory.filter(u => u.activeWeek).length,
+      activeMonth: directory.filter(u => u.activeMonth).length,
+      dormant30: directory.filter(u => u.dormant30).length,
+      suspendedMemberships: memberships.filter(m => m.status === "suspended").length,
+      activeSubscriptions: subscriptionRows.filter(s => s.status === "active").length,
+      paymentDueSubscriptions: subscriptionRows.filter(s => s.status === "payment_due").length,
+      schoolFeesInvoiced,
+      schoolFeesCollected,
+      platformInvoiced,
+      platformCollected,
+      refunded: refundedTotal,
+      netSchoolFeesCollected: schoolFeesCollected - refundedTotal,
+      totalInvoiced: schoolFeesInvoiced + platformInvoiced,
+      totalCollected: schoolFeesCollected + platformCollected,
+      failedPayments: failedPayments.length,
+      openErrors: errors.filter(e => e.status === "open").length,
+    },
+    failedPayments: failedPayments.slice(0, 200),
+    payments: paymentRows.slice(0, 200).map(p => ({ id: p.id, schoolId: p.schoolId, schoolName: schoolName.get(p.schoolId) ?? `School ${p.schoolId}`, invoiceId: p.invoiceId, receiptNo: p.receiptNo, amount: Number(p.amount), method: p.method, reference: p.reference, paidOn: String(p.paidOn), refunded: refunds.filter((r: any) => r.schoolId === p.schoolId && Number(r.paymentId) === p.id && ["approved", "recorded_manual"].includes(r.status)).reduce((s: number, r: any) => s + Number(r.amount ?? 0), 0) })),
+    platformBilling: billingRows.slice(0, 200).map(r => ({ id: r.id, schoolId: r.schoolId, schoolName: schoolName.get(r.schoolId) ?? `School ${r.schoolId}`, invoiceNo: r.invoiceNo, amount: Number(r.amount), currency: r.currency, status: r.status, dueDate: r.dueDate ? String(r.dueDate) : null, paidAt: r.paidAt?.toISOString() ?? null })),
+    refunds,
+    usage: { totalEvents: usageEvents.length, mostUsed: mostUsedFeatures(usageEvents), recent: usageEvents.slice(0, 50) },
+    errors,
+    notifications: messageRows.slice(0, 100).map(m => ({ id: m.id, schoolId: m.schoolId, schoolName: schoolName.get(m.schoolId) ?? `School ${m.schoolId}`, channel: m.channel, audience: m.audience, subject: m.subject, status: m.status, recipientCount: m.recipientCount, createdAt: m.createdAt.toISOString(), sentAt: m.sentAt?.toISOString() ?? null })),
+    broadcasts: withSchool(ops.filter(r => r.kind === "broadcast")),
+    supportConsents: withSchool(ops.filter(r => r.kind === "support_consent")),
+    supportViews: withSchool(ops.filter(r => r.kind === "support_view")),
+    deletions: withSchool(ops.filter(r => r.kind === "user_deletion")),
+    audit: auditRows.slice(0, 100).map(a => ({ id: a.id, schoolId: a.schoolId, schoolName: schoolName.get(a.schoolId) ?? `School ${a.schoolId}`, actorUserId: a.actorUserId, eventType: a.eventType, targetType: a.targetType, targetId: a.targetId, occurredAt: a.occurredAt.toISOString() })),
+    gates: {
+      access: "Configured platform owner only. Every platform admin route checks the owner account on the server. School owners, admins, teachers, parents and students cannot open this centre or call its routes.",
+      refunds: "Manual refund record only. No provider payout is made or claimed.",
+      broadcast: "In-app publishes now in each selected school. Email, SMS and WhatsApp queue until provider credentials, consent and delivery proof exist.",
+      supportView: "Read only with the target user consent, 30 minute expiry, visible banner and audit on every open. Never login as the user.",
+      deletion: "Identity anonymisation only after approval and typed DELETE, only when the user belongs to one school alone. Finance and audit records stay. Legal review gates wider erasure.",
+      ban: "Ban suspends school memberships and revokes sessions. A school owner membership is skipped, ownership transfer comes first.",
+      revenue: "School fees and NSOS platform billing are shown separately, then totalled. Do not read school fees collected as NSOS income.",
+    },
+  };
+}
+
+export async function platformRecordUsage(input: { actorUserId: number; feature: AdminFeature }) {
+  const membership = (await (await database()).select().from(schoolMemberships).where(and(eq(schoolMemberships.userId, input.actorUserId), eq(schoolMemberships.status, "active"))).limit(1))[0];
+  if (!membership) return { recorded: false as const, feature: input.feature, note: "No active school membership to attach the usage event to." };
+  const result = await adminRecordUsage({ schoolId: membership.schoolId, actorUserId: input.actorUserId, feature: input.feature });
+  return { recorded: true as const, ...result };
+}
+
+export async function platformUserAccessAll(input: { actorUserId: number; targetUserId: number; action: "ban" | "reactivate"; reason: string }) {
+  if (input.targetUserId === input.actorUserId) throw new Error("You cannot ban or reactivate yourself.");
+  const db = await database();
+  const targetMemberships = await db.select().from(schoolMemberships).where(eq(schoolMemberships.userId, input.targetUserId));
+  if (!targetMemberships.length) throw new Error("User has no school membership.");
+  const changeable = targetMemberships.filter(m => m.role !== "owner");
+  const skippedOwnerSchools = targetMemberships.filter(m => m.role === "owner").map(m => m.schoolId);
+  for (const membership of changeable) {
+    await db.update(schoolMemberships).set({ status: input.action === "ban" ? "suspended" : "active" }).where(and(eq(schoolMemberships.id, membership.id), eq(schoolMemberships.schoolId, membership.schoolId)));
+    await recordSecurityAuditEvent({ schoolId: membership.schoolId, actorUserId: input.actorUserId, eventType: input.action === "ban" ? "platform_admin_user_banned" : "platform_admin_user_reactivated", targetType: "user", targetId: input.targetUserId, metadata: { reason: input.reason.slice(0, 160), scope: "all_schools" } });
+  }
+  const revokedSessions = input.action === "ban" ? await revokeAllSessions(input.targetUserId, "platform_admin_ban") : 0;
+  return { targetUserId: input.targetUserId, action: input.action, changedMemberships: changeable.length, skippedOwnerSchools, revokedSessions };
+}
+
+export async function platformBroadcast(input: { actorUserId: number; schoolId?: number; title: string; body: string; channel: "in_app" | "email" | "sms" | "whatsapp"; audience: "everyone" | "staff" | "students" | "guardians" }) {
+  const db = await database();
+  const targetSchools = input.schoolId
+    ? await db.select({ id: schools.id, name: schools.name }).from(schools).where(eq(schools.id, input.schoolId)).limit(1)
+    : await db.select({ id: schools.id, name: schools.name }).from(schools).orderBy(desc(schools.createdAt)).limit(500);
+  if (!targetSchools.length) throw new Error("School not found.");
+  const results = [];
+  for (const school of targetSchools) {
+    const result = await adminBroadcast({ schoolId: school.id, actorUserId: input.actorUserId, title: input.title, body: input.body, channel: input.channel, audience: input.audience });
+    results.push({ schoolId: school.id, schoolName: school.name, ...result });
+  }
+  return {
+    schools: results.length,
+    recipientCount: results.reduce((sum, r) => sum + r.recipientCount, 0),
+    status: results[0]?.status ?? "queued",
+    providerRequired: results[0]?.providerRequired ?? false,
+    note: results[0]?.note ?? "",
+    results,
+  };
+}

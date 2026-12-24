@@ -13,6 +13,7 @@ import { isNsosPlatformHost } from "./lib/hostRouting";
 // dashboard before it can paint. Every other route and heavy global widget
 // loads on demand in its own chunk.
 const Home = lazy(() => import("./pages/Home"));
+const PlatformAdmin = lazy(() => import("./pages/PlatformAdmin"));
 const PublicAdmissions = lazy(() => import("./pages/PublicAdmissions"));
 const SchoolWebsite = lazy(() => import("./pages/SchoolWebsite"));
 const DomainSchoolWebsite = lazy(() => import("./pages/DomainSchoolWebsite"));
@@ -77,6 +78,7 @@ function Router() {
     <Suspense fallback={<RouteFallback />}>
     <Switch>
       <Route path="/" component={EcosystemHome} />
+      <Route path="/admin" component={PlatformAdmin} />
       <Route path="/app" component={Home} />
       <Route path="/start" component={LeadCapture} />
       <Route path="/privacy" component={PrivacyPolicy} />
