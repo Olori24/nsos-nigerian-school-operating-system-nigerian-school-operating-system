@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2";
 import { databaseConnectionOptions } from "./connectionOptions";
 import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, classPositions, cumulativeAverage, morningIntelligence, parentQueueEligibility, pickupDecision, reconcileTransfers, remarkFor, validateBulkScores, weightedSubjectResults, admissionsFunnel } from "../../shared/competitorCore";
+import { activeWindows, broadcastDelivery, errorInboxItem, mostUsedFeatures, refundDecision, refundStatusStep, supportViewDecision, type AdminFeature } from "../../shared/adminControlCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
 export { databaseConnectionOptions } from "./connectionOptions";
@@ -5465,7 +5466,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
@@ -5772,4 +5773,236 @@ export async function opsOverview(schoolId: number) {
       cbt: "Internal mocks only. Not an official examination platform.",
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Admin control room (24 Dec 2026). School-scoped, owner/admin routes only.
+// Existing tables only: users, memberships, sessions, invoices, payments,
+// message logs, automation jobs and security audit. Operational records use
+// the append-only ops store above. No provider refund or external send is
+// claimed: refunds are manual records, external broadcasts queue honestly.
+async function adminMembership(schoolId: number, userId: number) {
+  const row = (await (await database()).select().from(schoolMemberships).where(and(eq(schoolMemberships.schoolId, schoolId), eq(schoolMemberships.userId, userId))).limit(1))[0];
+  if (!row) throw new Error("User is not a member of this school.");
+  return row;
+}
+async function revokeAllSessions(userId: number, reason: string) {
+  const db = await database(); const now = new Date();
+  const active = await db.select({ id: userSessions.id }).from(userSessions).where(and(eq(userSessions.userId, userId), isNull(userSessions.revokedAt)));
+  if (active.length) await db.update(userSessions).set({ revokedAt: now, revokedReason: reason.slice(0, 96) }).where(and(eq(userSessions.userId, userId), isNull(userSessions.revokedAt)));
+  return active.length;
+}
+
+export async function adminControlOverview(schoolId: number) {
+  const db = await database();
+  const [memberships, invoiceRows, paymentRows, messageRows, jobRows, auditRows, ops] = await Promise.all([
+    db.select().from(schoolMemberships).where(eq(schoolMemberships.schoolId, schoolId)),
+    db.select().from(invoices).where(eq(invoices.schoolId, schoolId)).orderBy(desc(invoices.createdAt)).limit(300),
+    db.select().from(payments).where(eq(payments.schoolId, schoolId)).orderBy(desc(payments.createdAt)).limit(300),
+    db.select().from(messageLogs).where(eq(messageLogs.schoolId, schoolId)).orderBy(desc(messageLogs.createdAt)).limit(200),
+    db.select().from(automationJobs).where(eq(automationJobs.schoolId, schoolId)).orderBy(desc(automationJobs.createdAt)).limit(300),
+    db.select().from(securityAuditEvents).where(eq(securityAuditEvents.schoolId, schoolId)).orderBy(desc(securityAuditEvents.occurredAt)).limit(200),
+    opsList(schoolId),
+  ]);
+  const userIds = Array.from(new Set(memberships.map(m => m.userId)));
+  const [userRows, sessionRows] = userIds.length ? await Promise.all([
+    db.select({ id: users.id, name: users.name, email: users.email, role: users.role, loginMethod: users.loginMethod, createdAt: users.createdAt, lastSignedIn: users.lastSignedIn }).from(users).where(inArray(users.id, userIds)),
+    db.select({ userId: userSessions.userId, lastSeenAt: userSessions.lastSeenAt, revokedAt: userSessions.revokedAt, expiresAt: userSessions.expiresAt }).from(userSessions).where(inArray(userSessions.userId, userIds)),
+  ]) : [[], []];
+  const now = new Date();
+  const directory = memberships.map(m => {
+    const user = userRows.find(u => u.id === m.userId);
+    const sessions = sessionRows.filter(s => s.userId === m.userId);
+    const activity = activeWindows([user?.lastSignedIn, ...sessions.map(s => s.lastSeenAt)], now);
+    return {
+      userId: m.userId, membershipId: m.id, name: user?.name ?? "Unnamed user", email: user?.email ?? null,
+      platformRole: user?.role ?? "user", schoolRole: m.role, status: m.status,
+      signupAt: user?.createdAt?.toISOString() ?? m.createdAt.toISOString(), membershipAt: m.createdAt.toISOString(),
+      lastLoginAt: activity.lastSeenAt, activeToday: activity.today, activeWeek: activity.week, activeMonth: activity.month,
+      dormant30: activity.dormant30, activeSessions: sessions.filter(s => !s.revokedAt && s.expiresAt > now).length,
+    };
+  }).sort((a, b) => String(b.lastLoginAt ?? "").localeCompare(String(a.lastLoginAt ?? "")));
+
+  const refunds = ops.filter(r => r.kind === "refund").map(r => ({ recordId: r.recordId, ...r.payload, updatedAt: r.updatedAt }));
+  const refundedTotal = refunds.filter((r: any) => r.status === "recorded_manual").reduce((sum: number, r: any) => sum + Number(r.amount ?? 0), 0);
+  const collected = paymentRows.reduce((sum, p) => sum + Number(p.amount), 0);
+  const invoiced = invoiceRows.filter(i => i.status !== "void").reduce((sum, i) => sum + Number(i.total), 0);
+  const failedPayments = [
+    ...invoiceRows.filter(i => i.status === "overdue" || i.status === "partial").map(i => ({ id: `invoice:${i.id}`, kind: "school_invoice", label: i.invoiceNo, status: i.status, amount: Number(i.total) - Number(i.amountPaid), occurredAt: i.updatedAt.toISOString() })),
+    ...ops.filter(r => r.kind === "fee_webhook" && String(r.payload.status).includes("exception")).map(r => ({ id: `webhook:${r.recordId}`, kind: "fee_webhook", label: String(r.payload.reference ?? r.recordId), status: String(r.payload.status), amount: Number(r.payload.amount ?? 0), occurredAt: r.updatedAt })),
+  ];
+  const usageEvents = ops.filter(r => r.kind === "usage_event").map(r => ({ feature: String(r.payload.feature), occurredAt: String(r.payload.occurredAt ?? r.updatedAt), actorUserId: r.actorUserId }));
+  const resolvedIds = ops.filter(r => r.kind === "error_resolution" && r.payload.status === "resolved").map(r => String(r.payload.errorId));
+  const errors = [
+    ...jobRows.filter(j => (j.status === "failed" || j.status === "blocked") && !j.requestSummary.startsWith("ops:")).map(j => errorInboxItem({ id: `job:${j.id}`, source: "automation", title: j.requestSummary, detail: j.failureCode ?? j.status, occurredAt: j.updatedAt.toISOString(), resolvedIds })),
+    ...messageRows.filter(m => m.status === "failed").map(m => errorInboxItem({ id: `message:${m.id}`, source: m.channel, title: m.subject ?? "Message delivery failed", detail: m.body, occurredAt: m.createdAt.toISOString(), resolvedIds })),
+    ...auditRows.filter(a => /failed|error|blocked|denied/i.test(a.eventType)).map(a => errorInboxItem({ id: `audit:${a.id}`, source: "security_audit", title: a.eventType, detail: `${a.targetType} ${a.targetId ?? ""}`, occurredAt: a.occurredAt.toISOString(), resolvedIds })),
+  ].slice(0, 100);
+  return {
+    directory,
+    metrics: {
+      users: directory.length,
+      activeToday: directory.filter(u => u.activeToday).length,
+      activeWeek: directory.filter(u => u.activeWeek).length,
+      activeMonth: directory.filter(u => u.activeMonth).length,
+      dormant30: directory.filter(u => u.dormant30).length,
+      suspended: directory.filter(u => u.status === "suspended").length,
+      invoiced, collected, refunded: refundedTotal, netCollected: collected - refundedTotal,
+      failedPayments: failedPayments.length, openErrors: errors.filter(e => e.status === "open").length,
+    },
+    failedPayments: failedPayments.slice(0, 100),
+    payments: paymentRows.slice(0, 100).map(p => ({ id: p.id, invoiceId: p.invoiceId, receiptNo: p.receiptNo, amount: Number(p.amount), method: p.method, reference: p.reference, paidOn: String(p.paidOn), refunded: refunds.filter((r: any) => Number(r.paymentId) === p.id && ["approved", "recorded_manual"].includes(r.status)).reduce((s: number, r: any) => s + Number(r.amount ?? 0), 0) })),
+    refunds,
+    usage: { totalEvents: usageEvents.length, mostUsed: mostUsedFeatures(usageEvents), recent: usageEvents.slice(0, 30) },
+    errors,
+    notifications: messageRows.slice(0, 50).map(m => ({ id: m.id, channel: m.channel, audience: m.audience, subject: m.subject, status: m.status, recipientCount: m.recipientCount, createdAt: m.createdAt.toISOString(), sentAt: m.sentAt?.toISOString() ?? null })),
+    broadcasts: ops.filter(r => r.kind === "broadcast").map(r => ({ recordId: r.recordId, ...r.payload, updatedAt: r.updatedAt })),
+    supportConsents: ops.filter(r => r.kind === "support_consent").map(r => ({ recordId: r.recordId, ...r.payload, updatedAt: r.updatedAt })),
+    supportViews: ops.filter(r => r.kind === "support_view").map(r => ({ recordId: r.recordId, ...r.payload, updatedAt: r.updatedAt })),
+    deletions: ops.filter(r => r.kind === "user_deletion").map(r => ({ recordId: r.recordId, ...r.payload, updatedAt: r.updatedAt })),
+    audit: auditRows.slice(0, 50).map(a => ({ id: a.id, actorUserId: a.actorUserId, eventType: a.eventType, targetType: a.targetType, targetId: a.targetId, occurredAt: a.occurredAt.toISOString() })),
+    gates: {
+      refunds: "Manual refund record only. No provider payout is made or claimed.",
+      broadcast: "In-app publishes now. Email, SMS and WhatsApp queue until provider credentials, consent and delivery proof exist.",
+      supportView: "Read only with the target user consent, 30 minute expiry, visible banner and audit on every open. Never login as the user.",
+      deletion: "Identity anonymisation only after approval, only when the user belongs to this school alone. Finance and audit records stay for accountability. Legal review still gates wider erasure.",
+      directory: "School scoped directory. Platform wide user data stays with the configured platform owner.",
+    },
+  };
+}
+
+export async function adminRecordUsage(input: { schoolId: number; actorUserId: number; feature: AdminFeature }) {
+  await adminMembership(input.schoolId, input.actorUserId);
+  const recordId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "usage_event", recordId, payload: { feature: input.feature, status: "recorded", occurredAt: new Date().toISOString(), privacy: "feature_name_only" } });
+  return { recordId, feature: input.feature };
+}
+
+export async function adminUserAccess(input: { schoolId: number; actorUserId: number; targetUserId: number; action: "ban" | "reactivate"; reason: string }) {
+  if (input.targetUserId === input.actorUserId) throw new Error("You cannot ban or reactivate yourself.");
+  const membership = await adminMembership(input.schoolId, input.targetUserId);
+  if (membership.role === "owner" && input.action === "ban") throw new Error("The school owner cannot be banned here. Transfer ownership first.");
+  const db = await database();
+  await db.update(schoolMemberships).set({ status: input.action === "ban" ? "suspended" : "active" }).where(and(eq(schoolMemberships.id, membership.id), eq(schoolMemberships.schoolId, input.schoolId)));
+  const revokedSessions = input.action === "ban" ? await revokeAllSessions(input.targetUserId, "admin_ban") : 0;
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: input.action === "ban" ? "admin_user_banned" : "admin_user_reactivated", targetType: "user", targetId: input.targetUserId, metadata: { reason: input.reason.slice(0, 160), revokedSessions } });
+  return { targetUserId: input.targetUserId, status: input.action === "ban" ? "suspended" : "active", revokedSessions };
+}
+
+export async function adminDeletionStep(input: { schoolId: number; actorUserId: number; targetUserId?: number; requestId?: string; action: "request" | "approve" | "reject" | "execute"; reason?: string; confirmation?: string }) {
+  if (input.action === "request") {
+    if (!input.targetUserId || input.targetUserId === input.actorUserId) throw new Error("Choose another school user for deletion.");
+    const membership = await adminMembership(input.schoolId, input.targetUserId);
+    if (membership.role === "owner") throw new Error("The school owner cannot be deleted here.");
+    const requestId = randomUUID();
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "user_deletion", recordId: requestId, payload: { targetUserId: input.targetUserId, reason: (input.reason ?? "Admin deletion request").slice(0, 500), status: "requested", requestedAt: new Date().toISOString() } });
+    return { requestId, status: "requested" };
+  }
+  if (!input.requestId) throw new Error("Deletion request ID is required.");
+  const rec = await opsGet(input.schoolId, "user_deletion", input.requestId);
+  if (!rec) throw new Error("Deletion request not found in this school.");
+  const targetUserId = Number(rec.payload.targetUserId);
+  if (input.action === "approve" || input.action === "reject") {
+    if (rec.payload.status !== "requested") throw new Error("Only a requested deletion can be approved or rejected.");
+    const status = input.action === "approve" ? "approved" : "rejected";
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "user_deletion", recordId: input.requestId, payload: { ...rec.payload, status, decidedAt: new Date().toISOString(), decidedBy: input.actorUserId } });
+    return { requestId: input.requestId, status };
+  }
+  if (rec.payload.status !== "approved") throw new Error("Deletion must be approved before execution.");
+  if (input.confirmation !== "DELETE") throw new Error("Type DELETE to confirm identity anonymisation.");
+  const db = await database();
+  const memberships = await db.select().from(schoolMemberships).where(eq(schoolMemberships.userId, targetUserId));
+  if (memberships.some(m => m.schoolId !== input.schoolId)) throw new Error("This user belongs to another school too. Platform and legal review must handle wider deletion.");
+  const user = (await db.select().from(users).where(eq(users.id, targetUserId)).limit(1))[0];
+  if (!user) throw new Error("User not found.");
+  const revokedSessions = await revokeAllSessions(targetUserId, "admin_delete");
+  await db.delete(authIdentities).where(eq(authIdentities.userId, targetUserId));
+  if (user.email) await db.delete(authMagicLinks).where(eq(authMagicLinks.email, user.email));
+  await db.update(schoolMemberships).set({ status: "suspended" }).where(and(eq(schoolMemberships.schoolId, input.schoolId), eq(schoolMemberships.userId, targetUserId)));
+  await db.update(users).set({ name: "Deleted user", email: null, avatarUrl: null, loginMethod: null, openId: `deleted:${targetUserId}:${randomUUID()}` }).where(eq(users.id, targetUserId));
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "user_deletion", recordId: input.requestId, payload: { ...rec.payload, status: "executed_anonymised", executedAt: new Date().toISOString(), executedBy: input.actorUserId, revokedSessions, retained: "finance_and_audit_ids" } });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: "admin_user_deleted_anonymised", targetType: "user", targetId: targetUserId, metadata: { revokedSessions, retained: "finance_and_audit_ids" } });
+  return { requestId: input.requestId, status: "executed_anonymised", revokedSessions };
+}
+
+export async function adminRefundStep(input: { schoolId: number; actorUserId: number; paymentId?: number; amount?: number; reason?: string; refundId?: string; action: "request" | "approve" | "reject" | "record"; externalReference?: string }) {
+  const db = await database();
+  if (input.action === "request") {
+    if (!input.paymentId || !input.amount) throw new Error("Payment and refund amount are required.");
+    const payment = (await db.select().from(payments).where(and(eq(payments.id, input.paymentId), eq(payments.schoolId, input.schoolId))).limit(1))[0];
+    if (!payment) throw new Error("Payment not found in this school.");
+    const prior = (await opsList(input.schoolId, "refund")).filter(r => Number(r.payload.paymentId) === input.paymentId && ["approved", "recorded_manual"].includes(String(r.payload.status))).reduce((s, r) => s + Number(r.payload.amount ?? 0), 0);
+    const decision = refundDecision({ paymentAmount: Number(payment.amount), alreadyRefunded: prior, requestedAmount: input.amount });
+    if (!decision.allowed) throw new Error(decision.reason);
+    const refundId = randomUUID();
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "refund", recordId: refundId, payload: { paymentId: input.paymentId, invoiceId: payment.invoiceId, receiptNo: payment.receiptNo, amount: input.amount, reason: (input.reason ?? "Refund requested").slice(0, 500), status: "requested", providerPayout: false, requestedAt: new Date().toISOString() } });
+    return { refundId, status: "requested", remainingAfter: decision.remaining };
+  }
+  if (!input.refundId) throw new Error("Refund ID is required.");
+  const rec = await opsGet(input.schoolId, "refund", input.refundId);
+  if (!rec) throw new Error("Refund not found in this school.");
+  const next = refundStatusStep(String(rec.payload.status), input.action);
+  if (!next) throw new Error(`Refund cannot move from ${rec.payload.status} with ${input.action}.`);
+  if (input.action === "record") {
+    const invoice = (await db.select().from(invoices).where(and(eq(invoices.id, Number(rec.payload.invoiceId)), eq(invoices.schoolId, input.schoolId))).limit(1))[0];
+    if (invoice) {
+      const amountPaid = Math.max(0, Number(invoice.amountPaid) - Number(rec.payload.amount));
+      const status = amountPaid <= 0 ? (invoice.dueDate && new Date(String(invoice.dueDate)) < new Date() ? "overdue" : "issued") : amountPaid < Number(invoice.total) ? "partial" : "paid";
+      await db.update(invoices).set({ amountPaid: amountPaid.toFixed(2), status }).where(and(eq(invoices.id, invoice.id), eq(invoices.schoolId, input.schoolId)));
+    }
+  }
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "refund", recordId: input.refundId, payload: { ...rec.payload, status: next, externalReference: input.externalReference?.slice(0, 160) ?? rec.payload.externalReference ?? null, providerPayout: false, updatedAt: new Date().toISOString(), decidedBy: input.actorUserId } });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: `admin_refund_${next}`, targetType: "payment", targetId: Number(rec.payload.paymentId), metadata: { amount: Number(rec.payload.amount), providerPayout: false } });
+  return { refundId: input.refundId, status: next, providerPayout: false };
+}
+
+export async function adminResolveError(input: { schoolId: number; actorUserId: number; errorId: string; note: string }) {
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "error_resolution", recordId: input.errorId, payload: { errorId: input.errorId, note: input.note.slice(0, 500), status: "resolved", resolvedAt: new Date().toISOString() } });
+  return { errorId: input.errorId, status: "resolved" };
+}
+
+export async function adminBroadcast(input: { schoolId: number; actorUserId: number; title: string; body: string; channel: "in_app" | "email" | "sms" | "whatsapp"; audience: "everyone" | "staff" | "students" | "guardians" }) {
+  const memberships = await (await database()).select().from(schoolMemberships).where(and(eq(schoolMemberships.schoolId, input.schoolId), eq(schoolMemberships.status, "active")));
+  const recipientCount = input.audience === "everyone" ? memberships.length : input.audience === "staff" ? memberships.filter(m => ["owner", "admin", "staff", "teacher", "finance"].includes(m.role)).length : memberships.filter(m => m.role === (input.audience === "guardians" ? "parent" : "student")).length;
+  const delivery = broadcastDelivery(input.channel);
+  const message = await createMessageLog({ schoolId: input.schoolId, channel: input.channel, audience: input.audience, subject: input.title.slice(0, 255), body: input.body.slice(0, 10000), recipientCount, createdBy: input.actorUserId });
+  const recordId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "broadcast", recordId, payload: { title: input.title.slice(0, 255), channel: input.channel, audience: input.audience, recipientCount, messageId: message.messageId, status: delivery.status, providerRequired: delivery.providerRequired, note: delivery.note, createdAt: new Date().toISOString() } });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: "admin_broadcast_created", targetType: "message_log", targetId: message.messageId, metadata: { channel: input.channel, audience: input.audience, recipientCount, status: delivery.status } });
+  return { broadcastId: recordId, messageId: message.messageId, recipientCount, ...delivery };
+}
+
+export async function adminSupportConsentStep(input: { schoolId: number; actorUserId: number; targetUserId?: number; requestId?: string; action: "request" | "grant" | "decline" | "revoke"; reason?: string }) {
+  if (input.action === "request") {
+    if (!input.targetUserId || input.targetUserId === input.actorUserId) throw new Error("Choose another school user for support view.");
+    await adminMembership(input.schoolId, input.targetUserId);
+    const requestId = randomUUID();
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "support_consent", recordId: requestId, payload: { targetUserId: input.targetUserId, requestedBy: input.actorUserId, reason: (input.reason ?? "Support help").slice(0, 500), status: "requested", requestedAt: new Date().toISOString(), expiresAt: null, readOnly: true } });
+    return { requestId, status: "requested" };
+  }
+  if (!input.requestId) throw new Error("Support consent request ID is required.");
+  const rec = await opsGet(input.schoolId, "support_consent", input.requestId);
+  if (!rec) throw new Error("Support consent request not found in this school.");
+  const targetUserId = Number(rec.payload.targetUserId);
+  if (input.actorUserId !== targetUserId) throw new Error("Only the target user can grant, decline or revoke support-view consent.");
+  const status = input.action === "grant" ? "granted" : input.action === "decline" ? "declined" : "revoked";
+  const expiresAt = status === "granted" ? new Date(Date.now() + 30 * 60 * 1000).toISOString() : null;
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "support_consent", recordId: input.requestId, payload: { ...rec.payload, status, expiresAt, decidedAt: new Date().toISOString(), readOnly: true } });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: `admin_support_consent_${status}`, targetType: "user", targetId: targetUserId, metadata: { readOnly: true, minutes: status === "granted" ? 30 : 0 } });
+  return { requestId: input.requestId, status, expiresAt };
+}
+
+export async function adminOpenSupportView(input: { schoolId: number; actorUserId: number; requestId: string }) {
+  const rec = await opsGet(input.schoolId, "support_consent", input.requestId);
+  if (!rec) throw new Error("Support consent request not found in this school.");
+  const targetUserId = Number(rec.payload.targetUserId);
+  const decision = supportViewDecision({ status: String(rec.payload.status), expiresAt: rec.payload.expiresAt, targetUserId, actorUserId: input.actorUserId });
+  if (!decision.allowed) throw new Error(decision.reason);
+  const membership = await adminMembership(input.schoolId, targetUserId);
+  const db = await database();
+  const user = (await db.select({ id: users.id, name: users.name, email: users.email, createdAt: users.createdAt, lastSignedIn: users.lastSignedIn }).from(users).where(eq(users.id, targetUserId)).limit(1))[0];
+  const viewId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "support_view", recordId: viewId, payload: { requestId: input.requestId, targetUserId, status: "opened_read_only", openedAt: new Date().toISOString(), expiresAt: rec.payload.expiresAt, impersonation: false } });
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: "admin_support_view_opened", targetType: "user", targetId: targetUserId, metadata: { readOnly: true, impersonation: false } });
+  return { viewId, banner: "Read only support view. Consent active. You are not logged in as this user. This open was audited.", user: { id: targetUserId, name: user?.name ?? "Unnamed user", email: user?.email ?? null, signupAt: user?.createdAt?.toISOString() ?? null, lastLoginAt: user?.lastSignedIn?.toISOString() ?? null, schoolRole: membership.role, status: membership.status }, expiresAt: rec.payload.expiresAt, impersonation: false };
 }

@@ -190,7 +190,7 @@ const viewTitles: Record<View, { eyebrow: string; title: string; description: st
   advertising: { eyebrow: "Advertising", title: "Reach families with control.", description: "Prepare and approve school-owned Meta advertising campaigns with clear budgets and auditable safeguards." },
   "ai-tutors": { eyebrow: "AI study tutors", title: "Subject help with human accountability.", description: "Configure supervised AI study support for approved subjects, or access an available tutor through a linked student account." },
   "tutor-analytics": { eyebrow: "Tutor insights", title: "See explanation formats, with context.", description: "Review privacy-preserving adaptation indicators for AI tutors supporting your assigned class subjects." },
-  "operations-plus": { eyebrow: "Operations Plus", title: "Every daily workflow, honestly gated.", description: "Fees references, messaging queue, offline work, CBT, payroll preview, transport, campuses, pickup PIN, privacy, remarks, support and restore proof." },
+  "operations-plus": { eyebrow: "Operations Plus", title: "Every daily workflow, honestly gated.", description: "Admin Control, fees references, messaging queue, offline work, CBT, payroll preview, transport, campuses, pickup PIN, privacy, remarks, support and restore proof." },
   reports: { eyebrow: "Reporting", title: "Operational clarity for better decisions.", description: "A live term-level view of enrollment, attendance, fees, and results operations." },
   account: { eyebrow: "Account & security", title: "Your access, under your control.", description: "Review the devices signed in to your NSOS account and end sessions you no longer recognize." },
 };
@@ -631,7 +631,7 @@ function Workspace({ view, schoolId, schoolName, operatingType, role, summary, a
   if (view === "finance") return <><Finance schoolId={schoolId} data={finance} students={students} academics={academics} canManageTemplates={role === "owner" || role === "admin"} onRefresh={onRefresh} /><FinanceCompetitorPanel schoolId={schoolId} academics={academics} finance={finance} onDone={onRefresh} /><FinanceReceiptStation finance={finance.data} /></>;
   if (view === "staff") return <>{(role === "owner" || role === "admin") && <StaffMigrationWorkspace schoolId={schoolId} onDone={onRefresh} />}<Staff schoolId={schoolId} staff={staff} operations={staffOperations} onRefresh={onRefresh} /><DepartmentStation schoolId={schoolId} onDone={onRefresh} /><StaffAssignments schoolId={schoolId} staff={staff.data ?? []} onDone={onRefresh} /></>;
   if (view === "learning") return role === "owner" || role === "admin" ? <LearningOperationsWorkspace schoolId={schoolId} onOpenTutors={() => onNavigate("ai-tutors")} /> : role === "teacher" || role === "staff" ? <LearningEvidenceReview schoolId={schoolId} /> : <RoleWelcome role={role} announcements={announcements} />;
-  if (view === "operations-plus") return <AllFeaturesWorkbench schoolId={schoolId} />;
+  if (view === "operations-plus") return <AllFeaturesWorkbench schoolId={schoolId} role={role} />;
   if (view === "communications") return <><CommunicationsWithBulk schoolId={schoolId} announcements={announcements} onRefresh={onRefresh} /><MessageHistory schoolId={schoolId} /></>;
   if (view === "website") return <WebsiteStudio schoolId={schoolId} />;
   if (view === "advertising") return <AdvertisingWorkspace schoolId={schoolId} />;
