@@ -150,7 +150,7 @@ export default function EcosystemHome() {
               <a className="transition hover:text-white" href="#day">Your school day</a>
             </nav>
             <div className="flex items-center gap-2 sm:gap-3">
-              <a href="/app" className="hidden min-h-11 items-center rounded-full border border-white/30 px-4 text-sm font-semibold backdrop-blur transition hover:bg-white/10 sm:inline-flex">Sign in</a>
+              <a href="/app" className="inline-flex min-h-11 items-center rounded-full border border-white/30 px-4 text-sm font-semibold backdrop-blur transition hover:bg-white/10">Sign in</a>
               <a href="/start" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#d8b45a] px-4 text-sm font-black text-[#171106] shadow-[0_14px_40px_rgba(216,180,90,0.35)] transition hover:bg-[#f0cd78] sm:px-5">
                 Book a walkthrough <ArrowRight size={16} />
               </a>

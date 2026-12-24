@@ -20,14 +20,13 @@
   </head>
   <body>
     <div id="root">
-      <!-- Instant shell: painted from HTML before any JavaScript downloads.
-           React replaces it on mount. Keep wording in sync with the landing hero. -->
+      <!-- Instant shell: neutral on every route so /app never paints the landing page while JavaScript loads. React replaces it on mount. -->
       <main style="min-height:100vh;background:radial-gradient(120% 90% at 80% 0%,#173c2c 0%,#05100b 55%);color:#fff;font-family:Georgia,'Times New Roman',serif;margin:0;padding:20px;box-sizing:border-box">
         <p style="margin:0;font-weight:900;letter-spacing:.14em">NSOS</p>
         <p style="margin:4px 0 0;font-size:9px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#9bc9ae">School Operating System</p>
-        <h1 style="margin:56px 0 0;max-width:640px;font-size:clamp(44px,11vw,96px);line-height:.96;letter-spacing:-.02em;font-weight:500">Your school should not run on memory, paper and <em style="color:#e9c96f">panic.</em></h1>
-        <p style="margin:24px 0 0;max-width:620px;font-size:18px;line-height:1.65;color:#c2d4c8">Fees owing. Registers late. Result week in chaos. Parents calling your personal phone. NSOS brings admissions, students, attendance, results, fees and family communication into one calm system.</p>
-        <p style="margin:32px 0 0"><a href="/start" style="display:inline-block;background:#d8b45a;color:#171106;font-weight:900;text-decoration:none;padding:16px 28px;border-radius:999px">Start my school setup</a></p>
+        <h1 style="margin:56px 0 0;max-width:640px;font-size:clamp(40px,10vw,84px);line-height:.98;letter-spacing:-.02em;font-weight:500">Loading NSOS School OS.</h1>
+        <p style="margin:24px 0 0;max-width:620px;font-size:18px;line-height:1.65;color:#c2d4c8">One moment while your school workspace opens.</p>
+        <p style="margin:32px 0 0;display:flex;gap:12px;flex-wrap:wrap"><a href="/app" style="display:inline-block;background:#d8b45a;color:#171106;font-weight:900;text-decoration:none;padding:16px 28px;border-radius:999px">Sign in</a><a href="/start" style="display:inline-block;border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:700;text-decoration:none;padding:16px 28px;border-radius:999px">Book a walkthrough</a></p>
       </main>
     </div>
     <script type="module" data-cfasync="false" src="/src/main.tsx"></script>

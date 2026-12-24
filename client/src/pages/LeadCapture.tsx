@@ -60,7 +60,7 @@ export default function LeadCapture() {
             <img src="/icons/nsos-icon-192.png" alt="NSOS" className="h-9 w-9 rounded-xl" />
             <span><strong className="block text-sm">NSOS</strong><span className="text-[9px] font-semibold uppercase tracking-[.15em] text-white/45">Nigerian School OS</span></span>
           </a>
-          <nav className="flex items-center gap-4" aria-label="NSOS links"><a href={NSOS_BRAND.socialLinks[0].url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-white/65 hover:text-white">{NSOS_BRAND.socialLinks[0].label}</a><a href="/" className="text-xs font-semibold text-white/55 hover:text-white">Sign in</a></nav>
+          <nav className="flex items-center gap-4" aria-label="NSOS links"><a href={NSOS_BRAND.socialLinks[0].url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-white/65 hover:text-white">{NSOS_BRAND.socialLinks[0].label}</a><a href="/app" className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-4 text-xs font-bold text-white hover:bg-white/10">Sign in</a></nav>
         </header>
 
         <div className="grid flex-1 items-center gap-12 px-6 py-12 sm:px-9 lg:grid-cols-[1.05fr_.85fr] lg:px-16">
