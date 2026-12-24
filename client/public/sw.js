@@ -5,7 +5,7 @@ const APP_SHELL = [
   "/manifest.webmanifest",
   "/icons/nsos-icon-192.png",
   "/icons/nsos-icon-512.png",
-  "/screenshots/nsos-phone.png",
+  "/screenshots/nsos-phone.webp",
 ];
 
 self.addEventListener("install", event => {
