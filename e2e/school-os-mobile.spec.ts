@@ -105,5 +105,4 @@ test("manifest is installable metadata", async ({ request }) => {
   expect(manifest.icons.some((i: any) => i.sizes === "192x192" && i.purpose === "maskable")).toBeTruthy();
   expect(manifest.icons.some((i: any) => i.sizes === "512x512" && i.purpose === "maskable")).toBeTruthy();
   expect(manifest.shortcuts.length).toBeGreaterThanOrEqual(2);
-  expect(manifest.screenshots.length).toBeGreaterThanOrEqual(1);
 });

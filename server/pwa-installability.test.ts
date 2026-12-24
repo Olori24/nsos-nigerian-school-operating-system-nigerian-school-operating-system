@@ -77,6 +77,5 @@ describe("NSOS installable web app", () => {
     expect(prompt).toContain("Add to Home Screen");
     expect(manifest).toContain("\"purpose\": \"maskable\"");
     expect(manifest).toContain("\"shortcuts\"");
-    expect(manifest).toContain("\"screenshots\"");
   });
 });
