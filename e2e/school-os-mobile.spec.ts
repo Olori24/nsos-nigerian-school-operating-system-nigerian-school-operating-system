@@ -64,7 +64,7 @@ test("start page sign in goes to app, not landing", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Continue with Google/ })).toBeVisible();
 });
 
-for (const width of [320, 360, 390, 430, 768, 1280]) {
+for (const width of [320, 360, 390, 430, 540, 768, 1280]) {
   test(`header no overlap or overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     await page.goto("/");
@@ -96,6 +96,14 @@ for (const width of [320, 360, 390, 430, 768, 1280]) {
       expect(box).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+      // Block box can fit while glyphs clip: measure actual text range.
+      const range = await heroLines.nth(i).evaluate(el => {
+        const r = document.createRange(); r.selectNodeContents(el);
+        const rect = r.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, width: rect.width };
+      });
+      expect(range.left, `hero line ${i + 1} left at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(range.right, `hero line ${i + 1} right ${range.right} at ${width}`).toBeLessThanOrEqual(width - 8);
     }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
