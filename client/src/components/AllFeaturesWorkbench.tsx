@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import { AdminControlWorkbench } from "@/components/AdminControlWorkbench";
 import { loadOfflineQueue, queueOfflineItem, saveOfflineQueue, type OfflineItem, type OfflineKind } from "@/lib/offlineQueue";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ function Section({ title, children, hint }: { title: string; hint: string; child
 }
 const err = (e: { message: string }) => toast.error(e.message);
 
-export function AllFeaturesWorkbench({ schoolId }: { schoolId: number }) {
+export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; role?: string }) {
   const overview = trpc.nsos.ops.overview.useQuery({ schoolId });
   const group = trpc.nsos.ops.groupSummary.useQuery({ schoolId });
   const tickets = trpc.nsos.ops.list.useQuery({ schoolId, kind: "support_ticket" });
@@ -59,6 +60,8 @@ export function AllFeaturesWorkbench({ schoolId }: { schoolId: number }) {
       {overview.data && <div className="mt-4 flex flex-wrap gap-2">{Object.entries(overview.data.byKind).map(([k, v]) => <span key={k} className="rounded-full bg-[#eef6f0] px-3 py-1 text-xs font-semibold text-[#24493a]">{k}: {v}</span>)}{!Object.keys(overview.data.byKind).length && <span className="text-sm text-[#68776e]">No operations records yet. Create the first one below.</span>}</div>}
       {group.data && <p className="mt-3 text-sm text-[#40554b]">Institution: {group.data.institution.students} pupils, collected NGN {group.data.institution.collected.toLocaleString()} of NGN {group.data.institution.invoiced.toLocaleString()} invoiced. Campuses: {group.data.campuses.length ? group.data.campuses.map(c => `${c.name} (${c.taggedRecords})`).join(", ") : "none added yet"}.</p>}
     </section>
+
+    {(role === "owner" || role === "admin") && <AdminControlWorkbench schoolId={schoolId} />}
 
     <div className="grid min-w-0 gap-5 xl:grid-cols-2">
       <Section title="Fees reference and synthetic webhook" hint="Issue a pupil payment reference. Live virtual accounts and collection need an approved provider. Webhook events are synthetic, signature checked, replay safe, and never post to the ledger.">
