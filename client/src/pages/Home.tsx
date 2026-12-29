@@ -12,6 +12,7 @@ import { ReunionManager } from "@/components/ReunionManager";
 import { TranscriptRequest } from "@/components/TranscriptRequest";
 import { AdmissionsPipeline } from "@/components/AdmissionsPipeline";
 import { FeatureHub } from "@/components/FeatureHub";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import type { FeatureEntry } from "@/lib/featureCatalog";
 import { BroadsheetPanel, BulkAttendanceGrid, FinanceCompetitorPanel, MorningIntelligence, TrustPanel } from "@/components/CompetitorWorkbench";
 import { AllFeaturesWorkbench } from "@/components/AllFeaturesWorkbench";
@@ -553,7 +554,7 @@ export default function Home() {
       <div className="flex min-h-screen">
         <Sidebar activeView={activeView} role={role!} operatingType={school.operatingType} schoolName={school.name} schoolCode={school.shortCode} userName={user.name} onSelect={selectView} onSignOut={logout} open={mobileNav} onClose={() => setMobileNav(false)} />
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-20 flex min-h-[76px] items-center justify-between border-b border-[#e5e0d2] bg-[#fbf8f1]/92 px-4 py-2 backdrop-blur-xl dark:border-[#2c4774] dark:bg-[#07162f]/92 sm:px-8 lg:px-10"><div className="flex min-w-0 items-center gap-3"><button className="nsos-press grid h-11 w-11 place-items-center rounded-lg border border-[#d7deeb] bg-white text-[#0b2350] lg:hidden" onClick={() => setMobileNav(true)} aria-label="Open navigation"><Menu className="h-4 w-4" /></button><InstitutionSwitcher institutions={schoolsQuery.data} activeInstitutionId={schoolId} onSwitch={switchInstitution} onCreated={activateCreatedInstitution} /><div className="hidden min-w-0 sm:block"><p className="mono truncate text-[10px] uppercase tracking-[0.14em] text-[#7a847e]">{school.shortCode} / {contextQuery.data.terms.find(term => term.isCurrent)?.name ?? "No current term"}</p><p className="truncate text-sm font-semibold text-[#20342c]">{school.name}</p></div></div><div className="flex items-center gap-2 sm:gap-3"><button type="button" onClick={() => selectView("features")} className="hidden min-h-11 items-center gap-2 rounded-full border border-[#e5e0d2] bg-white px-4 text-sm font-semibold text-[#4d6076] shadow-sm transition hover:border-[#d8b45a] hover:text-[#0b2350] dark:border-[#46618f] dark:bg-[#0d2247] dark:text-[#c9d5ec] md:inline-flex" aria-label="Search students, fees and reports"><Search className="h-4 w-4 text-[#0b6b4f] dark:text-[#6ee7b7]" aria-hidden="true" />Search students, fees, reports...</button><NsosCopilot schoolId={schoolId} role={role!} onNavigate={view => selectView(view as View)} />{platformAdmin && <a href="/admin" className="hidden items-center gap-2 rounded-lg border border-[#b9d5c0] bg-[#102a24] px-3 py-2 text-xs font-semibold text-white sm:inline-flex">Platform admin</a>}{platformAdmin && <button onClick={() => setPlatformRevenueOpen(true)} className="hidden items-center gap-2 rounded-lg border border-[#b9d5c0] bg-[#eff8f0] px-3 py-2 text-xs font-semibold text-[#176145] sm:inline-flex"><Banknote className="h-3.5 w-3.5" />Platform revenue</button>}<button onClick={() => selectView("communications")} className="relative grid h-11 w-11 place-items-center rounded-lg border border-[#d7deeb] bg-white text-[#0b2350] transition hover:border-[#b8860b]" aria-label="Open school communications and notices" title="Open school communications and notices"><Bell className="h-4 w-4" /><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#b8860b]" /></button><div className="hidden h-6 w-px bg-[#dfe5df] sm:block" /><div className="hidden text-right sm:block"><p className="text-xs font-semibold text-[#34483f]">{user.name ?? "School user"}</p><p className="mt-0.5 text-[10px] capitalize text-[#7a847e]">{role}</p></div><div className="grid h-11 w-11 place-items-center rounded-full bg-[#0b2350] text-xs font-bold text-[#f0cd78]">{initials(user.name)}</div></div></header>
+          <header className="sticky top-0 z-20 flex min-h-[76px] flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-[#e5e0d2] bg-[#fbf8f1]/92 px-4 py-2 backdrop-blur-xl dark:border-[#2c4774] dark:bg-[#07162f]/92 sm:px-8 lg:px-10"><div className="flex min-w-0 items-center gap-3"><button className="nsos-press grid h-11 w-11 place-items-center rounded-lg border border-[#d7deeb] bg-white text-[#0b2350] lg:hidden" onClick={() => setMobileNav(true)} aria-label="Open navigation"><Menu className="h-4 w-4" /></button><InstitutionSwitcher institutions={schoolsQuery.data} activeInstitutionId={schoolId} onSwitch={switchInstitution} onCreated={activateCreatedInstitution} /><div className="hidden min-w-0 sm:block"><p className="mono truncate text-[10px] uppercase tracking-[0.14em] text-[#7a847e]">{school.shortCode} / {contextQuery.data.terms.find(term => term.isCurrent)?.name ?? "No current term"}</p><p className="truncate text-sm font-semibold text-[#20342c]">{school.name}</p></div></div><div className="order-3 w-full min-w-0 md:order-none md:w-auto md:max-w-xl md:flex-1"><GlobalSearch role={role!} onOpen={openFeature} /></div><div className="flex items-center gap-2 sm:gap-3"><NsosCopilot schoolId={schoolId} role={role!} onNavigate={view => selectView(view as View)} />{platformAdmin && <a href="/admin" className="hidden items-center gap-2 rounded-lg border border-[#b9d5c0] bg-[#102a24] px-3 py-2 text-xs font-semibold text-white sm:inline-flex">Platform admin</a>}{platformAdmin && <button onClick={() => setPlatformRevenueOpen(true)} className="hidden items-center gap-2 rounded-lg border border-[#b9d5c0] bg-[#eff8f0] px-3 py-2 text-xs font-semibold text-[#176145] sm:inline-flex"><Banknote className="h-3.5 w-3.5" />Platform revenue</button>}<button onClick={() => selectView("communications")} className="relative grid h-11 w-11 place-items-center rounded-lg border border-[#d7deeb] bg-white text-[#0b2350] transition hover:border-[#b8860b]" aria-label="Open school communications and notices" title="Open school communications and notices"><Bell className="h-4 w-4" /><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#b8860b]" /></button><div className="hidden h-6 w-px bg-[#dfe5df] sm:block" /><div className="hidden text-right sm:block"><p className="text-xs font-semibold text-[#34483f]">{user.name ?? "School user"}</p><p className="mt-0.5 text-[10px] capitalize text-[#7a847e]">{role}</p></div><div className="grid h-11 w-11 place-items-center rounded-full bg-[#0b2350] text-xs font-bold text-[#f0cd78]">{initials(user.name)}</div></div></header>
           <main id="main-content" className="app-grid min-h-[calc(100vh-76px)] px-4 pb-44 pt-6 sm:px-8 sm:pt-9 lg:px-10 lg:pb-10"><div className="mx-auto w-full max-w-[1280px] soft-enter"><Suspense fallback={<WorkspaceLoading />}><Workspace view={activeView} schoolId={schoolId} schoolName={school.name} operatingType={school.operatingType} role={role!} summary={summaryQuery} applications={applicationsQuery} students={studentsQuery} academics={academicsQuery} attendance={attendanceQuery} absenceAlerts={absenceAlertsQuery} results={resultsQuery} finance={financeQuery} staff={staffQuery} staffOperations={staffOperationsQuery} announcements={announcementsQuery} guardianPortal={guardianPortalQuery} studentPortal={studentPortalQuery} paymentEvidenceNotifications={paymentEvidenceNotificationsQuery.data ?? []} onRefresh={refresh} onNavigate={selectView} onOpenFeature={openFeature} activeInstitutionId={schoolId} onSwitchInstitution={switchInstitution} /></Suspense></div></main>
           <MobileTabBar activeView={activeView} role={role!} onSelect={selectView} onMore={() => setMobileNav(true)} />
           {platformAdmin && <PlatformRevenueConsole open={platformRevenueOpen} onClose={() => setPlatformRevenueOpen(false)} />}
@@ -570,7 +571,7 @@ function MobileTabBar({ activeView, role, onSelect, onMore }: { activeView: View
           { id: "overview", label: "Home", icon: LayoutDashboard },
           { id: "students", label: "Students", icon: UsersRound },
           { id: "finance", label: "Fees", icon: WalletCards },
-          { id: "reports", label: "Reports", icon: FileText },
+          { id: "search", label: "Search", icon: Search },
           { id: "more", label: "More", icon: MoreHorizontal },
         ]
       : role === "staff"
@@ -593,7 +594,7 @@ function MobileTabBar({ activeView, role, onSelect, onMore }: { activeView: View
             ? [
                 { id: "overview", label: "Home", icon: LayoutDashboard },
                 { id: "finance", label: "Fees", icon: WalletCards },
-                { id: "reports", label: "Reports", icon: FileText },
+                { id: "search", label: "Search", icon: Search },
                 { id: "communications", label: "Notices", icon: Megaphone },
                 { id: "more", label: "More", icon: MoreHorizontal },
               ]
@@ -601,13 +602,13 @@ function MobileTabBar({ activeView, role, onSelect, onMore }: { activeView: View
                 { id: "overview", label: "Home", icon: LayoutDashboard },
                 { id: "portal", label: "Portal", icon: ShieldCheck },
                 { id: "communications", label: "Notices", icon: Megaphone },
-                { id: "account", label: "Account", icon: Settings2 },
+                { id: "search", label: "Search", icon: Search },
                 { id: "more", label: "More", icon: MoreHorizontal },
               ];
   const choose = (id: View | "search" | "more") => {
     if (id === "more") return onMore();
     if (id === "search") {
-      onSelect("features");
+      window.dispatchEvent(new Event("nsos:open-search"));
       return;
     }
     onSelect(id);
