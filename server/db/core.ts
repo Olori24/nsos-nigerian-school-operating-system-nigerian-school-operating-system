@@ -17,6 +17,7 @@ import { cumulativePositions, cumulativeSummary, type CumulativeSummary } from "
 import { normalisePromotionRules, parentVisiblePromotion, promotionApprovalGate, promotionFinalDecision, promotionRecommendation, type PromotionDecision, type PromotionRules } from "../../shared/promotionCore";
 import { graduationApprovalGate, graduationCertificateReference, graduationFinalDecision, graduationRecommendation, normaliseGraduationRules, parentVisibleGraduation, type GraduationDecision, type GraduationRules } from "../../shared/graduationCore";
 import { certificateBatchSummary, certificateClassification, certificatePrintGate, certificateVerification, certificateWording } from "../../shared/certificatePrintCore";
+import { alumniCompleteness, alumniEligibility, alumniSummary, normaliseAlumniProfile, validateAlumniProfile, type AlumniProfileInput } from "../../shared/alumniCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -6194,7 +6195,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion" | "graduation";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion" | "graduation" | "alumni";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
@@ -7944,6 +7945,117 @@ export async function opsReverseGraduations(input: GraduationOverviewInput & { a
     metadata: { pupils: approved.length },
   });
   return { reversed: approved.length, note: "Graduation approval reversed. Graduate enrolments and pupil status are active again, and repeat next session enrolments from this batch were removed." };
+}
+
+
+// 11d. Alumni register. Membership comes from approved graduation batches
+// (or legacy graduated pupils with a year). Contact profiles persist as
+// tenant-scoped ops records, owner and admin only at the router. Consent
+// gates every outreach list and nothing sends automatically.
+export async function opsAlumniOverview(schoolId: number) {
+  const db = await database();
+  const [studentRows, graduationRecords, profileRecords] = await Promise.all([
+    db.select({ id: studentProfiles.id, firstName: studentProfiles.firstName, middleName: studentProfiles.middleName, lastName: studentProfiles.lastName, admissionNo: studentProfiles.admissionNo, status: studentProfiles.status, graduationYear: studentProfiles.graduationYear, email: studentProfiles.email, phone: studentProfiles.phone })
+      .from(studentProfiles).where(eq(studentProfiles.schoolId, schoolId)),
+    opsList(schoolId, "graduation"),
+    opsList(schoolId, "alumni"),
+  ]);
+  const graduationByStudent = new Map<number, Record<string, any>>();
+  for (const rec of graduationRecords) {
+    const payload = rec.payload as Record<string, any>;
+    const studentId = Number(payload.studentId);
+    if (!studentId) continue;
+    const prior = graduationByStudent.get(studentId);
+    if (!prior || String(payload.updatedAt ?? "") >= String(prior.updatedAt ?? "")) graduationByStudent.set(studentId, payload);
+  }
+  const profileByStudent = new Map<number, Record<string, any>>();
+  for (const rec of profileRecords) {
+    const payload = rec.payload as Record<string, any>;
+    if (Number(payload.studentId)) profileByStudent.set(Number(payload.studentId), payload);
+  }
+  const rows = studentRows.flatMap(student => {
+    const graduation = graduationByStudent.get(student.id) ?? null;
+    const graduationYear = Number(graduation?.graduationYear ?? student.graduationYear) || null;
+    const eligibility = alumniEligibility({
+      studentStatus: student.status,
+      graduationYear,
+      graduationStatus: graduation?.status ?? null,
+      finalDecision: graduation?.finalDecision ?? null,
+    });
+    if (!eligibility.eligible) return [];
+    const saved = profileByStudent.get(student.id) ?? null;
+    // Saved alumni profile wins. Pupil record email and phone are only a
+    // starting hint, clearly labelled, and never imply consent.
+    const profile = normaliseAlumniProfile({
+      email: saved?.email ?? student.email,
+      phone: saved?.phone ?? student.phone,
+      city: saved?.city, country: saved?.country,
+      occupation: saved?.occupation, institution: saved?.institution,
+      consentContact: saved?.consentContact, consentDirectory: saved?.consentDirectory,
+      notes: saved?.notes,
+    });
+    const cumulativeAverage = graduation?.cumulativeAverage ?? null;
+    return [{
+      studentId: student.id,
+      name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(" "),
+      admissionNo: student.admissionNo,
+      studentStatus: student.status,
+      graduationYear,
+      className: graduation?.className ?? null,
+      sessionName: graduation?.sessionName ?? null,
+      certificateReference: graduation?.certificateReference ?? null,
+      certificateReady: graduation?.certificateReady ?? null,
+      cumulativeAverage,
+      classification: certificateClassification(cumulativeAverage).label,
+      source: eligibility.source,
+      sourceNote: eligibility.note,
+      contactSource: saved ? "alumni_profile" : (student.email || student.phone) ? "pupil_record_hint" : "none",
+      profile,
+      completeness: alumniCompleteness(profile),
+      profileUpdatedAt: saved?.updatedAt ?? null,
+    }];
+  }).sort((a, b) => (b.graduationYear ?? 0) - (a.graduationYear ?? 0) || a.name.localeCompare(b.name));
+  return { rows, summary: alumniSummary(rows) };
+}
+
+export async function opsSaveAlumniProfile(input: {
+  schoolId: number;
+  actorUserId: number;
+  studentId: number;
+  profile: AlumniProfileInput;
+}) {
+  const student = await requireStudent(input.schoolId, input.studentId);
+  const graduationRecords = await opsList(input.schoolId, "graduation");
+  const graduation = graduationRecords
+    .map(rec => rec.payload as Record<string, any>)
+    .filter(payload => Number(payload.studentId) === input.studentId)
+    .sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")))[0] ?? null;
+  const eligibility = alumniEligibility({
+    studentStatus: student.status,
+    graduationYear: Number(graduation?.graduationYear ?? student.graduationYear) || null,
+    graduationStatus: graduation?.status ?? null,
+    finalDecision: graduation?.finalDecision ?? null,
+  });
+  if (!eligibility.eligible) throw new Error("Only approved graduates belong in the alumni register. Approve the graduation batch first.");
+  const validation = validateAlumniProfile(input.profile);
+  if (!validation.ok) throw new Error(validation.errors[0]);
+  const updatedAt = new Date().toISOString();
+  await opsPut({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    kind: "alumni",
+    recordId: String(input.studentId),
+    payload: { studentId: input.studentId, ...validation.profile, updatedAt },
+  });
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    eventType: "alumni_profile_saved",
+    targetType: "alumni",
+    targetId: String(input.studentId),
+    metadata: { consentContact: validation.profile.consentContact, consentDirectory: validation.profile.consentDirectory },
+  });
+  return { studentId: input.studentId, profile: validation.profile, updatedAt, note: "Alumni profile saved. Consent controls outreach and directory listing. Nothing was sent." };
 }
 
 // 12. Support tickets
