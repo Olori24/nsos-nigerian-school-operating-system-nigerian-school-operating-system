@@ -25,6 +25,7 @@
     "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource/dm-mono": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",
+    "@openuidev/react-lang": "1.4.3",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.7",
