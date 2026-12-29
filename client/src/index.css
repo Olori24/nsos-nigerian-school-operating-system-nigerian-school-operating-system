@@ -2,37 +2,48 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Shield theme: navy, gold and emerald from the NSOS logo.
+   Light surfaces stay ivory and white; dark surfaces stay deep navy.
+   Every text token below is chosen for WCAG AA on its paired surface. */
 :root {
-  --background: #f5f6f1;
-  --foreground: #15201c;
+  --shield-navy: #0b2350;
+  --shield-navy-deep: #07162f;
+  --shield-gold: #d8b45a;
+  --shield-gold-bright: #f0cd78;
+  --shield-gold-ink: #7a5410;
+  --shield-emerald: #0b6b4f;
+  --shield-emerald-bright: #6ee7b7;
+  --background: #f7f5ef;
+  --foreground: #0b2350;
   --card: #ffffff;
-  --card-foreground: #15201c;
+  --card-foreground: #0b2350;
   --popover: #ffffff;
-  --popover-foreground: #15201c;
-  --primary: #0f5c4f;
+  --popover-foreground: #0b2350;
+  --primary: #0b6b4f;
   --primary-foreground: #ffffff;
-  --secondary: #e8eee9;
-  --secondary-foreground: #20342c;
-  --muted: #eef0ec;
-  --muted-foreground: #68736d;
-  --accent: #dceee3;
-  --accent-foreground: #123b31;
-  --destructive: #bd463e;
+  --secondary: #e9eef7;
+  --secondary-foreground: #0b2350;
+  --muted: #edf1f7;
+  --muted-foreground: #4d6076;
+  --accent: #dff3e8;
+  --accent-foreground: #073d2c;
+  --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --border: #e0e5df;
-  --input: #e0e5df;
-  --ring: #0f5c4f;
+  --border: #d7deeb;
+  --input: #c3cede;
+  --ring: #0b6b4f;
   --radius: 0.9rem;
-  --sage-50: #f5f6f1;
-  --sage-100: #edf1eb;
-  --pine-950: #0b1715;
-  --pine-900: #10231f;
-  --pine-800: #183b33;
-  --pine-700: #0f5c4f;
+  --sage-50: #f7f5ef;
+  --sage-100: #edf1f7;
+  --pine-950: #07162f;
+  --pine-900: #0b2350;
+  --pine-800: #12315f;
+  --pine-700: #0b6b4f;
   --gold-100: #f7eed9;
-  --gold-500: #c89135;
+  --gold-500: #b8860b;
   --sky-100: #e2f0f3;
   --rose-100: #f7e8e6;
+  color-scheme: light;
 }
 
 * { border-color: var(--border); }
@@ -40,68 +51,82 @@ html { background: var(--background); }
 html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 body { margin: 0; min-width: 320px; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; background: var(--background); color: var(--foreground); font-family: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, sans-serif; }
 button, input, select, textarea { font: inherit; }
-.action-button { min-height: 44px; margin-top: 0.75rem; border-radius: 0.5rem; background: #0f5c4f; padding: 0.5rem 0.875rem; font-size: 0.75rem; font-weight: 700; color: #fff; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms cubic-bezier(0.23, 1, 0.32, 1); }
-.action-button:hover:not(:disabled) { background: #0b4b40; }
+.action-button { min-height: 44px; margin-top: 0.75rem; border-radius: 0.5rem; background: var(--shield-emerald); padding: 0.5rem 0.875rem; font-size: 0.75rem; font-weight: 700; color: #fff; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.action-button:hover:not(:disabled) { background: #084f3a; }
 .action-button:active:not(:disabled) { transform: scale(0.97); }
-.action-button:focus-visible { outline: 2px solid #0f5c4f; outline-offset: 2px; }
+.action-button:focus-visible { outline: 2px solid var(--shield-gold); outline-offset: 2px; }
 .action-button:disabled { cursor: not-allowed; opacity: 0.5; }
 
 .display-face { font-family: "Newsreader Variable", "Newsreader", Georgia, serif; }
 .mono { font-family: "DM Mono", ui-monospace, SFMono-Regular, monospace; }
-.app-grid { background-image: linear-gradient(rgba(15, 92, 79, 0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 92, 79, 0.035) 1px, transparent 1px); background-size: 28px 28px; }
+.app-grid { background-image: linear-gradient(rgba(11, 35, 80, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(11, 107, 79, 0.04) 1px, transparent 1px); background-size: 28px 28px; }
 .noise { position: relative; }
 .noise::after { content: ""; position: absolute; inset: 0; opacity: 0.13; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E"); }
 
 .nsos-theme-scope { min-height: 100vh; background: var(--background); color: var(--foreground); }
 .dark {
-  --background: #0d1512;
-  --foreground: #edf5ef;
-  --card: #18231f;
-  --card-foreground: #edf5ef;
-  --popover: #18231f;
-  --popover-foreground: #edf5ef;
-  --secondary: #24332c;
-  --secondary-foreground: #e2ece5;
-  --muted: #22302a;
-  --muted-foreground: #b1c0b7;
-  --accent: #254638;
-  --accent-foreground: #e2f2e7;
-  --border: #34463e;
-  --input: #40534a;
-  --ring: #77bd92;
+  --background: #07162f;
+  --foreground: #f4f7ff;
+  --card: #0d2247;
+  --card-foreground: #f4f7ff;
+  --popover: #0d2247;
+  --popover-foreground: #f4f7ff;
+  --primary: #0b6b4f;
+  --primary-foreground: #ffffff;
+  --secondary: #16305c;
+  --secondary-foreground: #f4f7ff;
+  --muted: #12294f;
+  --muted-foreground: #c9d5ec;
+  --accent: #0e3a2e;
+  --accent-foreground: #d9fbe8;
+  --border: #2c4774;
+  --input: #46618f;
+  --ring: #f0cd78;
   color-scheme: dark;
 }
 
-.dark .bg-white, .dark .bg-\[\#fbfcfa\], .dark .bg-\[\#f5f6f1\], .dark .bg-\[\#f4f8f4\], .dark .bg-\[\#fffdfc\] { background-color: #18231f !important; }
-.dark .bg-\[\#fff7f5\], .dark .bg-\[\#fff9f8\] { background-color: #30211f !important; }
-.dark input, .dark select, .dark textarea { background-color: #111c17 !important; border-color: #40534a !important; color: #edf5ef !important; }
-.dark input::placeholder, .dark textarea::placeholder { color: #a7b8ae; }
-.dark .text-\[\#15201c\], .dark .text-\[\#20342c\], .dark .text-\[\#243b31\], .dark .text-\[\#29473a\], .dark .text-\[\#43534c\], .dark .text-\[\#45584f\], .dark .text-\[\#486057\], .dark .text-\[\#542c28\] { color: #edf5ef !important; }
-.dark .text-\[\#6c7972\], .dark .text-\[\#6b7b73\], .dark .text-\[\#68776f\], .dark .text-\[\#708077\], .dark .text-\[\#735d59\], .dark .text-\[\#557168\] { color: #b8c8bf !important; }
-.dark .text-\[\#0f5c4f\], .dark .biodata-field-feedback { color: #8cd3a6 !important; }
-.dark .text-\[\#19392d\], .dark .text-\[\#254b3b\], .dark .text-\[\#294d3d\], .dark .text-\[\#315746\], .dark .text-\[\#315946\], .dark .text-\[\#315b47\], .dark .text-\[\#365948\], .dark .text-\[\#43534c\], .dark .text-\[\#476456\], .dark .text-\[\#4e6a5d\] { color: #edf5ef !important; }
-.dark .text-\[\#6c7d74\], .dark .text-\[\#6d8276\], .dark .text-\[\#6e8177\], .dark .text-\[\#718179\], .dark .text-\[\#73847b\] { color: #b8c8bf !important; }
-.dark .border-\[\#dce9e0\], .dark .border-\[\#deebe2\], .dark .border-\[\#e2ece5\] { border-color: #3d5147 !important; }
-.dark .app-grid { background-image: linear-gradient(rgba(123, 189, 146, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(123, 189, 146, 0.08) 1px, transparent 1px); }
-.dark .biodata-draft-notice { border-color: #3d604e !important; background: #183126 !important; color: #cce6d5 !important; }
-.dark .biodata-draft-notice .text-\[\#24563f\], .dark .biodata-draft-notice .text-\[\#0f5c4f\] { color: #a8dfba !important; }
-.dark .biodata-dialog { background: #18231f !important; border-color: #34463e !important; color: #edf5ef !important; }
-.dark .biodata-dialog .border-\[\#e4e9e4\], .dark .biodata-dialog .border-\[\#dce7df\], .dark .biodata-dialog .border-\[\#e1e8e1\] { border-color: #3b5046 !important; }
-.dark .biodata-preview-trigger { border-color: #3d554b !important; background: #1a2822 !important; color: #b7e4c5 !important; }
-.dark .biodata-clear-trigger { background: #2a211f !important; border-color: #704f49 !important; color: #ffb5ad !important; }
-.dark .biodata-clear-confirmation { background: #241c1b !important; border-color: #634946 !important; color: #f5e9e7 !important; }
-.dark .biodata-clear-confirmation .text-\[\#542c28\] { color: #ffd5cf !important; }
-.dark .biodata-clear-confirmation .text-\[\#735d59\] { color: #dec2bd !important; }
-.dark .school-website-studio .bg-\[\#f8faf7\], .dark .school-website-studio .bg-\[\#f1f4f0\], .dark .school-website-studio .bg-\[\#edf3ed\], .dark .school-website-studio .bg-\[\#f6faf6\] { background-color: #1d2b24 !important; }
-.dark .school-website-studio .text-\[\#2d4439\], .dark .school-website-studio .text-\[\#37564b\], .dark .school-website-studio .text-\[\#406056\], .dark .school-website-studio .text-\[\#536159\] { color: #e5f1e9 !important; }
-.dark .school-website-studio .text-\[\#758079\], .dark .school-website-studio .text-\[\#7a847e\] { color: #b8c8bf !important; }
-.dark .school-website-studio .border-\[\#e0e5df\], .dark .school-website-studio .border-\[\#dfe5df\], .dark .school-website-studio .border-\[\#d8e2d9\] { border-color: #40574c !important; }
+/* Legacy components use hard-coded light hex utilities. In dark mode the
+   surface and its text must flip together: flipping only bg-white was what
+   hid the active Students tab and washed out the import panel. Attribute
+   selectors catch the whole family of light surfaces, dark ink, muted ink
+   and pale borders without touching white text on navy or emerald. */
+.dark [class*="bg-[#f"], .dark [class*="bg-[#e"], .dark .bg-white { background-color: #0d2247 !important; }
+.dark [class*="bg-[#d"] { background-color: #12315f !important; }
+.dark [class*="bg-[#fff7"], .dark [class*="bg-[#fff8"], .dark [class*="bg-[#fff9"], .dark [class*="bg-[#fff4"] { background-color: #2b2110 !important; }
+.dark [class*="linear-gradient"] { background-image: linear-gradient(135deg, #0d2247 0%, #0a2e2a 62%, #07162f 100%) !important; }
+.dark [class*="text-[#0"], .dark [class*="text-[#1"], .dark [class*="text-[#2"], .dark [class*="text-[#3"], .dark [class*="text-[#4"] { color: #f4f7ff !important; }
+.dark [class*="text-[#5"], .dark [class*="text-[#6"], .dark [class*="text-[#7"] { color: #c9d5ec !important; }
+.dark [class*="text-[#176145]"], .dark [class*="text-[#0f5c4f]"], .dark [class*="text-[#087158]"], .dark [class*="text-[#25714b]"], .dark [class*="text-[#27734d]"] { color: #6ee7b7 !important; }
+.dark [class*="text-[#8a5a12]"], .dark [class*="text-[#7a5410]"], .dark [class*="text-[#76521a]"], .dark [class*="text-[#8a6a2c]"] { color: #f0cd78 !important; }
+.dark [class*="text-[#a1"], .dark [class*="text-[#a3"], .dark [class*="text-[#a4"], .dark [class*="text-[#8c35"], .dark [class*="text-[#8d41"], .dark [class*="text-[#9c45"] { color: #fda4af !important; }
+.dark [class*="text-[#216574]"] { color: #7dd3fc !important; }
+.dark [class*="border-[#b"], .dark [class*="border-[#c"], .dark [class*="border-[#d"], .dark [class*="border-[#e"] { border-color: #2c4774 !important; }
+.dark input, .dark select, .dark textarea { background-color: #0a1d3d !important; border-color: #46618f !important; color: #f4f7ff !important; color-scheme: dark; }
+.dark input::placeholder, .dark textarea::placeholder { color: #b9c6de !important; opacity: 1; }
+.dark select option { background-color: #0d2247; color: #f4f7ff; }
+.dark .app-grid { background-image: linear-gradient(rgba(240, 205, 120, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(110, 231, 183, 0.05) 1px, transparent 1px); }
+/* Gold surfaces keep dark ink in both themes. */
+.dark [class*="bg-[#d8b45a]"], .dark [class*="bg-[#f0cd78]"] { background-color: #d8b45a !important; color: #171106 !important; }
+/* Navy chrome: sidebar, header shell and mobile tab bar. */
+.dark [class*="bg-[#10231f]"], .dark [class*="bg-[#102a24]"], .dark [class*="bg-[#123b31]"], .dark [class*="bg-[#0b1715]"] { background-color: #0b2350 !important; }
+.mobile-tab-bar { background-color: rgba(11, 35, 80, 0.97) !important; border-color: rgba(240, 205, 120, 0.28) !important; }
+.mobile-tab-active { background-color: #f0cd78 !important; color: #0b2350 !important; }
+.mobile-tab-active .mobile-tab-dot { background-color: #0b6b4f !important; }
+.dark .biodata-draft-notice { border-color: #2c4774 !important; background: #0d2247 !important; color: #f4f7ff !important; }
+.dark .biodata-dialog { background: #0d2247 !important; border-color: #2c4774 !important; color: #f4f7ff !important; }
+.dark .biodata-preview-trigger { border-color: #46618f !important; background: #0a1d3d !important; color: #6ee7b7 !important; }
+.dark .biodata-clear-trigger { background: #331a22 !important; border-color: #7f3a4a !important; color: #fda4af !important; }
+.dark .biodata-clear-confirmation { background: #2a1620 !important; border-color: #7f3a4a !important; color: #fff1f2 !important; }
+
 /* Public school sites carry the school's own branding: keep them in their
    designed light/colourful scheme even when the NSOS app is in dark mode.
    (Previously incomplete dark overrides left dark headline text on a dark
    background.) */
 .school-public-site { color-scheme: light; }
-.dark .school-public-site { background: #f5f7f4 !important; color: #15201c !important; }
+.dark .school-public-site { background: #f7f5ef !important; color: #0b2350 !important; }
+.dark .school-public-site [class*="linear-gradient"] { background-image: linear-gradient(135deg, #ffffff 0%, #f7f5ef 100%) !important; }
+.dark .school-public-site input, .dark .school-public-site select, .dark .school-public-site textarea { background-color: #ffffff !important; border-color: #c3cede !important; color: #0b2350 !important; color-scheme: light; }
+.dark .school-public-site input::placeholder, .dark .school-public-site textarea::placeholder { color: #4d6076 !important; }
 .dark .school-public-site .bg-white { background-color: #ffffff !important; }
 .dark .school-public-site .bg-\[\#f8faf7\] { background-color: #f8faf7 !important; }
 .dark .school-public-site .bg-\[\#fafcf9\] { background-color: #fafcf9 !important; }
@@ -182,12 +207,30 @@ button, input, select, textarea { font: inherit; }
   .hc-shimmer-text { color: CanvasText; background: none; }
 }
 
+/* Light theme shield remap: legacy pine and sage utilities become navy,
+   emerald and ivory, and muted ink darkens to pass AA on white and ivory. */
+[class*="bg-[#f5f6f1]"] { background-color: #f7f5ef !important; }
+[class*="bg-[#10231f]"], [class*="bg-[#102a24]"], [class*="bg-[#123b31]"], [class*="bg-[#0b1715]"] { background-color: #0b2350 !important; }
+[class*="bg-[#0f5c4f]"], [class*="bg-[#176145]"] { background-color: #0b6b4f !important; }
+[class*="border-[#0f5c4f]"] { border-color: #0b6b4f !important; }
+[class*="text-[#758079]"], [class*="text-[#7a847e]"], [class*="text-[#718178]"], [class*="text-[#718078]"], [class*="text-[#68776e]"], [class*="text-[#68776f]"], [class*="text-[#87918b]"], [class*="text-[#78877f]"] { color: #4d6076 !important; }
+input, select, textarea { color-scheme: light; }
+.dark input, .dark select, .dark textarea { color-scheme: dark; }
+::selection { background: #f0cd78; color: #0b2350; }
+:focus-visible { outline: 3px solid #b8860b; outline-offset: 3px; }
+.dark :focus-visible { outline-color: #f0cd78; }
+
 /* Drastic skills pass 24 Dec 2026: accessibility and premium ledger polish. */
-:focus-visible { outline: 3px solid #c89135; outline-offset: 3px; }
-::selection { background: #dceee3; color: #0b1715; }
+
 .skip-link { position: fixed; left: 16px; top: -80px; z-index: 100; border-radius: 999px; background: #d8b45a; color: #171106; font-weight: 900; padding: 12px 18px; text-decoration: none; transition: top 160ms ease; }
 .skip-link:focus { top: 16px; }
 .ledger-rule { background-image: linear-gradient(90deg, rgba(216,180,90,.55), rgba(216,180,90,0)); height: 1px; }
 .premium-panel { box-shadow: 0 24px 70px rgba(11,23,21,.14), inset 0 1px 0 rgba(255,255,255,.65); }
 @media (max-width: 640px) { button, [role="button"] { min-height: 44px; } input, select, textarea { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .skip-link { transition: none; } }
+
+/* Import paste panel from the screenshot: explicit in both themes. */
+.import-paste-panel { background-color: #ffffff; color: #0b2350; }
+.dark .import-paste-panel { background-color: #0d2247 !important; border-color: #46618f !important; color: #f4f7ff !important; }
+.dark .import-paste-panel p, .dark .import-paste-panel label, .dark .import-paste-panel button { color: #f4f7ff !important; }
+.dark .import-paste-panel .font-mono { color: #c9d5ec !important; }
