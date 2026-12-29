@@ -2,6 +2,7 @@ import { trpc } from "@/lib/trpc";
 import { parseMigrationFile, type GridResult } from "@/lib/migrationGrid";
 import { useState } from "react";
 import { toast } from "sonner";
+import { queueAttendanceBatch } from "@/lib/offlineQueue";
 
 const input = "min-h-11 w-full rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
 const btn = "min-h-11 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
@@ -20,12 +21,13 @@ export function MorningIntelligence({ schoolId }: { schoolId: number }) {
 export function BulkAttendanceGrid({ schoolId, students, academics, onDone }: any) {
   const [classId, setClassId] = useState(""); const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [marks, setMarks] = useState<Record<number, string>>({});
-  const mut = trpc.nsos.attendance.bulkRecord.useMutation({ onSuccess: r => { toast.success(`Attendance saved for ${r.count} pupils. Absence queue ${r.absenceQueue.length}.`); onDone?.(); }, onError: e => toast.error(e.message) });
+  const saveOffline = (payload: any) => { const outcome = queueAttendanceBatch(payload); toast.success(outcome === "conflict_flagged" ? "Register saved on this device. It was captured twice, choose which stands in Offline sync before sending." : "No connection. Register saved on this device and will sync when you are back online."); onDone?.(); };
+  const mut = trpc.nsos.attendance.bulkRecord.useMutation({ onSuccess: r => { toast.success(`Attendance saved for ${r.count} pupils. Absence queue ${r.absenceQueue.length}.`); onDone?.(); }, onError: (e, variables) => { if (typeof navigator !== "undefined" && !navigator.onLine) saveOffline(variables); else toast.error(e.message); } });
   const list = students?.data ?? students ?? [];
   return <section className={card}><h3 className="font-bold">Class attendance grid</h3><p className="text-xs text-[#68776e]">Mark all present, then change exceptions. Absent pupils enter a manual parent contact queue. No message is sent automatically.</p>
     <div className="mt-4 grid gap-3 sm:grid-cols-2"><select aria-label="Class" className={input} value={classId} onChange={e => setClassId(e.target.value)}><option value="">Select class</option>{(academics?.data?.classes ?? academics?.classes ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select><input aria-label="Date" type="date" className={input} value={date} onChange={e => setDate(e.target.value)} /></div>
     <div className="mt-4 grid max-h-80 gap-2 overflow-auto">{list.slice(0, 100).map((s: any) => <label key={s.id} className="flex items-center justify-between gap-3 rounded-lg bg-[#f7faf7] p-2 text-sm"><span>{s.firstName} {s.lastName}</span><select aria-label={`Attendance ${s.firstName}`} className="min-h-11 rounded-lg border px-2" value={marks[s.id] ?? "present"} onChange={e => setMarks({ ...marks, [s.id]: e.target.value })}><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="excused">Excused</option></select></label>)}</div>
-    <button className={`${btn} mt-4`} disabled={!classId || !list.length || mut.isPending} onClick={() => mut.mutate({ schoolId, classId: Number(classId), attendanceDate: date, rows: list.slice(0, 100).map((s: any) => ({ studentId: s.id, status: (marks[s.id] ?? "present") as any })) })}>Save class register</button></section>;
+    <button className={`${btn} mt-4`} disabled={!classId || !list.length || mut.isPending} onClick={() => { const payload = { schoolId, classId: Number(classId), attendanceDate: date, rows: list.slice(0, 100).map((s: any) => ({ studentId: s.id, status: (marks[s.id] ?? "present") as any })) }; if (typeof navigator !== "undefined" && !navigator.onLine) saveOffline(payload); else mut.mutate(payload); }}>Save class register</button></section>;
 }
 
 export function BroadsheetPanel({ schoolId, academics }: any) {
