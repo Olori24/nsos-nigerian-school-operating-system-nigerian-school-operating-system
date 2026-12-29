@@ -2100,6 +2100,8 @@ export async function getStoredObjectAccessRecord(key: string): Promise<StoredOb
 
 export async function upsertMembership(schoolId: number, userId: number, role: SchoolRole) {
   const db = await database();
+  const existing = (await db.select().from(schoolMemberships).where(and(eq(schoolMemberships.schoolId, schoolId), eq(schoolMemberships.userId, userId))).limit(1))[0];
+  if (existing && existing.status !== "active") throw new Error("Suspended membership cannot be reactivated by invite. Use the audited reactivate action.");
   await db.insert(schoolMemberships).values({ schoolId, userId, role, status: "active" }).onDuplicateKeyUpdate({ set: { role, status: "active" } });
   return { success: true };
 }
@@ -3788,7 +3790,20 @@ export async function listResultsData(schoolId: number) {
   return { assessments: assessmentList, gradeScales: scales, publications };
 }
 
-export const createAssessment = async (input: Record<string, unknown>) => (await database()).insert(assessments).values({ ...input, maximumScore: Math.round(Number(input.maximumScore)), weight: String(input.weight ?? 100) } as typeof assessments.$inferInsert);
+export async function createAssessment(input: Record<string, unknown>) {
+  const db = await database();
+  const schoolId = Number(input.schoolId), termId = Number(input.termId), classId = Number(input.classId), subjectId = Number(input.subjectId);
+  if (!Number.isInteger(Number(input.maximumScore)) || Number(input.maximumScore) < 1) throw new Error("Maximum score must be a whole number of at least 1.");
+  const [term, classRow, subject] = await Promise.all([
+    db.select({ id: academicTerms.id }).from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1),
+    db.select({ id: classes.id }).from(classes).where(and(eq(classes.id, classId), eq(classes.schoolId, schoolId))).limit(1),
+    db.select({ id: subjects.id }).from(subjects).where(and(eq(subjects.id, subjectId), eq(subjects.schoolId, schoolId))).limit(1),
+  ]);
+  if (!term[0] || !classRow[0] || !subject[0]) throw new Error("Term, class and subject must belong to this school.");
+  const publication = (await db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, schoolId), eq(resultPublications.termId, termId), eq(resultPublications.classId, classId))).limit(1))[0];
+  if (publication?.status === "published") throw new Error("Results are published and locked for this class term. New assessments need an audited correction.");
+  return db.insert(assessments).values({ ...input, maximumScore: Number(input.maximumScore), weight: String(input.weight ?? 100) } as typeof assessments.$inferInsert);
+}
 export async function getAssessment(id: number) { return (await (await database()).select().from(assessments).where(eq(assessments.id, id)).limit(1))[0]; }
 export async function listGradeScales(schoolId: number) {
   const rows = await (await database()).select().from(gradeScales).where(eq(gradeScales.schoolId, schoolId)).orderBy(gradeScales.sortOrder);
@@ -3798,6 +3813,13 @@ export async function upsertScore(input: { schoolId: number; assessmentId: numbe
   const db = await database();
   const student = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(and(eq(studentProfiles.id, input.studentId), eq(studentProfiles.schoolId, input.schoolId))).limit(1))[0];
   if (!student) throw new Error("Student record was not found in this school.");
+  const assessment = (await db.select().from(assessments).where(and(eq(assessments.id, input.assessmentId), eq(assessments.schoolId, input.schoolId))).limit(1))[0];
+  if (!assessment) throw new Error("Assessment not found in this school.");
+  if (assessment.status === "locked" || assessment.status === "published") throw new Error("Assessment is locked. Unlock through an audited correction first.");
+  const publication = (await db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, input.schoolId), eq(resultPublications.termId, assessment.termId), eq(resultPublications.classId, assessment.classId))).limit(1))[0];
+  if (publication?.status === "published") throw new Error("Results are published and locked for this class term.");
+  const enrolment = (await db.select({ id: enrollments.id }).from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.classId, assessment.classId), eq(enrollments.studentId, input.studentId), eq(enrollments.status, "active"))).limit(1))[0];
+  if (!enrolment) throw new Error("Student is not enrolled in this assessment class.");
   await db.insert(scores).values({ schoolId: input.schoolId, assessmentId: input.assessmentId, studentId: input.studentId, score: String(input.score), comment: input.comment ?? null, enteredBy: input.enteredBy }).onDuplicateKeyUpdate({ set: { score: String(input.score), comment: input.comment ?? null, enteredBy: input.enteredBy } });
   return { percentage: input.percentage, grade: input.grade };
 }
@@ -3808,6 +3830,11 @@ export async function approveResults(schoolId: number, termId: number, classId: 
   if (!term || !classRow) throw new Error("Term and class must belong to this school.");
   const existingPub = (await db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, schoolId), eq(resultPublications.termId, termId), eq(resultPublications.classId, classId))).limit(1))[0];
   if (existingPub?.status === "published") throw new Error("Published results cannot be downgraded to approved. Withdraw first with an audited reason.");
+  const classAssessments = await db.select({ id: assessments.id }).from(assessments).where(and(eq(assessments.schoolId, schoolId), eq(assessments.termId, termId), eq(assessments.classId, classId)));
+  if (classAssessments.length) {
+    const ownScores = await db.select({ id: scores.id }).from(scores).where(and(eq(scores.schoolId, schoolId), inArray(scores.assessmentId, classAssessments.map(a => a.id)), eq(scores.enteredBy, approvedBy))).limit(1);
+    if (ownScores.length) throw new Error("The person who entered scores cannot approve these results. Another authorised manager must approve.");
+  }
   await db.insert(resultPublications).values({ schoolId, termId, classId, status: "approved", approvedBy, approvedAt: new Date() }).onDuplicateKeyUpdate({ set: { status: "approved", approvedBy, approvedAt: new Date() } });
   return { success: true };
 }
@@ -4243,7 +4270,12 @@ export async function updateSchoolBankAccountStatus(input: { schoolId: number; b
   return { success: true };
 }
 
-export const createFeeStructure = async (input: Record<string, unknown>) => (await database()).insert(feeStructures).values({ ...input, amount: String(input.amount), status: "active" } as typeof feeStructures.$inferInsert);
+export async function createFeeStructure(input: Record<string, unknown>) {
+  const db = await database(); const schoolId = Number(input.schoolId);
+  if (input.termId) { const term = (await db.select({ id: academicTerms.id }).from(academicTerms).where(and(eq(academicTerms.id, Number(input.termId)), eq(academicTerms.schoolId, schoolId))).limit(1))[0]; if (!term) throw new Error("Term was not found in this school."); }
+  if (input.classId) { const classRow = (await db.select({ id: classes.id }).from(classes).where(and(eq(classes.id, Number(input.classId)), eq(classes.schoolId, schoolId))).limit(1))[0]; if (!classRow) throw new Error("Class was not found in this school."); }
+  return db.insert(feeStructures).values({ ...input, amount: String(input.amount), status: "active" } as typeof feeStructures.$inferInsert);
+}
 export async function createInvoice(input: { schoolId: number; studentId: number; termId?: number; issueDate: string; dueDate?: string; lineItems: { description: string; quantity: number; unitAmount: number; feeStructureId?: number }[]; discount?: number; note?: string; createdBy: number }) {
   const db = await database();
   const student = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(and(eq(studentProfiles.id, input.studentId), eq(studentProfiles.schoolId, input.schoolId))).limit(1))[0];
@@ -5663,7 +5695,11 @@ export async function listStaffOperations(schoolId: number) {
   return { leaves, payroll, notes, departments: departmentRows, duties };
 }
 
-export async function listAnnouncements(schoolId: number) { return (await database()).select().from(announcements).where(eq(announcements.schoolId, schoolId)).orderBy(desc(announcements.createdAt)); }
+export async function listAnnouncements(schoolId: number, role?: string) {
+  if (role === "parent") return listFamilyPortalAnnouncements(schoolId, "guardians");
+  if (role === "student") return listFamilyPortalAnnouncements(schoolId, "students");
+  return (await database()).select().from(announcements).where(eq(announcements.schoolId, schoolId)).orderBy(desc(announcements.createdAt));
+}
 async function listFamilyPortalAnnouncements(schoolId: number, audience: "guardians" | "students") {
   return (await database()).select().from(announcements).where(and(eq(announcements.schoolId, schoolId), eq(announcements.status, "published"), inArray(announcements.audience, ["everyone", audience]))).orderBy(desc(announcements.publishedAt), desc(announcements.createdAt));
 }
