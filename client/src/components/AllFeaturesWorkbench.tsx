@@ -39,7 +39,6 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
   const setPin = trpc.nsos.ops.setPickupPin.useMutation({ onSuccess: done("Pickup PIN hash saved. Raw PIN never stored."), onError: err });
   const verifyPin = trpc.nsos.ops.verifyPickupPin.useMutation({ onSuccess: r => toast[r.release ? "success" : "error"](r.release ? "PIN verified. Release and log." : "Hold child and call guardian."), onError: err });
   const deletion = trpc.nsos.ops.deletionRequest.useMutation({ onSuccess: r => { setF({ ...f, deletionId: r.requestId }); toast.success("Deletion request recorded for approval and legal review."); refresh(); }, onError: err });
-  const remarks = trpc.nsos.ops.reportRemarks.useMutation({ onSuccess: r => { toast.success(`Remarks saved. Affective: ${r.affectiveRemark} Psychomotor: ${r.psychomotorRemark}`); refresh(); }, onError: err });
   const ticket = trpc.nsos.ops.supportTicket.useMutation({ onSuccess: done("Support ticket opened in app."), onError: err });
   const ticketStatus = trpc.nsos.ops.supportTicketStatus.useMutation({ onSuccess: done("Ticket updated."), onError: err });
   const drill = trpc.nsos.ops.restoreDrill.useMutation({ onSuccess: r => { toast.success(`Restore drill passed. Checksum ${r.checksum.slice(0, 12)}..., rollback proved.`); refresh(); }, onError: err });
@@ -134,9 +133,8 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         {f.deletionId && <p className="text-xs break-all">Request ID: {f.deletionId}. Approval and synthetic execution are available to authorised staff through the privacy workflow.</p>}
       </Section>
 
-      <Section title="Report remarks, absent and exempt" hint="Affective and psychomotor traits with remarks. Absent and exempt scores are excluded from averages and shown separately, never counted as zero.">
-        <div className="grid gap-3 sm:grid-cols-2"><input aria-label="Remarks pupil ID" className={input} placeholder="Pupil ID" value={f.remarkStudent ?? ""} onChange={set("remarkStudent")} /><input aria-label="Remarks term" className={input} placeholder="Term e.g. First Term" value={f.remarkTerm ?? ""} onChange={set("remarkTerm")} /></div>
-        <button className={btn} disabled={!f.remarkStudent} onClick={() => remarks.mutate({ schoolId, studentId: num("remarkStudent"), termLabel: f.remarkTerm || "First Term", affective: { punctuality: 5, neatness: 4, honesty: 5, cooperation: 4 }, psychomotor: { handwriting: 4, sports: 3, drawing: 4 }, scores: [{ score: 80, maximumScore: 100, status: "present" }, { score: null, maximumScore: 100, status: "absent" }, { score: null, maximumScore: 100, status: "exempt" }] })}>Save sample remarks</button>
+      <Section title="Report remarks, absent and exempt" hint="Affective and psychomotor traits are rated per pupil and term in Results, above Report card print, and print on the card. Absent and exempt scores are excluded from averages and shown separately, never counted as zero.">
+        <p className="text-sm text-[#43534c]">Open Results to rate traits. Sample trait values are never saved to a real pupil record.</p>
       </Section>
 
       <Section title="In app support tickets" hint="Create, list, prioritise and update support tickets inside School OS instead of relying on email.">
