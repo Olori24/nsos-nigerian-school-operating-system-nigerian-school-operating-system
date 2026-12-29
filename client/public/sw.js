@@ -1,4 +1,4 @@
-const CACHE_NAME = "nsos-shell-v11";
+const CACHE_NAME = "nsos-shell-v12";
 const APP_SHELL = [
   "/",
   "/offline.html",

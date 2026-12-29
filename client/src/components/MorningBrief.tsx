@@ -1,8 +1,8 @@
 import { trpc } from "@/lib/trpc";
 import { buildMorningBriefProgram, morningBriefIntents, type MorningBriefIntent } from "@shared/morningBriefCore";
 import { Renderer, createLibrary, defineComponent, useTriggerAction } from "@openuidev/react-lang";
-import { ArrowRight, Sparkles } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowRight, CalendarDays, MessageCircle, Sparkles, Sun, Trophy, WalletCards } from "lucide-react";
+import React, { useMemo, useState } from "react";
 import { z } from "zod/v4";
 
 /**
@@ -18,7 +18,7 @@ function IntentButton({ label }: { label: string }) {
     <button
       type="button"
       onClick={() => trigger(label)}
-      className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0b3d33] px-5 text-sm font-extrabold text-[#f3d98b] transition hover:bg-[#0e5042] focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+      className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0b2350] px-5 text-sm font-extrabold text-white shadow-[0_12px_28px_rgba(11,35,80,.22)] transition hover:bg-[#12315f] focus:outline-none focus:ring-2 focus:ring-[#d8b45a] dark:bg-[#f0cd78] dark:text-[#0b2350] dark:hover:bg-[#d8b45a]"
     >
       {label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
     </button>
@@ -37,37 +37,44 @@ const BriefHero = defineComponent({
     outstanding: z.string(),
     absent: z.string(),
     queued: z.string(),
+    collectionRate: z.number(),
+    registerRate: z.number(),
   }),
   component: ({ props }) => (
-    <section className="overflow-hidden rounded-[1.6rem] bg-[linear-gradient(125deg,#06231d,#0b3d33_55%,#14532d)] p-6 text-white shadow-[0_24px_50px_rgba(6,35,29,.28)] sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[.22em] text-[#f3d98b]">
-          <Sparkles className="h-4 w-4" aria-hidden="true" /> Owner Morning Brief
-        </p>
-        <p className="text-[11px] font-bold text-white/60">{props.dateLabel}</p>
-      </div>
-      <h2 className="mt-4 max-w-2xl text-3xl font-black leading-tight sm:text-4xl">Good morning, {props.schoolName}.</h2>
-      <p className="mt-2 max-w-2xl text-base font-semibold text-[#f3d98b]">{props.headline}</p>
-      <ol className="mt-5 grid gap-2 sm:grid-cols-2">
-        {props.priorities.map((item, index) => (
-          <li key={item} className="flex gap-3 rounded-2xl bg-white/[.07] px-4 py-3 text-sm font-semibold leading-6">
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#f3d98b] text-[11px] font-black text-[#06231d]">{index + 1}</span>
-            {item}
-          </li>
-        ))}
-      </ol>
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          ["Fees collected", props.collected],
-          ["Fees outstanding", props.outstanding],
-          ["Absent today", props.absent],
-          ["WhatsApp waiting", props.queued],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-white/10 bg-black/20 px-4 py-4">
-            <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-white/50">{label}</p>
-            <p className="mt-1 break-words text-lg font-black leading-tight text-white sm:text-2xl">{value}</p>
-          </div>
-        ))}
+    <section className="premium-hero rounded-[1.75rem] p-5 sm:p-8">
+      <div className="relative z-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[.24em] text-[#f0cd78]">
+            <Sun className="h-4 w-4" aria-hidden="true" /> Morning Brief
+          </p>
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white"><CalendarDays className="h-3.5 w-3.5 text-[#6ee7b7]" aria-hidden="true" />{props.dateLabel}</p>
+        </div>
+        <p className="mt-6 text-[10px] font-extrabold uppercase tracking-[.24em] text-[#f0cd78]">Good morning</p>
+        <h2 className="display-face mt-1 max-w-2xl text-4xl font-semibold leading-[1.02] tracking-[-0.035em] sm:text-5xl">{props.schoolName}</h2>
+        <p className="mt-3 max-w-2xl text-base font-semibold leading-7 text-[#dbeafe]">{props.headline}</p>
+        <div className="premium-gold-rule mt-5" aria-hidden="true" />
+        <ol className="mt-5 grid gap-2.5 sm:grid-cols-2">
+          {props.priorities.map((item, index) => (
+            <li key={item} className="flex min-h-14 items-center gap-3 rounded-2xl border border-white/12 bg-white/[.08] px-4 py-3 text-sm font-semibold leading-6 backdrop-blur">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#f0cd78] text-[11px] font-black text-[#0b2350]">{index + 1}</span>
+              {item}
+            </li>
+          ))}
+        </ol>
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            ["Fees collected", props.collected, `${props.collectionRate}% collected`],
+            ["Fees outstanding", props.outstanding, "Needs follow up"],
+            ["Absent today", props.absent, `${props.registerRate}% register marked`],
+            ["WhatsApp waiting", props.queued, "Staff send by hand"],
+          ].map(([label, value, detail]) => (
+            <div key={label} className="rounded-2xl border border-white/12 bg-[#07162f]/55 px-4 py-4">
+              <p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-[#c9d5ec]">{label}</p>
+              <p className="mt-1 break-words text-xl font-black leading-tight text-white sm:text-2xl">{value}</p>
+              <p className="mt-1 text-[11px] font-bold text-[#6ee7b7]">{detail}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   ),
@@ -84,18 +91,66 @@ const BriefCard = defineComponent({
     rows: z.array(z.string()),
     actionLabel: z.string(),
   }),
-  component: ({ props }) => (
-    <section className="flex h-full flex-col rounded-[1.6rem] border border-[#e3e8dd] bg-white p-6 shadow-[0_16px_40px_rgba(20,50,40,.07)]">
-      <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-[#9a7b1e]">{props.kicker}</p>
-      <h3 className="mt-2 text-lg font-black leading-snug text-[#10231f]">{props.title}</h3>
-      <p className="mt-3 text-3xl font-black tracking-tight text-[#0b3d33]">{props.metric}</p>
-      <p className="mt-2 text-sm leading-6 text-[#5b6b61]">{props.detail}</p>
+  component: ({ props }) => {
+    const Icon = props.kicker.includes("ABSENCE") ? CalendarDays : props.kicker.includes("WHATSAPP") ? MessageCircle : props.kicker.includes("RESULTS") ? Trophy : Sparkles;
+    return (
+    <section className="premium-card flex h-full flex-col rounded-[1.6rem] p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="premium-eyebrow">{props.kicker}</p>
+          <h3 className="display-face mt-2 text-2xl font-semibold leading-tight text-[#0b2350] dark:text-white">{props.title}</h3>
+        </div>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#dff3e8] text-[#0b6b4f] dark:bg-[#0e3a2e] dark:text-[#6ee7b7]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+      </div>
+      <p className="mt-4 text-3xl font-black tracking-tight text-[#0b2350] dark:text-[#f0cd78]">{props.metric}</p>
+      <p className="mt-2 text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">{props.detail}</p>
       <ul className="mt-4 space-y-2">
         {props.rows.map(row => (
-          <li key={row} className="rounded-xl bg-[#f6f8f2] px-3.5 py-2.5 text-[13px] font-semibold leading-5 text-[#24493a]">{row}</li>
+          <li key={row} className="flex items-center gap-2.5 rounded-xl bg-[#fbf8f1] px-3.5 py-2.5 text-[13px] font-semibold leading-5 text-[#24493a] dark:bg-[#12294f] dark:text-[#d9fbe8]"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#d8b45a]" aria-hidden="true" />{row}</li>
         ))}
       </ul>
       <div className="mt-auto"><IntentButton label={props.actionLabel} /></div>
+    </section>
+    );
+  },
+});
+
+const FeeRecoveryCard = defineComponent({
+  name: "FeeRecoveryCard",
+  description: "Registered OpenUI fee recovery card with live collection ring and debtor rows.",
+  props: z.object({
+    collected: z.string(),
+    outstanding: z.string(),
+    overdue: z.string(),
+    collectionRate: z.number(),
+    rows: z.array(z.string()),
+    actionLabel: z.string(),
+  }),
+  component: ({ props }) => (
+    <section className="premium-card flex h-full flex-col overflow-hidden rounded-[1.6rem]">
+      <div className="premium-hero p-5 sm:p-6">
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-[#f0cd78]">Fee Recovery</p>
+            <p className="mt-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#c9d5ec]">Total collected</p>
+            <p className="mt-1 break-words text-3xl font-black tracking-tight">{props.collected}</p>
+            <p className="mt-2 inline-flex rounded-full bg-[#0b6b4f] px-2.5 py-1 text-[11px] font-extrabold text-white">{props.collectionRate}% of billed fees</p>
+          </div>
+          <div className="premium-donut h-24 w-24 shrink-0 sm:h-28 sm:w-28" style={{ "--premium-progress": `${props.collectionRate}%` } as React.CSSProperties} role="img" aria-label={`${props.collectionRate} percent collected`}>
+            <span className="text-xl font-black">{props.collectionRate}%</span>
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-[#fbf8f1] p-3.5 dark:bg-[#12294f]"><p className="text-[10px] font-extrabold uppercase tracking-[.13em] text-[#4d6076] dark:text-[#c9d5ec]">Outstanding</p><p className="mt-1 break-words font-black text-[#0b2350] dark:text-white">{props.outstanding}</p></div>
+          <div className="rounded-2xl bg-[#fff5f3] p-3.5 dark:bg-[#331a22]"><p className="text-[10px] font-extrabold uppercase tracking-[.13em] text-[#8a3324] dark:text-[#fda4af]">Overdue</p><p className="mt-1 break-words font-black text-[#8a3324] dark:text-[#fda4af]">{props.overdue}</p></div>
+        </div>
+        <ul className="mt-4 space-y-2">
+          {props.rows.map(row => <li key={row} className="flex items-center gap-2.5 rounded-xl border border-[#e5e0d2] px-3.5 py-2.5 text-[13px] font-semibold leading-5 text-[#24493a] dark:border-[#2c4774] dark:text-[#d9fbe8]"><WalletCards className="h-4 w-4 shrink-0 text-[#0b6b4f] dark:text-[#6ee7b7]" aria-hidden="true" />{row}</li>)}
+        </ul>
+        <div className="mt-auto"><IntentButton label={props.actionLabel} /></div>
+      </div>
     </section>
   ),
 });
@@ -103,7 +158,7 @@ const BriefCard = defineComponent({
 const MorningBriefPanel = defineComponent({
   name: "MorningBriefPanel",
   description: "Root panel holding the hero and attention cards.",
-  props: z.object({ children: z.array(z.union([BriefHero.ref, BriefCard.ref])) }),
+  props: z.object({ children: z.array(z.union([BriefHero.ref, FeeRecoveryCard.ref, BriefCard.ref])) }),
   component: ({ props, renderNode }) => {
     const [hero, ...cards] = props.children;
     return (
@@ -115,7 +170,7 @@ const MorningBriefPanel = defineComponent({
   },
 });
 
-const library = createLibrary({ root: "MorningBriefPanel", components: [MorningBriefPanel, BriefHero, BriefCard] });
+const library = createLibrary({ root: "MorningBriefPanel", components: [MorningBriefPanel, BriefHero, FeeRecoveryCard, BriefCard] });
 
 export function MorningBriefCards({ program, onNavigate, onParserError }: {
   program: string;
@@ -191,21 +246,21 @@ export function MorningBrief({ schoolId, schoolName, academics, onNavigate }: {
   }, [cash.data, desk.data, absence.data, schoolName, academics]);
 
   if (cash.isLoading || desk.isLoading || absence.isLoading) {
-    return <section aria-label="Owner Morning Brief" className="rounded-[1.6rem] bg-[#0b3d33] p-6 text-sm font-semibold text-white/80">Preparing your morning brief...</section>;
+    return <section aria-label="Owner Morning Brief" className="premium-hero rounded-[1.6rem] p-6 text-sm font-semibold text-white">Preparing your morning brief...</section>;
   }
   if (!program || parserFailed || cash.error || desk.error || absence.error) {
     return (
-      <section aria-label="Owner Morning Brief" className="rounded-[1.6rem] border border-[#e3e8dd] bg-white p-6">
-        <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-[#9a7b1e]">Owner Morning Brief</p>
-        <h2 className="mt-2 text-xl font-black text-[#10231f]">Your brief could not load safely.</h2>
-        <p className="mt-1 text-sm leading-6 text-[#5b6b61]">No numbers are shown rather than wrong numbers. Open Fees, Attendance or Communications below, or refresh.</p>
+      <section aria-label="Owner Morning Brief" className="premium-card rounded-[1.6rem] p-6">
+        <p className="text-[10px] font-extrabold uppercase tracking-[.22em] premium-eyebrow">Owner Morning Brief</p>
+        <h2 className="mt-2 display-face text-2xl font-semibold text-[#0b2350] dark:text-white">Your brief could not load safely.</h2>
+        <p className="mt-1 text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">No numbers are shown rather than wrong numbers. Open Fees, Attendance or Communications below, or refresh.</p>
       </section>
     );
   }
   return (
     <section aria-label="Owner Morning Brief">
       <MorningBriefCards program={program} onNavigate={onNavigate} onParserError={() => setParserFailed(true)} />
-      <p className="mt-3 text-[11px] font-semibold text-[#7a877d]">Live school numbers only. Cards open existing staff screens, nothing sends, publishes or posts money from the brief.</p>
+      <p className="mt-3 text-[11px] font-semibold text-[#4d6076] dark:text-[#c9d5ec]">Live school numbers only. Cards open existing staff screens, nothing sends, publishes or posts money from the brief.</p>
     </section>
   );
 }

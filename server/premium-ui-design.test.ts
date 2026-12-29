@@ -1,0 +1,68 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+function luminance(hex: string) {
+  const channels = [1, 3, 5].map(index => {
+    const value = parseInt(hex.slice(index, index + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+function contrast(foreground: string, background: string) {
+  const [light, dark] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+describe("premium School OS UI design", () => {
+  it("uses navy, gold, emerald and ivory with AA text pairs", () => {
+    const css = read("../client/src/index.css");
+    for (const hook of [".premium-school-ui", ".premium-hero", ".premium-card", ".premium-donut", ".premium-progress", ".mobile-tab-bar"]) {
+      expect(css).toContain(hook);
+    }
+    const pairs: [string, string][] = [
+      ["#0b2350", "#fbf8f1"],
+      ["#4d6076", "#ffffff"],
+      ["#ffffff", "#0b2350"],
+      ["#f0cd78", "#0b2350"],
+      ["#ffffff", "#0b6b4f"],
+      ["#073d2c", "#dff3e8"],
+      ["#f4f7ff", "#0d2247"],
+      ["#c9d5ec", "#0d2247"],
+      ["#0b2350", "#f0cd78"],
+    ];
+    for (const [foreground, background] of pairs) {
+      expect(contrast(foreground, background), `${foreground} on ${background}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("renders Morning Brief and fee recovery through registered OpenUI components", () => {
+    const brief = read("../client/src/components/MorningBrief.tsx");
+    const core = read("../shared/morningBriefCore.ts");
+    expect(brief).toContain('name: "FeeRecoveryCard"');
+    expect(brief).toContain("createLibrary");
+    expect(brief).toContain("FeeRecoveryCard.ref");
+    expect(core).toContain("fees = FeeRecoveryCard(");
+    expect(core).not.toContain("RawHTML");
+    expect(core).not.toContain("PayNow");
+  });
+
+  it("matches the chosen dashboard, fees, absence, results and bottom navigation", () => {
+    const home = read("../client/src/pages/Home.tsx");
+    const fees = read("../client/src/components/FeeDebtorCentre.tsx");
+    const absence = read("../client/src/components/AbsenceAlert.tsx");
+    const results = read("../client/src/components/OneClickResults.tsx");
+    expect(home).toContain("premium-school-ui");
+    expect(home).toContain("Search students, fees, reports...");
+    expect(home).toContain('{ id: "reports", label: "Reports", icon: FileText }');
+    expect(home).toContain("mobile-tab-bar");
+    expect(fees).toContain("Fee Recovery");
+    expect(fees).toContain("Collection by class");
+    expect(fees).toContain("premium-donut");
+    expect(absence).toContain("premium-hero");
+    expect(absence).toContain("premium-avatar");
+    expect(results).toContain("Absence &amp; Results");
+    expect(results).toContain("Publish results in one click");
+  });
+});
