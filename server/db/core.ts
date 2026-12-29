@@ -15,6 +15,7 @@ import { isLateSubmission, summariseHomework, validateHomework, type Homework, t
 import { buildTraitsRecord, normaliseTraitsPayload, summariseTraitsClass, traitsForPrint, type TraitsRecord } from "../../shared/traitsCore";
 import { cumulativePositions, cumulativeSummary, type CumulativeSummary } from "../../shared/cumulativeAverageCore";
 import { normalisePromotionRules, parentVisiblePromotion, promotionApprovalGate, promotionFinalDecision, promotionRecommendation, type PromotionDecision, type PromotionRules } from "../../shared/promotionCore";
+import { graduationApprovalGate, graduationCertificateReference, graduationFinalDecision, graduationRecommendation, normaliseGraduationRules, parentVisibleGraduation, type GraduationDecision, type GraduationRules } from "../../shared/graduationCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -5674,7 +5675,7 @@ async function getPublishedReportCards(schoolId: number, studentIds: number[]) {
 async function getFamilyPortalExtras(schoolId: number, studentIds: number[], invoiceRows: { id: number; studentId: number; status: string }[]) {
   const db = await database();
   const visibleInvoices = invoiceRows.filter(item => studentIds.includes(item.studentId) && item.status !== "draft" && item.status !== "void");
-  if (!studentIds.length) return { invoices: visibleInvoices, enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [], promotions: [] };
+  if (!studentIds.length) return { invoices: visibleInvoices, enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [], promotions: [], graduations: [] };
   const enrolmentRows = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), inArray(enrollments.studentId, studentIds), eq(enrollments.status, "active")));
   const classIds = Array.from(new Set(enrolmentRows.map(item => item.classId)));
   const invoiceIds = visibleInvoices.map(item => item.id);
@@ -5685,10 +5686,11 @@ async function getFamilyPortalExtras(schoolId: number, studentIds: number[], inv
     invoiceIds.length ? db.select().from(payments).where(and(eq(payments.schoolId, schoolId), inArray(payments.invoiceId, invoiceIds))).orderBy(desc(payments.paidOn)) : Promise.resolve([]),
   ]);
   const subjectName = new Map(subjectRows.map(item => [item.id, item.name]));
-  const [homeworkRows, submissionRows, promotionRows] = await Promise.all([
+  const [homeworkRows, submissionRows, promotionRows, graduationRows] = await Promise.all([
     opsList(schoolId, "homework"),
     opsList(schoolId, "homework_submission"),
     opsList(schoolId, "promotion"),
+    opsList(schoolId, "graduation"),
   ]);
   return {
     homework: homeworkRows
@@ -5715,13 +5717,28 @@ async function getFamilyPortalExtras(schoolId: number, studentIds: number[], inv
         targetClassName: item.targetClassName,
         approvedAt: item.approvedAt,
       })),
+    graduations: graduationRows
+      .map(row => parentVisibleGraduation(row.payload as Record<string, any>))
+      .filter((item): item is Record<string, any> => item !== null && studentIds.includes(Number(item.studentId)))
+      .map(item => ({
+        studentId: Number(item.studentId),
+        status: item.status,
+        finalDecision: item.finalDecision,
+        sessionName: item.sessionName,
+        nextSessionName: item.nextSessionName,
+        className: item.className,
+        certificateReference: item.certificateReference,
+        certificateReady: item.certificateReady,
+        graduationYear: item.graduationYear,
+        approvedAt: item.approvedAt,
+      })),
   };
 }
 
 export async function getGuardianPortal(schoolId: number, userId: number) {
   const db = await database();
   const guardian = (await db.select().from(guardians).where(and(eq(guardians.schoolId, schoolId), eq(guardians.userId, userId))).limit(1))[0];
-  if (!guardian) return { guardian: null, students: [], attendance: [], invoices: [], reportCards: [], announcements: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [], promotions: [] };
+  if (!guardian) return { guardian: null, students: [], attendance: [], invoices: [], reportCards: [], announcements: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [], promotions: [], graduations: [] };
   const wards = await db.select({ student: studentProfiles }).from(studentGuardians).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(and(eq(studentGuardians.guardianId, guardian.id), eq(studentProfiles.schoolId, schoolId)));
   const studentIds = wards.map(row => row.student.id);
   const [attendance, invoiceRows, reportCards, portalAnnouncements] = await Promise.all([
@@ -5737,7 +5754,7 @@ export async function getGuardianPortal(schoolId: number, userId: number) {
 export async function getStudentPortal(schoolId: number, userId: number) {
   const db = await database();
   const student = (await db.select().from(studentProfiles).where(and(eq(studentProfiles.schoolId, schoolId), eq(studentProfiles.userId, userId))).limit(1))[0];
-  if (!student) return { student: null, attendance: [], invoices: [], reportCards: [], announcements: [], programProgress: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [], promotions: [] };
+  if (!student) return { student: null, attendance: [], invoices: [], reportCards: [], announcements: [], programProgress: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [], promotions: [], graduations: [] };
   const [attendance, invoiceRows, reportCards, portalAnnouncements, programRows] = await Promise.all([
     db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.studentId, student.id))).orderBy(desc(attendanceRecords.attendanceDate)),
     db.select().from(invoices).where(and(eq(invoices.schoolId, schoolId), eq(invoices.studentId, student.id))).orderBy(desc(invoices.createdAt)),
@@ -6176,7 +6193,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion" | "graduation";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
@@ -7471,6 +7488,395 @@ export async function opsReversePromotions(input: PromotionOverviewInput & { act
   return { reversed: approved.length, note: "Promotion approval reversed before the new session started. Next session enrolments created by this batch were removed." };
 }
 
+
+// 11c. Graduation engine for a final year class. Recommendations never
+// graduate a pupil. Only owner or admin approval closes the enrolment,
+// marks the pupil graduated, issues a certificate reference and enrols
+// repeat pupils in the next session, with audit events throughout.
+export type GraduationOverviewInput = {
+  schoolId: number;
+  sessionId: number;
+  classId: number;
+  nextSessionId?: number | null;
+  rules?: Partial<GraduationRules>;
+};
+
+function graduationRecordId(input: { sessionId: number; classId: number; studentId: number }) {
+  return `${input.sessionId}:${input.classId}:${input.studentId}`;
+}
+
+export async function opsGraduationOverview(input: GraduationOverviewInput) {
+  const db = await database();
+  const rules = normaliseGraduationRules(input.rules);
+  const [session, nextSession, classRow, terms, enrolmentRows, subjectRows] = await Promise.all([
+    db.select().from(academicSessions).where(and(eq(academicSessions.id, input.sessionId), eq(academicSessions.schoolId, input.schoolId))).limit(1).then(rows => rows[0]),
+    input.nextSessionId
+      ? db.select().from(academicSessions).where(and(eq(academicSessions.id, input.nextSessionId), eq(academicSessions.schoolId, input.schoolId))).limit(1).then(rows => rows[0])
+      : Promise.resolve(undefined),
+    db.select().from(classes).where(and(eq(classes.id, input.classId), eq(classes.schoolId, input.schoolId))).limit(1).then(rows => rows[0]),
+    db.select().from(academicTerms).where(and(eq(academicTerms.schoolId, input.schoolId), eq(academicTerms.sessionId, input.sessionId))),
+    db.select().from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.sessionId, input.sessionId), eq(enrollments.classId, input.classId), inArray(enrollments.status, ["active", "graduated"]))),
+    db.select().from(subjects).where(eq(subjects.schoolId, input.schoolId)),
+  ]);
+  if (!session) throw new Error("Session not found in this school.");
+  if (input.nextSessionId && !nextSession) throw new Error("Next session not found in this school.");
+  if (nextSession && nextSession.id === session.id) throw new Error("Choose a different next session for repeat pupils.");
+  if (!classRow) throw new Error("Final year class not found in this school.");
+  const sortedTerms = [...terms].sort((a, b) => String(a.startsOn).localeCompare(String(b.startsOn)) || a.id - b.id);
+  const pupilIds = enrolmentRows.map(row => row.studentId);
+  const subjectMap = new Map(subjectRows.map(item => [item.id, item.name]));
+  const [studentRows, attendanceRows, invoiceRows, stored, readinessByTerm] = await Promise.all([
+    pupilIds.length ? db.select({ id: studentProfiles.id, firstName: studentProfiles.firstName, middleName: studentProfiles.middleName, lastName: studentProfiles.lastName, admissionNo: studentProfiles.admissionNo, status: studentProfiles.status, graduationYear: studentProfiles.graduationYear }).from(studentProfiles).where(and(eq(studentProfiles.schoolId, input.schoolId), inArray(studentProfiles.id, pupilIds))) : Promise.resolve([]),
+    pupilIds.length ? db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, input.schoolId), eq(attendanceRecords.classId, input.classId), inArray(attendanceRecords.studentId, pupilIds))) : Promise.resolve([]),
+    pupilIds.length ? db.select().from(invoices).where(and(eq(invoices.schoolId, input.schoolId), inArray(invoices.studentId, pupilIds))) : Promise.resolve([]),
+    opsList(input.schoolId, "graduation"),
+    Promise.all(sortedTerms.map(term => resultsReadiness(input.schoolId, term.id, input.classId))),
+  ]);
+  const cumulativeByPupil: Map<number, CumulativeForPupil> = sortedTerms.length
+    ? await cumulativeForClass({
+        schoolId: input.schoolId,
+        sessionId: input.sessionId,
+        classId: input.classId,
+        currentTermId: sortedTerms[sortedTerms.length - 1].id,
+        pupilIds,
+        subjectMap,
+      })
+    : new Map();
+  const sessionStart = String(session.startsOn).slice(0, 10);
+  const sessionEnd = String(session.endsOn).slice(0, 10);
+  const graduationYear = Number(sessionEnd.slice(0, 4)) || new Date().getFullYear();
+  const attendanceByPupil = attendanceSummary(attendanceRows
+    .filter(row => {
+      const day = String(row.attendanceDate).slice(0, 10);
+      return day >= sessionStart && day <= sessionEnd;
+    })
+    .map(row => ({ studentId: row.studentId!, status: row.status })));
+  const feeByPupil = new Map<number, number>();
+  for (const invoice of invoiceRows) {
+    if (invoice.status === "draft" || invoice.status === "void") continue;
+    const outstanding = Math.max(0, Number(invoice.total ?? 0) - Number(invoice.amountPaid ?? 0));
+    feeByPupil.set(invoice.studentId, (feeByPupil.get(invoice.studentId) ?? 0) + outstanding);
+  }
+  const savedByPupil = new Map<number, Record<string, any>>();
+  for (const rec of stored) {
+    const payload = rec.payload as Record<string, any>;
+    if (Number(payload.sessionId) === input.sessionId && Number(payload.classId) === input.classId && pupilIds.includes(Number(payload.studentId))) {
+      savedByPupil.set(Number(payload.studentId), payload);
+    }
+  }
+  const studentMap = new Map(studentRows.map(row => [row.id, row]));
+  const enrolmentByPupil = new Map(enrolmentRows.map(row => [row.studentId, row]));
+  const rows = pupilIds.flatMap(studentId => {
+    const student = studentMap.get(studentId);
+    if (!student) return [];
+    const cumulative = cumulativeByPupil.get(studentId) ?? null;
+    const unpublishedTerms = readinessByTerm.filter(item => item.publicationStatus !== "published").map(item => item.termName);
+    const termsWithNoAssessments = readinessByTerm.filter(item => item.assessmentCount === 0).map(item => item.termName);
+    const missingScores = readinessByTerm.reduce((sum, item) => sum + (item.rows.find(row => row.studentId === studentId)?.missingCount ?? 0), 0);
+    const attendance = attendanceByPupil.get(studentId) ?? null;
+    const feeOutstanding = Math.round((feeByPupil.get(studentId) ?? 0) * 100) / 100;
+    const recommendation = graduationRecommendation({
+      cumulativeAverage: cumulative?.average ?? null,
+      subjects: (cumulative?.subjects ?? []).map(subject => ({ subject: subject.subject, average: subject.average })),
+      attendanceRate: attendance?.total ? attendance.presentRate : null,
+      unpublishedTerms: sortedTerms.length ? unpublishedTerms : ["all terms"],
+      missingScores,
+      termsWithNoAssessments: sortedTerms.length ? termsWithNoAssessments : ["this session"],
+      feeOutstanding,
+      rules,
+    });
+    const saved = savedByPupil.get(studentId) ?? null;
+    const savedDecision = saved?.status === "reversed" ? null : (saved?.finalDecision as GraduationDecision | undefined) ?? null;
+    const finalDecision = graduationFinalDecision({ recommendation: recommendation.state, decision: savedDecision });
+    const clearanceWaived = Boolean(saved?.clearanceWaiverReason);
+    return [{
+      studentId,
+      name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(" "),
+      admissionNo: student.admissionNo,
+      studentStatus: student.status,
+      enrolmentStatus: enrolmentByPupil.get(studentId)?.status ?? null,
+      cumulativeAverage: cumulative?.average ?? null,
+      cumulativePosition: cumulative?.position ?? null,
+      termsCounted: cumulative?.termsCounted ?? 0,
+      subjects: cumulative?.subjects ?? [],
+      attendanceRate: attendance?.total ? attendance.presentRate : null,
+      attendanceRecords: attendance?.total ?? 0,
+      missingScores,
+      unpublishedTerms,
+      feeOutstanding,
+      certificateReady: finalDecision === "graduate" && (feeOutstanding <= 0 || clearanceWaived),
+      clearanceNote: clearanceWaived
+        ? `Fee clearance waived by recorded reason. Outstanding on issued invoices: NGN ${feeOutstanding.toLocaleString("en-NG")}.`
+        : recommendation.clearanceNote,
+      clearanceWaiverReason: saved?.clearanceWaiverReason ?? null,
+      certificateReference: saved?.certificateReference ?? graduationCertificateReference({ sessionName: session.name, className: classRow.name, admissionNo: student.admissionNo }),
+      graduationYear,
+      recommendation: recommendation.state,
+      recommendationLabel: recommendation.label,
+      reasons: recommendation.reasons,
+      coreFailures: recommendation.coreFailures,
+      finalDecision,
+      decisionReason: saved?.decisionReason ?? null,
+      status: saved?.status ?? "draft",
+    }];
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  const counts = {
+    graduate: rows.filter(row => row.recommendation === "graduate").length,
+    review: rows.filter(row => row.recommendation === "review").length,
+    repeat: rows.filter(row => row.recommendation === "repeat").length,
+    blocked: rows.filter(row => row.recommendation === "blocked").length,
+    approved: rows.filter(row => row.status === "approved").length,
+    certificateReady: rows.filter(row => row.certificateReady).length,
+  };
+  return {
+    session: { id: session.id, name: session.name, startsOn: sessionStart, endsOn: sessionEnd },
+    nextSession: nextSession ? { id: nextSession.id, name: nextSession.name, startsOn: String(nextSession.startsOn).slice(0, 10), endsOn: String(nextSession.endsOn).slice(0, 10) } : null,
+    finalClass: { id: classRow.id, name: classRow.name },
+    graduationYear,
+    terms: sortedTerms.map(term => ({ id: term.id, name: term.name })),
+    rules,
+    rows,
+    counts,
+    gate: graduationApprovalGate(rows, Boolean(nextSession)),
+    note: "Recommendations do not graduate pupils. Review decisions need a reason. Fee clearance controls certificate release, not academic graduation. Only owner or admin approval closes enrolments. Parents see approved outcomes only.",
+  };
+}
+
+export async function opsSaveGraduationDecision(input: GraduationOverviewInput & {
+  actorUserId: number;
+  studentId: number;
+  decision: GraduationDecision;
+  reason: string;
+  clearanceWaiverReason?: string;
+}) {
+  const overview = await opsGraduationOverview(input);
+  const row = overview.rows.find(item => item.studentId === input.studentId);
+  if (!row) throw new Error("Pupil is not enrolled in this final year class and session.");
+  if (row.status === "approved") throw new Error("This graduation is already approved. Reverse it before changing the decision.");
+  if (row.recommendation === "blocked") throw new Error(`This pupil is blocked: ${row.reasons.join(" ")}`);
+  const reason = input.reason.trim();
+  if ((row.recommendation === "review" || row.recommendation !== input.decision) && reason.length < 5) {
+    throw new Error("Give a clear reason for this final decision.");
+  }
+  const clearanceWaiverReason = input.clearanceWaiverReason?.trim() || null;
+  if (clearanceWaiverReason && clearanceWaiverReason.length < 5) {
+    throw new Error("Give a clear reason for the fee clearance waiver.");
+  }
+  const payload = {
+    status: "draft",
+    sessionId: input.sessionId,
+    sessionName: overview.session.name,
+    nextSessionId: overview.nextSession?.id ?? null,
+    nextSessionName: overview.nextSession?.name ?? null,
+    classId: input.classId,
+    className: overview.finalClass.name,
+    studentId: row.studentId,
+    studentName: row.name,
+    admissionNo: row.admissionNo,
+    recommendation: row.recommendation,
+    finalDecision: input.decision,
+    decisionReason: reason || null,
+    clearanceWaiverReason,
+    feeOutstanding: row.feeOutstanding,
+    certificateReady: input.decision === "graduate" && (row.feeOutstanding <= 0 || Boolean(clearanceWaiverReason)),
+    certificateReference: row.certificateReference,
+    graduationYear: overview.graduationYear,
+    cumulativeAverage: row.cumulativeAverage,
+    attendanceRate: row.attendanceRate,
+    reasons: row.reasons,
+    rules: overview.rules,
+    updatedAt: new Date().toISOString(),
+  };
+  await opsPut({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    kind: "graduation",
+    recordId: graduationRecordId(input),
+    payload,
+  });
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    eventType: "graduation_decision_saved",
+    targetType: "graduation",
+    targetId: graduationRecordId(input),
+    metadata: { decision: input.decision, recommendation: row.recommendation, override: row.recommendation !== input.decision, clearanceWaived: Boolean(clearanceWaiverReason) },
+  });
+  return { ...payload, note: "Final decision saved. No pupil has graduated yet. Owner or admin approval is still required." };
+}
+
+export async function opsApproveGraduations(input: GraduationOverviewInput & { actorUserId: number }) {
+  const overview = await opsGraduationOverview(input);
+  if (!overview.gate.ready) throw new Error(overview.gate.note);
+  const db = await database();
+  const repeating = overview.rows.filter(row => row.finalDecision === "repeat");
+  if (repeating.length && overview.nextSession) {
+    const existing = await db.select().from(enrollments).where(and(
+      eq(enrollments.schoolId, input.schoolId),
+      eq(enrollments.sessionId, overview.nextSession.id),
+      inArray(enrollments.studentId, repeating.map(row => row.studentId)),
+    ));
+    for (const prior of existing) {
+      if (prior.classId !== input.classId) {
+        const pupil = repeating.find(row => row.studentId === prior.studentId);
+        throw new Error(`${pupil?.name ?? "A repeat pupil"} already has a next session enrolment in a different class. Resolve that enrolment first.`);
+      }
+    }
+  }
+  await db.transaction(async tx => {
+    for (const row of overview.rows) {
+      if (row.finalDecision === "graduate") {
+        await tx.update(enrollments).set({
+          status: "graduated",
+          promotionNote: `Graduated from ${overview.finalClass.name} in ${overview.session.name} after owner or admin approval. Certificate reference ${row.certificateReference}.`,
+        }).where(and(
+          eq(enrollments.schoolId, input.schoolId),
+          eq(enrollments.studentId, row.studentId),
+          eq(enrollments.sessionId, input.sessionId),
+          eq(enrollments.classId, input.classId),
+        ));
+        await tx.update(studentProfiles).set({
+          status: "graduated",
+          graduationYear: overview.graduationYear,
+        }).where(and(eq(studentProfiles.schoolId, input.schoolId), eq(studentProfiles.id, row.studentId)));
+      } else if (overview.nextSession) {
+        const prior = (await tx.select().from(enrollments).where(and(
+          eq(enrollments.schoolId, input.schoolId),
+          eq(enrollments.studentId, row.studentId),
+          eq(enrollments.sessionId, overview.nextSession.id),
+        )).limit(1))[0];
+        if (!prior) {
+          await tx.insert(enrollments).values({
+            schoolId: input.schoolId,
+            studentId: row.studentId,
+            classId: input.classId,
+            sessionId: overview.nextSession.id,
+            status: "active",
+            enrolledOn: overview.nextSession.startsOn as unknown as Date,
+            promotionNote: `Repeating final year class ${overview.finalClass.name} in ${overview.nextSession.name} after owner or admin graduation approval.`,
+          });
+        }
+      }
+    }
+  });
+  const approvedAt = new Date().toISOString();
+  for (const row of overview.rows) {
+    await opsPut({
+      schoolId: input.schoolId,
+      actorUserId: input.actorUserId,
+      kind: "graduation",
+      recordId: graduationRecordId({ sessionId: input.sessionId, classId: input.classId, studentId: row.studentId }),
+      payload: {
+        status: "approved",
+        sessionId: input.sessionId,
+        sessionName: overview.session.name,
+        nextSessionId: overview.nextSession?.id ?? null,
+        nextSessionName: overview.nextSession?.name ?? null,
+        classId: input.classId,
+        className: overview.finalClass.name,
+        studentId: row.studentId,
+        studentName: row.name,
+        admissionNo: row.admissionNo,
+        recommendation: row.recommendation,
+        finalDecision: row.finalDecision,
+        decisionReason: row.decisionReason,
+        clearanceWaiverReason: row.clearanceWaiverReason,
+        feeOutstanding: row.feeOutstanding,
+        certificateReady: row.certificateReady,
+        certificateReference: row.certificateReference,
+        graduationYear: overview.graduationYear,
+        cumulativeAverage: row.cumulativeAverage,
+        attendanceRate: row.attendanceRate,
+        reasons: row.reasons,
+        rules: overview.rules,
+        approvedAt,
+        approvedBy: input.actorUserId,
+        updatedAt: approvedAt,
+      },
+    });
+  }
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    eventType: "graduations_approved",
+    targetType: "graduation_batch",
+    targetId: `${input.sessionId}:${input.classId}`,
+    metadata: {
+      pupils: overview.rows.length,
+      graduating: overview.rows.filter(row => row.finalDecision === "graduate").length,
+      repeating: repeating.length,
+      certificateReady: overview.rows.filter(row => row.certificateReady).length,
+    },
+  });
+  return {
+    approved: overview.rows.length,
+    graduating: overview.rows.filter(row => row.finalDecision === "graduate").length,
+    repeating: repeating.length,
+    certificateReady: overview.rows.filter(row => row.certificateReady).length,
+    note: "Graduation approved. Graduate enrolments are closed, alumni year is recorded, repeat pupils are enrolled for next session, and parents can now see the approved outcome.",
+  };
+}
+
+export async function opsReverseGraduations(input: GraduationOverviewInput & { actorUserId: number }) {
+  const db = await database();
+  if (input.nextSessionId) {
+    const nextSession = (await db.select().from(academicSessions).where(and(eq(academicSessions.id, input.nextSessionId), eq(academicSessions.schoolId, input.schoolId))).limit(1))[0];
+    if (!nextSession) throw new Error("Next session not found in this school.");
+    const today = new Date().toISOString().slice(0, 10);
+    if (String(nextSession.startsOn).slice(0, 10) <= today) {
+      throw new Error("The next session has started, so graduation approval can no longer be reversed here.");
+    }
+  }
+  const stored = await opsList(input.schoolId, "graduation");
+  const approved = stored
+    .map(rec => rec.payload as Record<string, any>)
+    .filter(payload => payload.status === "approved"
+      && Number(payload.sessionId) === input.sessionId
+      && Number(payload.classId) === input.classId);
+  if (!approved.length) throw new Error("No approved graduation batch was found for this selection.");
+  await db.transaction(async tx => {
+    for (const payload of approved) {
+      if (payload.finalDecision === "graduate") {
+        await tx.update(enrollments).set({ status: "active", promotionNote: null }).where(and(
+          eq(enrollments.schoolId, input.schoolId),
+          eq(enrollments.studentId, Number(payload.studentId)),
+          eq(enrollments.sessionId, input.sessionId),
+          eq(enrollments.classId, input.classId),
+        ));
+        await tx.update(studentProfiles).set({ status: "active", graduationYear: null }).where(and(
+          eq(studentProfiles.schoolId, input.schoolId),
+          eq(studentProfiles.id, Number(payload.studentId)),
+        ));
+      } else if (payload.nextSessionId) {
+        await tx.delete(enrollments).where(and(
+          eq(enrollments.schoolId, input.schoolId),
+          eq(enrollments.studentId, Number(payload.studentId)),
+          eq(enrollments.sessionId, Number(payload.nextSessionId)),
+          eq(enrollments.classId, input.classId),
+        ));
+      }
+    }
+  });
+  const reversedAt = new Date().toISOString();
+  for (const payload of approved) {
+    await opsPut({
+      schoolId: input.schoolId,
+      actorUserId: input.actorUserId,
+      kind: "graduation",
+      recordId: graduationRecordId({ sessionId: input.sessionId, classId: input.classId, studentId: Number(payload.studentId) }),
+      payload: { ...payload, status: "reversed", reversedAt, reversedBy: input.actorUserId, updatedAt: reversedAt },
+    });
+  }
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    eventType: "graduations_reversed",
+    targetType: "graduation_batch",
+    targetId: `${input.sessionId}:${input.classId}`,
+    metadata: { pupils: approved.length },
+  });
+  return { reversed: approved.length, note: "Graduation approval reversed. Graduate enrolments and pupil status are active again, and repeat next session enrolments from this batch were removed." };
+}
 
 // 12. Support tickets
 export async function opsSupportTicket(input: { schoolId: number; actorUserId: number; title: string; body: string; priority: "low" | "normal" | "high" | "urgent"; campusId?: string }) {
