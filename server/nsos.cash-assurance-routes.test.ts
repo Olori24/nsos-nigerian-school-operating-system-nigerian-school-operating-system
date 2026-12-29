@@ -8,6 +8,7 @@ vi.mock("./db", () => ({
   saveCashAssuranceReminderPolicy: vi.fn(),
   archiveCashAssuranceReminderPolicy: vi.fn(),
   proposeCashAssuranceReminder: vi.fn(),
+  queueTodaysFeeReminders: vi.fn(),
   approveCashAssuranceReminder: vi.fn(),
   cancelCashAssuranceReminder: vi.fn(),
   openCashAssuranceCase: vi.fn(),
@@ -125,6 +126,16 @@ describe("Cash Assurance Phase 1 routes", () => {
     expect(db.proposeCashAssuranceReminder).toHaveBeenCalledWith({ schoolId: 4, caseId: 81, policyId: 301, actorUserId: 12 });
     expect(db.approveCashAssuranceReminder).toHaveBeenCalledWith({ schoolId: 4, runId: 401, actorUserId: 12 });
     expect(db.recordPayment).not.toHaveBeenCalled();
+  });
+
+  it("queues today's fee reminders in one tap without dispatch or payment posting", async () => {
+    vi.mocked(db.queueTodaysFeeReminders).mockResolvedValue({ today: "2026-12-29", eligibleOverdueInvoices: 3, eligiblePromiseCases: 1, attempted: 4, capped: false, casesOpened: 2, proposalsCreated: 3, duplicates: 1, skippedPaused: 0, skippedOther: 0, dispatchEnabled: false, approvalRequired: true });
+
+    await expect(callerFor(12).nsos.cashAssurance.queueTodaysReminders({ schoolId: 4 }))
+      .resolves.toMatchObject({ proposalsCreated: 3, dispatchEnabled: false, approvalRequired: true });
+    expect(db.queueTodaysFeeReminders).toHaveBeenCalledWith({ schoolId: 4, actorUserId: 12 });
+    expect(db.recordPayment).not.toHaveBeenCalled();
+    expect(db.recordSecurityAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ eventType: "fee_debtor_reminders_queued" }));
   });
 
   it("does not expose reminder policy mutation to non-finance roles", async () => {

@@ -4,6 +4,7 @@ import { createPool, type Pool } from "mysql2";
 import { databaseConnectionOptions } from "./connectionOptions";
 import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, classPositions, cumulativeAverage, morningIntelligence, parentQueueEligibility, pickupDecision, reconcileTransfers, remarkFor, validateBulkScores, weightedSubjectResults, admissionsFunnel } from "../../shared/competitorCore";
 import { activeWindows, broadcastDelivery, errorInboxItem, mostUsedFeatures, refundDecision, refundStatusStep, supportViewDecision, type AdminFeature } from "../../shared/adminControlCore";
+import { buildFeeDebtorCentre } from "../../shared/feeDebtorCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
 export { databaseConnectionOptions } from "./connectionOptions";
@@ -4050,20 +4051,27 @@ async function addCashAssuranceEvent(input: { schoolId: number; caseId: number; 
 
 export async function listCashAssuranceData(schoolId: number) {
   const db = await database();
-  const [invoiceRows, caseRows, links, evidenceRows, promiseRows, eventRows, students] = await Promise.all([
+  const [invoiceRows, caseRows, evidenceRows, promiseRows, eventRows, students, enrollmentRows, classRows, guardianRows] = await Promise.all([
     db.select().from(invoices).where(eq(invoices.schoolId, schoolId)).orderBy(desc(invoices.updatedAt)),
     db.select().from(cashAssuranceCases).where(eq(cashAssuranceCases.schoolId, schoolId)).orderBy(desc(cashAssuranceCases.updatedAt)),
-    db.select().from(cashAssuranceCaseInvoices),
     db.select().from(paymentEvidence).where(eq(paymentEvidence.schoolId, schoolId)).orderBy(desc(paymentEvidence.createdAt)),
     db.select().from(paymentPromises).where(eq(paymentPromises.schoolId, schoolId)).orderBy(desc(paymentPromises.createdAt)),
     db.select().from(cashAssuranceEvents).where(eq(cashAssuranceEvents.schoolId, schoolId)).orderBy(desc(cashAssuranceEvents.createdAt)).limit(100),
     db.select().from(studentProfiles).where(eq(studentProfiles.schoolId, schoolId)),
+    db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.status, "active"))),
+    db.select().from(classes).where(eq(classes.schoolId, schoolId)),
+    db.select().from(guardians).where(eq(guardians.schoolId, schoolId)),
   ]);
+  const links = caseRows.length
+    ? await db.select().from(cashAssuranceCaseInvoices).where(inArray(cashAssuranceCaseInvoices.caseId, caseRows.map(item => item.id)))
+    : [];
+  const guardianLinks = students.length
+    ? await db.select().from(studentGuardians).where(inArray(studentGuardians.studentId, students.map(item => item.id)))
+    : [];
   const invoiceById = new Map(invoiceRows.map(item => [item.id, item]));
   const studentById = new Map(students.map(item => [item.id, item]));
   const linksByCase = new Map<number, typeof links>();
   for (const link of links) {
-    if (!caseRows.some(item => item.id === link.caseId)) continue;
     linksByCase.set(link.caseId, [...(linksByCase.get(link.caseId) ?? []), link]);
   }
   const cases = caseRows.map(item => {
@@ -4079,6 +4087,31 @@ export async function listCashAssuranceData(schoolId: number) {
   const outstandingInvoices = invoiceRows.filter(item => item.status !== "void").map(item => invoiceOutstanding(item));
   const today = new Date();
   const overdue = invoiceRows.filter(item => item.status !== "void" && item.dueDate && new Date(item.dueDate) < today).reduce((sum, item) => sum + invoiceOutstanding(item), 0);
+  const classNameById = new Map(classRows.map(item => [item.id, item.arm && !item.name.includes(item.arm) ? `${item.name} ${item.arm}` : item.name]));
+  const classByStudent: Record<number, string> = {};
+  for (const enrollment of [...enrollmentRows].sort((a, b) => a.id - b.id)) {
+    const className = classNameById.get(enrollment.classId);
+    if (className) classByStudent[enrollment.studentId] = className;
+  }
+  const guardianById = new Map(guardianRows.map(item => [item.id, item]));
+  const guardianByStudent: Record<number, { name: string; phone: string | null }> = {};
+  for (const link of [...guardianLinks].sort((a, b) => Number(a.isPrimary) - Number(b.isPrimary))) {
+    const guardian = guardianById.get(link.guardianId);
+    if (guardian) guardianByStudent[link.studentId] = { name: `${guardian.firstName} ${guardian.lastName}`, phone: guardian.phone };
+  }
+  const caseIdByInvoice: Record<number, number> = {};
+  for (const link of links) caseIdByInvoice[link.invoiceId] = link.caseId;
+  const lagosToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(today);
+  const debtorCentre = buildFeeDebtorCentre({
+    today: lagosToday,
+    invoices: invoiceRows,
+    students,
+    classByStudent,
+    guardianByStudent,
+    cases: caseRows,
+    caseIdByInvoice,
+    promises: promiseRows,
+  });
   return {
     dashboard: {
       outstanding: outstandingInvoices.reduce((sum, amount) => sum + amount, 0),
@@ -4087,6 +4120,7 @@ export async function listCashAssuranceData(schoolId: number) {
       highPriorityCases: cases.filter(item => isActiveCashAssuranceCase(item.status as CashAssuranceCaseStatus) && ["high", "urgent"].includes(item.priority)).length,
       evidenceUnderReview: evidenceRows.filter(item => item.status === "submitted" || item.status === "under_review").length,
     },
+    debtorCentre,
     cases,
     events: eventRows,
     paymentEvidence: evidenceRows,
@@ -4450,6 +4484,137 @@ export async function proposeCashAssuranceReminder(input: { schoolId: number; ca
     });
     return { runId, status: "proposed" as const, duplicate: false };
   });
+}
+
+/**
+ * One tap reminder queue for the fee debtor centre.
+ * Opens a controlled case for overdue invoices that have none, then creates
+ * reminder proposals for overdue invoices and promises due today or earlier.
+ * Proposals still need finance approval. Nothing is sent to any parent,
+ * no payment is posted, and disputed or paused cases are skipped.
+ */
+export async function queueTodaysFeeReminders(input: { schoolId: number; actorUserId: number }) {
+  const db = await database();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const ensurePolicy = async (name: string, triggerType: CashAssuranceReminderTrigger, template: string) => {
+    const existing = (await db.select().from(reminderPolicies).where(and(
+      eq(reminderPolicies.schoolId, input.schoolId),
+      eq(reminderPolicies.name, name),
+      eq(reminderPolicies.status, "active"),
+      eq(reminderPolicies.channel, "in_app"),
+      eq(reminderPolicies.triggerType, triggerType),
+    )).limit(1))[0];
+    if (existing) return existing.id;
+    const created = await saveCashAssuranceReminderPolicy({
+      schoolId: input.schoolId,
+      name,
+      status: "active",
+      triggerType,
+      channel: "in_app",
+      template,
+      quietHoursStart: "20:00",
+      quietHoursEnd: "08:00",
+      timezone: "Africa/Lagos",
+      actorUserId: input.actorUserId,
+    });
+    return created.policyId;
+  };
+  const overduePolicyId = await ensurePolicy(
+    "Fee debtor overdue reminder",
+    "overdue",
+    "Please contact your school finance office about an outstanding fee balance. This is a reminder only, not a payment receipt.",
+  );
+  const promisePolicyId = await ensurePolicy(
+    "Fee debtor promise reminder",
+    "promise_due",
+    "Your promised fee payment date has arrived. Please contact your school finance office. This is a reminder only, not a payment receipt.",
+  );
+
+  const [invoiceRows, caseRows, promiseRows] = await Promise.all([
+    db.select().from(invoices).where(eq(invoices.schoolId, input.schoolId)),
+    db.select().from(cashAssuranceCases).where(eq(cashAssuranceCases.schoolId, input.schoolId)),
+    db.select().from(paymentPromises).where(and(eq(paymentPromises.schoolId, input.schoolId), eq(paymentPromises.status, "open"))),
+  ]);
+  const links = caseRows.length
+    ? await db.select().from(cashAssuranceCaseInvoices).where(inArray(cashAssuranceCaseInvoices.caseId, caseRows.map(item => item.id)))
+    : [];
+  const caseById = new Map(caseRows.map(item => [item.id, item]));
+  const activeCaseByInvoice = new Map<number, (typeof caseRows)[number]>();
+  for (const link of links) {
+    const owner = caseById.get(link.caseId);
+    if (owner && isActiveCashAssuranceCase(owner.status as CashAssuranceCaseStatus)) activeCaseByInvoice.set(link.invoiceId, owner);
+  }
+  const dateOnly = (value: Date | string | null) => value ? (value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10)) : "";
+  const overdueInvoices = invoiceRows
+    .filter(item => item.status !== "void" && item.status !== "draft" && invoiceOutstanding(item) > 0.009 && dateOnly(item.dueDate) !== "" && dateOnly(item.dueDate) < today)
+    .sort((a, b) => dateOnly(a.dueDate).localeCompare(dateOnly(b.dueDate)));
+
+  const cap = 200;
+  let casesOpened = 0;
+  let proposalsCreated = 0;
+  let duplicates = 0;
+  let skippedPaused = 0;
+  let skippedOther = 0;
+  let attempted = 0;
+
+  for (const invoice of overdueInvoices) {
+    if (attempted >= cap) break;
+    attempted += 1;
+    try {
+      let owner = activeCaseByInvoice.get(invoice.id);
+      if (owner && (owner.status === "disputed" || owner.pausedReason)) {
+        skippedPaused += 1;
+        continue;
+      }
+      if (!owner) {
+        const overdueDays = Math.floor((Date.parse(today) - Date.parse(dateOnly(invoice.dueDate))) / 86400000);
+        const priority: CashAssurancePriority = overdueDays > 60 ? "urgent" : overdueDays > 30 ? "high" : "normal";
+        const opened = await openCashAssuranceCase({ schoolId: input.schoolId, studentId: invoice.studentId, invoiceId: invoice.id, priority, openedBy: input.actorUserId });
+        casesOpened += 1;
+        owner = { id: opened.caseId, status: "open", pausedReason: null } as (typeof caseRows)[number];
+        activeCaseByInvoice.set(invoice.id, owner);
+      }
+      const proposal = await proposeCashAssuranceReminder({ schoolId: input.schoolId, caseId: owner.id, policyId: overduePolicyId, actorUserId: input.actorUserId });
+      if (proposal.duplicate) duplicates += 1;
+      else proposalsCreated += 1;
+    } catch {
+      skippedOther += 1;
+    }
+  }
+
+  const promiseCaseIds = Array.from(new Set(promiseRows.filter(item => dateOnly(item.promisedOn) <= today).map(item => item.caseId)));
+  for (const caseId of promiseCaseIds) {
+    if (attempted >= cap) break;
+    const owner = caseById.get(caseId);
+    if (!owner || !isActiveCashAssuranceCase(owner.status as CashAssuranceCaseStatus)) continue;
+    attempted += 1;
+    if (owner.status === "disputed" || owner.pausedReason) {
+      skippedPaused += 1;
+      continue;
+    }
+    try {
+      const proposal = await proposeCashAssuranceReminder({ schoolId: input.schoolId, caseId, policyId: promisePolicyId, actorUserId: input.actorUserId });
+      if (proposal.duplicate) duplicates += 1;
+      else proposalsCreated += 1;
+    } catch {
+      skippedOther += 1;
+    }
+  }
+
+  return {
+    today,
+    eligibleOverdueInvoices: overdueInvoices.length,
+    eligiblePromiseCases: promiseCaseIds.length,
+    attempted,
+    capped: attempted >= cap && overdueInvoices.length + promiseCaseIds.length > attempted,
+    casesOpened,
+    proposalsCreated,
+    duplicates,
+    skippedPaused,
+    skippedOther,
+    dispatchEnabled: false as const,
+    approvalRequired: true as const,
+  };
 }
 
 export async function approveCashAssuranceReminder(input: { schoolId: number; runId: number; actorUserId: number }) {

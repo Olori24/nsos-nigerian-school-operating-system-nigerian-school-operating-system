@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, BadgeCheck, CircleDollarSign, FileClock, HandCoins, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { FeeDebtorCentre } from "@/components/FeeDebtorCentre";
 
 const inputClass = "h-10 w-full rounded-lg border border-[#dfe5df] bg-white px-3 text-sm text-[#294239] outline-none transition focus:border-[#0f5c4f]";
 const selectClass = inputClass;
@@ -59,6 +60,7 @@ export function CashAssuranceWorkbench({ schoolId, invoices, payments, students,
   const approveReminder = trpc.nsos.cashAssurance.approveReminder.useMutation({ onSuccess: async () => { toast.success("Approval recorded. Dispatch is not enabled."); await refresh(); }, onError: error => toast.error(error.message) });
   const cancelReminder = trpc.nsos.cashAssurance.cancelReminder.useMutation({ onSuccess: async () => { toast.success("Reminder proposal cancelled."); await refresh(); }, onError: error => toast.error(error.message) });
   const archiveReminderPolicy = trpc.nsos.cashAssurance.archiveReminderPolicy.useMutation({ onSuccess: async () => { toast.success("Reminder policy archived."); await refresh(); }, onError: error => toast.error(error.message) });
+  const queueTodaysReminders = trpc.nsos.cashAssurance.queueTodaysReminders.useMutation({ onSuccess: async result => { toast.success(`Reminder queue ready: ${result.proposalsCreated} new proposals, ${result.casesOpened} cases opened, ${result.duplicates} already queued today, ${result.skippedPaused} paused skipped. Approve proposals below, nothing was sent.`); await refresh(); }, onError: error => toast.error(error.message) });
 
   const eligibleInvoices = useMemo(() => invoices.filter(invoice => invoice.status !== "void" && Number(invoice.total) - Number(invoice.amountPaid) > 0.009), [invoices]);
   const selectedInvoice = eligibleInvoices.find(item => String(item.id) === invoiceId);
@@ -96,6 +98,8 @@ export function CashAssuranceWorkbench({ schoolId, invoices, payments, students,
         <Metric icon={BadgeCheck} label="Priority cases" value={String(dashboard?.highPriorityCases ?? 0)} detail="High or urgent" tone="rose" />
         <Metric icon={FileClock} label="Evidence review" value={String(dashboard?.evidenceUnderReview ?? 0)} detail="No payment posted yet" tone="sage" />
       </div>
+
+      {data.data?.debtorCentre && <FeeDebtorCentre centre={data.data.debtorCentre} opening={openCase.isPending} queueing={queueTodaysReminders.isPending} onQueueReminders={() => queueTodaysReminders.mutate({ schoolId })} onOpenCase={debtor => { if (debtor.largestInvoice) openCase.mutate({ schoolId, invoiceId: debtor.largestInvoice.id, studentId: debtor.studentId, priority: debtor.overdueDays > 60 ? "urgent" : debtor.overdueDays > 30 ? "high" : "normal" }); }} />}
 
       <div className="grid gap-5 xl:grid-cols-[.85fr_1.15fr]"><div className="rounded-2xl border border-[#e1e8e1] bg-white p-5"><p className="text-sm font-semibold text-[#294239]">Open a controlled case</p><p className="mt-1 text-xs leading-5 text-[#758079]">Link one outstanding invoice to a finance follow-up case. This does not edit the invoice, balance, or receipt history.</p><form onSubmit={submitCase} className="mt-5 grid gap-3"><LabelledField label="Outstanding invoice"><select required className={selectClass} value={invoiceId} onChange={event => setInvoiceId(event.target.value)}><option value="">Select invoice</option>{eligibleInvoices.map(invoice => <option key={invoice.id} value={invoice.id}>{invoice.invoiceNo} · {studentName(invoice.studentId)} · {currency(Number(invoice.total) - Number(invoice.amountPaid))}</option>)}</select></LabelledField><LabelledField label="Follow-up priority"><select className={selectClass} value={priority} onChange={event => setPriority(event.target.value as typeof priority)}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></LabelledField><button disabled={openCase.isPending} className="mt-1 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">{openCase.isPending ? "Opening case…" : "Open Cash Assurance case"}</button></form></div>
 
