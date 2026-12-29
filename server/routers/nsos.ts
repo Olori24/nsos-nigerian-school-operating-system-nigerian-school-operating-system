@@ -5420,6 +5420,9 @@ export const nsosRouter = router({
       .query(({ input }) =>
         db.getStudentReportCard(input.schoolId, input.studentId, input.termId)
       ),
+    reportCardBatch: managementProcedure("results.read")
+      .input(schoolInput.extend({ termId: z.number().int().positive(), classId: z.number().int().positive() }))
+      .query(({ input }) => db.getClassReportCards(input.schoolId, input.termId, input.classId)),
   }),
 
   finance: router({
