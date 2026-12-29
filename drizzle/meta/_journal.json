@@ -484,6 +484,13 @@
       "when": 1793811000000,
       "tag": "0068_auth_magic_link_purpose",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "5",
+      "when": 1798538144942,
+      "tag": "0069_cbt_ops_lookup_index",
+      "breakpoints": true
     }
   ]
 }

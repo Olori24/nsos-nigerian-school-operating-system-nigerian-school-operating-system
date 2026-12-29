@@ -23,13 +23,17 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
   const num = (k: string) => Number(f[k] || 0);
   const refresh = () => { void overview.refetch(); void group.refetch(); void tickets.refetch(); };
   const done = (msg: string) => () => { toast.success(msg); refresh(); };
+  const [cbtQuestions, setCbtQuestions] = useState<Array<{ id: string; prompt: string; options: string[]; topic?: string }>>([]);
+  const [cbtAnswers, setCbtAnswers] = useState<Record<string, number>>({});
+  const [cbtResult, setCbtResult] = useState<{ correct: number; total: number; percentage: number; expired: boolean } | null>(null);
+  const [cbtSubmitted, setCbtSubmitted] = useState(false);
 
   const feeAccount = trpc.nsos.ops.feeAccount.useMutation({ onSuccess: r => { toast.success(`Reference ${r.reference}. Synthetic only, no live collection.`); refresh(); }, onError: err });
   const consent = trpc.nsos.ops.recordConsent.useMutation({ onSuccess: done("Consent recorded."), onError: err });
   const queueMsg = trpc.nsos.ops.queueMessage.useMutation({ onSuccess: r => { toast.success(`Queued. Dispatch: ${r.dispatch}. Nothing sent.`); refresh(); }, onError: err });
   const cbt = trpc.nsos.ops.createCbtExam.useMutation({ onSuccess: r => { setF({ ...f, examId: r.examId }); toast.success(`CBT mock ready with ${r.questionCount} questions.`); refresh(); }, onError: err });
-  const cbtStart = trpc.nsos.ops.startCbtAttempt.useMutation({ onSuccess: r => { setF({ ...f, attemptId: r.attemptId }); toast.success(`Attempt started. ${r.durationMinutes} minutes, answers hidden.`); }, onError: err });
-  const cbtSubmit = trpc.nsos.ops.submitCbtAttempt.useMutation({ onSuccess: r => { toast.success(`Auto-marked: ${r.correct}/${r.total} (${r.percentage}%).`); refresh(); }, onError: err });
+  const cbtStart = trpc.nsos.ops.startCbtAttempt.useMutation({ onSuccess: r => { setF(prev => ({ ...prev, attemptId: r.attemptId })); setCbtQuestions(r.questions); setCbtAnswers({}); setCbtResult(null); setCbtSubmitted(false); toast.success(`Attempt started. ${r.durationMinutes} minutes, answer keys hidden.`); }, onError: err });
+  const cbtSubmit = trpc.nsos.ops.submitCbtAttempt.useMutation({ onSuccess: r => { setCbtSubmitted(true); setCbtResult({ correct: r.correct, total: r.total, percentage: r.percentage, expired: r.expired }); toast.success(`Auto-marked: ${r.correct}/${r.total} (${r.percentage}%).${r.expired ? " Submitted after the time limit." : ""}`); refresh(); }, onError: err });
   const timetable = trpc.nsos.ops.createTimetableEntry.useMutation({ onSuccess: r => { toast[r.created ? "success" : "error"](r.created ? "Timetable entry saved, clash free." : `Clash: ${r.clashes.map(c => c.detail).join(" ")}`); refresh(); }, onError: err });
   const payroll = trpc.nsos.ops.payrollPreview.useMutation({ onSuccess: r => { setF({ ...f, payrollId: r.recordId }); toast.success(`Payslip preview net NGN ${r.net.toLocaleString()}. Estimate only, no payout.`); refresh(); }, onError: err });
   const payrollApprove = trpc.nsos.ops.payrollApprove.useMutation({ onSuccess: done("Payroll approved for records. No payout made."), onError: err });
@@ -86,14 +90,27 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         {!!offline.length && <button className={btn} onClick={() => { setOffline([]); saveOfflineQueue([]); }}>Clear device queue after sync review</button>}
       </Section>
 
-      <Section title="CBT internal mock" hint="Question bank, timed attempt and auto marking. Internal school mock only, never an official WAEC, NECO or JAMB platform. Answer keys are never sent to the attempt screen.">
+      <Section title="CBT internal mock" hint="Question bank, pupil attempt and auto marking. Internal school mock only, never an official WAEC, NECO or JAMB platform. Answer keys are never sent to the attempt screen. There is no countdown timer or autosave yet.">
         <div className="grid gap-3 sm:grid-cols-2"><input aria-label="CBT title" className={input} placeholder="Mock title" value={f.cbtTitle ?? ""} onChange={set("cbtTitle")} /><input aria-label="CBT pupil ID" className={input} placeholder="Pupil ID" inputMode="numeric" value={f.cbtStudent ?? ""} onChange={set("cbtStudent")} /></div>
         <div className="flex flex-wrap gap-2">
           <button className={btn} onClick={() => cbt.mutate({ schoolId, title: f.cbtTitle || "Internal mock", subject: "General", durationMinutes: 30, questions: [{ id: "q1", prompt: "What is 2 + 2?", options: ["3", "4", "5"], correctIndex: 1, topic: "Number" }, { id: "q2", prompt: "Capital of Nigeria?", options: ["Lagos", "Abuja", "Kano"], correctIndex: 1, topic: "Geography" }] })}>Create sample mock</button>
-          <button className={btn} disabled={!f.examId || !f.cbtStudent} onClick={() => cbtStart.mutate({ schoolId, examId: f.examId, studentId: num("cbtStudent") })}>Start timed attempt</button>
-          <button className={btn} disabled={!f.attemptId} onClick={() => cbtSubmit.mutate({ schoolId, attemptId: f.attemptId, answers: { q1: 1, q2: 1 } })}>Submit sample answers</button>
+          <button className={btn} disabled={!f.examId || !f.cbtStudent || cbtStart.isPending} onClick={() => cbtStart.mutate({ schoolId, examId: f.examId, studentId: num("cbtStudent") })}>Start attempt</button>
+          <button className={btn} disabled={!f.attemptId || !cbtQuestions.length || cbtSubmitted || cbtSubmit.isPending} onClick={() => cbtSubmit.mutate({ schoolId, attemptId: f.attemptId, answers: cbtAnswers })}>{cbtSubmitted ? "Submitted" : cbtSubmit.isPending ? "Submitting..." : "Submit answers"}</button>
         </div>
         {f.examId && <p className="text-xs break-all">Exam ID: {f.examId}</p>}
+        {!!cbtQuestions.length && <div className="grid gap-4">
+          <p className="text-sm font-semibold text-[#24493a]" aria-live="polite">Answered {Object.keys(cbtAnswers).length} of {cbtQuestions.length} questions.</p>
+          {cbtQuestions.map((q, qi) => <fieldset key={q.id} className="grid gap-2 rounded-xl bg-[#f7faf7] p-4" disabled={cbtSubmitted || cbtSubmit.isPending}>
+            <legend className="float-left mb-2 text-sm font-bold text-[#17382e]">{qi + 1}. {q.prompt}{q.topic ? <span className="ml-2 text-xs font-semibold text-[#68776e]">{q.topic}</span> : null}</legend>
+            <div className="clear-both grid gap-2">
+              {q.options.map((option, oi) => <label key={oi} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm ${cbtAnswers[q.id] === oi ? "border-[#0f5c4f] bg-[#eef6f0] font-bold text-[#17382e]" : "border-[#dfe5df] bg-white text-[#40554b]"}`}>
+                <input type="radio" name={`cbt-${q.id}`} checked={cbtAnswers[q.id] === oi} onChange={() => setCbtAnswers(prev => ({ ...prev, [q.id]: oi }))} />
+                <span>{option}</span>
+              </label>)}
+            </div>
+          </fieldset>)}
+        </div>}
+        {cbtResult && <p className="rounded-xl bg-[#eef6f0] p-4 text-sm font-bold text-[#17382e]" role="status">Result: {cbtResult.correct} of {cbtResult.total} correct ({cbtResult.percentage}%).{cbtResult.expired ? " This attempt was submitted after the time limit, so it is marked expired." : ""}</p>}
       </Section>
 
       <Section title="Timetable clash check" hint="Teacher, class and room clashes are checked before saving. A clashing lesson is refused with the reason.">
