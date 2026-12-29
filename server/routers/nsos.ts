@@ -6083,7 +6083,7 @@ export const nsosRouter = router({
       const byKind = Object.fromEntries(Object.entries(overview.byKind).filter(([kind]) => !ADMIN_OPS_KINDS.has(kind)));
       return { ...overview, byKind, records: overview.records.filter(record => !ADMIN_OPS_KINDS.has(record.kind)) };
     }),
-    list: managementProcedure("students.read").input(schoolInput.extend({ kind: z.enum(["fee_account", "fee_webhook", "consent", "message_delivery", "cbt_exam", "cbt_attempt", "cbt_question", "teacher_copilot", "payroll_run", "transport_route", "transport_log", "campus", "pickup_pin", "deletion_request", "report_remarks", "support_ticket", "restore_drill", "refund", "usage_event", "error_resolution", "broadcast", "support_consent", "support_view", "user_deletion"]).optional() })).query(async ({ ctx, input }) => {
+    list: managementProcedure("students.read").input(schoolInput.extend({ kind: z.enum(["fee_account", "fee_webhook", "consent", "message_delivery", "cbt_exam", "cbt_attempt", "cbt_question", "teacher_copilot", "payroll_run", "transport_route", "transport_log", "campus", "pickup_pin", "deletion_request", "report_remarks", "support_ticket", "restore_drill", "refund", "usage_event", "error_resolution", "broadcast", "support_consent", "support_view", "user_deletion", "homework", "homework_submission"]).optional() })).query(async ({ ctx, input }) => {
       if (input.kind && ADMIN_OPS_KINDS.has(input.kind) && !isManagementRole(ctx.schoolRole)) throw new TRPCError({ code: "FORBIDDEN", message: "Admin records are available only to the school owner and administrators." });
       const allRows = await db.opsList(input.schoolId, input.kind);
       const rows = isManagementRole(ctx.schoolRole) ? allRows : allRows.filter(row => !ADMIN_OPS_KINDS.has(row.kind));
@@ -6115,6 +6115,10 @@ export const nsosRouter = router({
     teacherCopilotScheme: managementProcedure("academics.read").input(schoolInput.extend({ classId: z.number().int().positive(), subjectId: z.number().int().positive(), termId: z.number().int().positive().optional(), topics: z.array(z.string().max(255)).max(20).default([]), startWeek: z.number().int().min(1).max(20).optional() })).mutation(({ input }) => db.opsTeacherCopilotScheme(input)),
     teacherCopilotComments: managementProcedure("results.read").input(schoolInput.extend({ classId: z.number().int().positive(), subjectId: z.number().int().positive().optional(), termId: z.number().int().positive().optional() })).mutation(({ input }) => db.opsTeacherCopilotComments(input)),
     saveTeacherCopilot: managementProcedure("academics.write").input(schoolInput.extend({ kind: z.enum(["lesson", "scheme", "comments"]), title: z.string().min(3).max(255), body: z.string().min(40).max(20000), classId: z.number().int().positive(), subjectId: z.number().int().positive().optional(), termId: z.number().int().positive().optional(), weekNo: z.number().int().min(1).max(20).optional(), teacherId: z.number().int().positive().optional(), topic: z.string().max(255).optional() })).mutation(({ ctx, input }) => db.opsSaveTeacherCopilot({ ...input, actorUserId: ctx.user.id })),
+    homeworkOverview: managementProcedure("academics.read").input(schoolInput).query(({ input }) => db.opsHomeworkOverview(input.schoolId)),
+    createHomework: managementProcedure("academics.write").input(schoolInput.extend({ classId: z.number().int().positive(), subjectId: z.number().int().positive().optional(), title: z.string().min(3).max(200), instructions: z.string().min(5).max(4000), dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), maxScore: z.number().min(1).max(1000).optional() })).mutation(({ ctx, input }) => db.opsCreateHomework({ ...input, actorUserId: ctx.user.id })),
+    setHomeworkStatus: managementProcedure("academics.write").input(schoolInput.extend({ homeworkId: z.string().min(3).max(80), status: z.enum(["open", "closed", "archived"]) })).mutation(({ ctx, input }) => db.opsSetHomeworkStatus({ ...input, actorUserId: ctx.user.id })),
+    markHomework: managementProcedure("academics.write").input(schoolInput.extend({ submissionId: z.string().min(3).max(160), score: z.number().min(0).max(1000), feedback: z.string().max(1000).optional() })).mutation(({ ctx, input }) => db.opsMarkHomework({ ...input, actorUserId: ctx.user.id })),
     createTimetableEntry: managementProcedure("academics.write").input(schoolInput.extend({ classId: z.number().int().positive(), subjectId: z.number().int().positive(), teacherId: z.number().int().positive().optional(), dayOfWeek: z.enum(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]), startsAt: z.string().regex(/^\d{2}:\d{2}$/), endsAt: z.string().regex(/^\d{2}:\d{2}$/), room: z.string().max(80).optional() })).mutation(({ ctx, input }) => db.opsCreateTimetableEntry({ ...input, actorUserId: ctx.user.id })),
     payrollPreview: managementProcedure("finance.write").input(schoolInput.extend({ staffId: z.number().int().positive(), periodLabel: z.string().min(3).max(64), grossMonthly: z.number().positive(), pensionRate: z.number().min(0).max(0.5).optional(), otherDeductions: z.number().min(0).optional(), allowances: z.number().min(0).optional() })).mutation(({ ctx, input }) => db.opsPayrollPreview({ ...input, actorUserId: ctx.user.id })),
     payrollApprove: managementProcedure("finance.write").input(schoolInput.extend({ recordId: z.string().min(3).max(120) })).mutation(({ ctx, input }) => db.opsPayrollApprove({ ...input, actorUserId: ctx.user.id })),
@@ -6144,6 +6148,12 @@ export const nsosRouter = router({
       .query(({ ctx, input }) =>
         db.getStudentPortal(input.schoolId, ctx.user.id)
       ),
+    submitHomework: familyPortalProcedure
+      .input(schoolInput.extend({ homeworkId: z.string().min(3).max(80), studentId: z.number().int().positive(), answer: z.string().min(2).max(8000) }))
+      .mutation(({ ctx, input }) => db.submitHomeworkPortal({ ...input, userId: ctx.user.id, role: ctx.schoolRole })),
+    acknowledgeHomework: familyPortalProcedure
+      .input(schoolInput.extend({ homeworkId: z.string().min(3).max(80), studentId: z.number().int().positive() }))
+      .mutation(({ ctx, input }) => db.acknowledgeHomeworkPortal({ ...input, userId: ctx.user.id, role: ctx.schoolRole })),
     cashAssurance: familyPortalProcedure
       .input(schoolInput)
       .query(({ ctx, input }) =>
