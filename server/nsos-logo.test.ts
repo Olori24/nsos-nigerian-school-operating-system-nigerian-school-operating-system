@@ -55,6 +55,6 @@ describe("NSOS premium shield logo", () => {
     }
     const pkg = JSON.parse(read("../package.json"));
     expect(pkg.scripts.build).toContain("node scripts/write-app-icons.mjs &&");
-    expect(read("../client/public/sw.js")).toContain("nsos-shell-v10");
+    expect(read("../client/public/sw.js")).toContain("nsos-shell-v11");
   });
 });

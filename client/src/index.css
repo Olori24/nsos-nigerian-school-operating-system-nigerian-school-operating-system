@@ -123,7 +123,7 @@ button, input, select, textarea { font: inherit; }
    (Previously incomplete dark overrides left dark headline text on a dark
    background.) */
 .school-public-site { color-scheme: light; }
-.dark .school-public-site { background: #f7f5ef !important; color: #0b2350 !important; }
+.dark .school-public-site { background: #f5f7f4 !important; color: #0b2350 !important; }
 .dark .school-public-site [class*="linear-gradient"] { background-image: linear-gradient(135deg, #ffffff 0%, #f7f5ef 100%) !important; }
 .dark .school-public-site input, .dark .school-public-site select, .dark .school-public-site textarea { background-color: #ffffff !important; border-color: #c3cede !important; color: #0b2350 !important; color-scheme: light; }
 .dark .school-public-site input::placeholder, .dark .school-public-site textarea::placeholder { color: #4d6076 !important; }
@@ -234,3 +234,10 @@ input, select, textarea { color-scheme: light; }
 .dark .import-paste-panel { background-color: #0d2247 !important; border-color: #46618f !important; color: #f4f7ff !important; }
 .dark .import-paste-panel p, .dark .import-paste-panel label, .dark .import-paste-panel button { color: #f4f7ff !important; }
 .dark .import-paste-panel .font-mono { color: #c9d5ec !important; }
+
+/* Named hooks kept for website studio and biodata surfaces. */
+.dark .school-website-studio [class*="bg-[#f"], .dark .school-website-studio [class*="bg-[#e"] { background-color: #0d2247 !important; }
+.dark .school-website-studio [class*="text-[#2"], .dark .school-website-studio [class*="text-[#3"], .dark .school-website-studio [class*="text-[#4"] { color: #f4f7ff !important; }
+.dark .school-website-studio [class*="text-[#7"] { color: #c9d5ec !important; }
+.dark .biodata-field-feedback { color: #6ee7b7 !important; }
+.dark .text-\[\#294d3d\] { color: #f4f7ff !important; }
