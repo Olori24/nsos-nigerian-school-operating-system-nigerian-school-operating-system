@@ -2098,6 +2098,11 @@ export async function getStoredObjectAccessRecord(key: string): Promise<StoredOb
   return undefined;
 }
 
+export function assertMoneyAmount(amount: number, label = "Amount") {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 100_000_000) throw new Error(`${label} must be above zero and within the allowed limit.`);
+  if (Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001) throw new Error(`${label} cannot include fractions of a kobo.`);
+  return Math.round(amount * 100) / 100;
+}
 export async function upsertMembership(schoolId: number, userId: number, role: SchoolRole) {
   const db = await database();
   const existing = (await db.select().from(schoolMemberships).where(and(eq(schoolMemberships.schoolId, schoolId), eq(schoolMemberships.userId, userId))).limit(1))[0];
@@ -4271,12 +4276,15 @@ export async function updateSchoolBankAccountStatus(input: { schoolId: number; b
 }
 
 export async function createFeeStructure(input: Record<string, unknown>) {
+  assertMoneyAmount(Number(input.amount), "Fee amount");
   const db = await database(); const schoolId = Number(input.schoolId);
   if (input.termId) { const term = (await db.select({ id: academicTerms.id }).from(academicTerms).where(and(eq(academicTerms.id, Number(input.termId)), eq(academicTerms.schoolId, schoolId))).limit(1))[0]; if (!term) throw new Error("Term was not found in this school."); }
   if (input.classId) { const classRow = (await db.select({ id: classes.id }).from(classes).where(and(eq(classes.id, Number(input.classId)), eq(classes.schoolId, schoolId))).limit(1))[0]; if (!classRow) throw new Error("Class was not found in this school."); }
   return db.insert(feeStructures).values({ ...input, amount: String(input.amount), status: "active" } as typeof feeStructures.$inferInsert);
 }
 export async function createInvoice(input: { schoolId: number; studentId: number; termId?: number; issueDate: string; dueDate?: string; lineItems: { description: string; quantity: number; unitAmount: number; feeStructureId?: number }[]; discount?: number; note?: string; createdBy: number }) {
+  for (const item of input.lineItems) { if (!Number.isInteger(item.quantity) || item.quantity < 1) throw new Error("Invoice quantity must be a whole number."); if (item.unitAmount !== 0) assertMoneyAmount(item.unitAmount, "Invoice unit amount"); }
+  if (input.discount) assertMoneyAmount(input.discount, "Discount");
   const db = await database();
   const student = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(and(eq(studentProfiles.id, input.studentId), eq(studentProfiles.schoolId, input.schoolId))).limit(1))[0];
   if (!student) throw new Error("Student record was not found in this school.");
@@ -4291,7 +4299,12 @@ export async function createInvoice(input: { schoolId: number; studentId: number
   return { invoiceId };
 }
 export async function recordPayment(input: { schoolId: number; invoiceId: number; amount: number; paidOn: string; method: "cash" | "bank_transfer" | "card" | "pos" | "cheque" | "other"; reference?: string; note?: string; recordedBy: number }) {
+  assertMoneyAmount(input.amount, "Payment amount");
   const db = await database();
+  if (input.reference?.trim()) {
+    const dup = (await db.select({ id: payments.id }).from(payments).where(and(eq(payments.schoolId, input.schoolId), eq(payments.reference, input.reference.trim()))).limit(1))[0];
+    if (dup) throw new Error("This payment reference already exists. Do not post it twice.");
+  }
   const invoice = (await db.select().from(invoices).where(and(eq(invoices.id, input.invoiceId), eq(invoices.schoolId, input.schoolId))).limit(1))[0];
   if (!invoice) throw new Error("Invoice not found.");
   if (invoice.status === "void" || invoice.status === "draft" || invoice.status === "paid") throw new Error(`Payments cannot be recorded on a ${invoice.status} invoice.`);
@@ -4299,8 +4312,9 @@ export async function recordPayment(input: { schoolId: number; invoiceId: number
   const newPaid = currentPaid + input.amount;
   const total = Number(invoice.total);
   if (newPaid > total + 0.009) throw new Error("Payment exceeds the outstanding balance.");
-  await db.insert(payments).values({ schoolId: input.schoolId, invoiceId: input.invoiceId, receiptNo: makeNumber("RCT"), amount: String(input.amount), paidOn: asDate(input.paidOn)!, method: input.method, reference: input.reference, note: input.note, recordedBy: input.recordedBy });
-  await db.update(invoices).set({ amountPaid: String(newPaid), status: newPaid >= total ? "paid" : "partial" }).where(and(eq(invoices.id, input.invoiceId), eq(invoices.schoolId, input.schoolId)));
+  const updated = await db.update(invoices).set({ amountPaid: newPaid.toFixed(2), status: newPaid >= total ? "paid" : "partial" }).where(and(eq(invoices.id, input.invoiceId), eq(invoices.schoolId, input.schoolId), eq(invoices.amountPaid, invoice.amountPaid)));
+  if (Number((updated as any)[0]?.affectedRows ?? 0) !== 1) throw new Error("Invoice balance changed while recording. Refresh and retry once.");
+  await db.insert(payments).values({ schoolId: input.schoolId, invoiceId: input.invoiceId, receiptNo: makeNumber("RCT"), amount: input.amount.toFixed(2), paidOn: asDate(input.paidOn)!, method: input.method, reference: input.reference?.trim() || null, note: input.note, recordedBy: input.recordedBy });
   return { success: true, outstanding: Math.max(0, total - newPaid) };
 }
 
@@ -4320,12 +4334,16 @@ export async function bulkCreateInvoices(input: { schoolId: number; classId: num
   const enrolled = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.classId, input.classId), eq(enrollments.sessionId, term[0].sessionId), eq(enrollments.status, "active")));
   const existing = await db.select().from(invoices).where(and(eq(invoices.schoolId, input.schoolId), eq(invoices.termId, input.termId)));
   const existingItems = existing.length ? await db.select().from(invoiceLineItems).where(inArray(invoiceLineItems.invoiceId, existing.map(i => i.id))) : [];
-  const already = new Set(existing.filter(inv => existingItems.some(item => item.invoiceId === inv.id && item.feeStructureId && input.feeStructureIds.includes(item.feeStructureId))).map(inv => inv.studentId));
-  const plan = enrolled.map(e => ({ studentId: e.studentId, skip: already.has(e.studentId), total: fees.reduce((sum, f) => sum + Number(f.amount), 0) }));
+  const liveExisting = existing.filter(inv => inv.status !== "void");
+  const plan = enrolled.map(e => {
+    const billedFeeIds = new Set(existingItems.filter(item => item.feeStructureId && liveExisting.some(inv => inv.id === item.invoiceId && inv.studentId === e.studentId)).map(item => item.feeStructureId));
+    const missingFees = fees.filter(f => !billedFeeIds.has(f.id));
+    return { studentId: e.studentId, skip: missingFees.length === 0, total: missingFees.reduce((sum, f) => sum + Number(f.amount), 0), missingFeeIds: missingFees.map(f => f.id) };
+  });
   if (input.previewOnly) return { preview: true, created: 0, skipped: plan.filter(p => p.skip).length, plan };
   const createdIds: number[] = [];
   for (const row of plan.filter(p => !p.skip)) {
-    const result = await createInvoice({ schoolId: input.schoolId, studentId: row.studentId, termId: input.termId, issueDate: input.issueDate, dueDate: input.dueDate, createdBy: input.createdBy, lineItems: fees.map(f => ({ description: f.name, quantity: 1, unitAmount: Number(f.amount), feeStructureId: f.id })) });
+    const result = await createInvoice({ schoolId: input.schoolId, studentId: row.studentId, termId: input.termId, issueDate: input.issueDate, dueDate: input.dueDate, createdBy: input.createdBy, lineItems: fees.filter(f => row.missingFeeIds.includes(f.id)).map(f => ({ description: f.name, quantity: 1, unitAmount: Number(f.amount), feeStructureId: f.id })) });
     createdIds.push(result.invoiceId);
   }
   await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.createdBy, eventType: "invoices_bulk_created", targetType: "class", targetId: input.classId, metadata: { termId: input.termId, created: createdIds.length, skipped: plan.filter(p => p.skip).length } });
@@ -4333,6 +4351,7 @@ export async function bulkCreateInvoices(input: { schoolId: number; classId: num
 }
 
 export async function recordFamilyPayment(input: { schoolId: number; guardianId: number; amount: number; paidOn: string; method: "cash" | "bank_transfer" | "card" | "pos" | "cheque" | "other"; reference?: string; recordedBy: number }) {
+  assertMoneyAmount(input.amount, "Family payment amount");
   const db = await database();
   const guardian = (await db.select().from(guardians).where(and(eq(guardians.id, input.guardianId), eq(guardians.schoolId, input.schoolId))).limit(1))[0];
   if (!guardian) throw new Error("Guardian not found in this school.");
@@ -4346,7 +4365,10 @@ export async function recordFamilyPayment(input: { schoolId: number; guardianId:
   const allowed = new Set(students.map(s => s.id));
   const open = allowed.size ? await db.select().from(invoices).where(and(eq(invoices.schoolId, input.schoolId), inArray(invoices.studentId, Array.from(allowed)))) : [];
   const plan = allocateFamilyPayment(open.map(i => ({ id: i.id, studentId: i.studentId, total: Number(i.total), amountPaid: Number(i.amountPaid), dueDate: i.dueDate ? String(i.dueDate).slice(0, 10) : null, status: i.status })), input.amount);
-  if (!plan.allocations.length) throw new Error("No open sibling invoice to allocate. Keep the transfer in the exception queue.");
+  if (!plan.allocations.length) {
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.recordedBy, kind: "fee_account", recordId: `family-credit-${input.guardianId}-${Date.now()}`, payload: { guardianId: input.guardianId, creditAmount: input.amount, reference: input.reference?.trim() || null, status: "unallocated_credit", paidOn: input.paidOn, method: input.method } });
+    throw new Error("No open sibling invoice to allocate. The full amount was recorded as unallocated family credit for reconciliation.");
+  }
   const receipts: string[] = [];
   for (const alloc of plan.allocations) {
     const receiptNo = makeNumber("RCT"); receipts.push(receiptNo);
@@ -4355,6 +4377,7 @@ export async function recordFamilyPayment(input: { schoolId: number; guardianId:
     await db.update(invoices).set({ amountPaid: String(alloc.newPaid), status: alloc.settled ? "paid" : "partial" }).where(and(eq(invoices.id, alloc.invoiceId), eq(invoices.schoolId, input.schoolId)));
     void inv;
   }
+  if (plan.unallocated > 0) await opsPut({ schoolId: input.schoolId, actorUserId: input.recordedBy, kind: "fee_account", recordId: `family-credit-${input.guardianId}-${Date.now()}`, payload: { guardianId: input.guardianId, creditAmount: plan.unallocated, reference: input.reference?.trim() || null, status: "unallocated_credit", paidOn: input.paidOn, method: input.method } });
   await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.recordedBy, eventType: "family_payment_allocated", targetType: "guardian", targetId: input.guardianId, metadata: { allocations: plan.allocations.length, unallocated: plan.unallocated, method: input.method } });
   return { allocations: plan.allocations, unallocated: plan.unallocated, exception: plan.exception, receipts };
 }
@@ -4711,8 +4734,12 @@ export async function reviewPaymentEvidence(input: { schoolId: number; evidenceI
     const payment = (await db.select().from(payments).where(and(eq(payments.id, input.linkedPaymentId), eq(payments.schoolId, input.schoolId), eq(payments.invoiceId, evidence.invoiceId))).limit(1))[0];
     if (!payment || Number(payment.amount) + 0.009 < Number(evidence.amountClaimed)) throw new Error("The linked payment must be a validated payment for this invoice and cover the claimed amount.");
     linkedPaymentId = payment.id;
+    const alreadyLinked = (await db.select({ id: paymentEvidence.id }).from(paymentEvidence).where(and(eq(paymentEvidence.schoolId, input.schoolId), eq(paymentEvidence.linkedPaymentId, payment.id), eq(paymentEvidence.status, "accepted"))).limit(1))[0];
+    if (alreadyLinked) throw new Error("This payment already validates another evidence claim.");
   }
-  await db.update(paymentEvidence).set({ status: input.status, linkedPaymentId, reviewedBy: input.reviewedBy, reviewedAt: new Date(), reviewNote: input.reviewNote ?? null }).where(eq(paymentEvidence.id, evidence.id));
+  if (evidence.createdBy === input.reviewedBy) throw new Error("The person who submitted evidence cannot review it.");
+  const reviewed = await db.update(paymentEvidence).set({ status: input.status, linkedPaymentId, reviewedBy: input.reviewedBy, reviewedAt: new Date(), reviewNote: input.reviewNote ?? null }).where(and(eq(paymentEvidence.id, evidence.id), eq(paymentEvidence.schoolId, input.schoolId), eq(paymentEvidence.status, evidence.status)));
+  if (Number((reviewed as any)[0]?.affectedRows ?? 0) !== 1) throw new Error("Evidence was reviewed by someone else. Refresh.");
   const submitterMembership = (await db.select().from(schoolMemberships).where(and(eq(schoolMemberships.schoolId, input.schoolId), eq(schoolMemberships.userId, evidence.createdBy), eq(schoolMemberships.status, "active"))).limit(1))[0];
   if (submitterMembership && (submitterMembership.role === "parent" || submitterMembership.role === "student")) {
     await db.insert(familyPaymentEvidenceNotifications).values({ schoolId: input.schoolId, evidenceId: evidence.id, recipientUserId: evidence.createdBy, decision: input.status }).onDuplicateKeyUpdate({ set: { decision: input.status, readAt: null, createdAt: new Date() } });
@@ -5703,7 +5730,13 @@ export async function listAnnouncements(schoolId: number, role?: string) {
 async function listFamilyPortalAnnouncements(schoolId: number, audience: "guardians" | "students") {
   return (await database()).select().from(announcements).where(and(eq(announcements.schoolId, schoolId), eq(announcements.status, "published"), inArray(announcements.audience, ["everyone", audience]))).orderBy(desc(announcements.publishedAt), desc(announcements.createdAt));
 }
-export async function createAnnouncement(input: { schoolId: number; title: string; body: string; audience: "everyone" | "staff" | "students" | "guardians" | "class"; classId?: number; publish?: boolean; createdBy: number }) { const now = new Date(); const result = await (await database()).insert(announcements).values({ ...input, classId: input.classId, status: input.publish ? "published" : "draft", publishedAt: input.publish ? now : null }); return { announcementId: Number(result[0].insertId) }; }
+export async function createAnnouncement(input: { schoolId: number; title: string; body: string; audience: "everyone" | "staff" | "students" | "guardians" | "class"; classId?: number; publish?: boolean; createdBy: number }) {
+  if (input.audience === "class") {
+    if (!input.classId) throw new Error("Choose a class for a class announcement.");
+    const classRow = (await (await database()).select({ id: classes.id }).from(classes).where(and(eq(classes.id, input.classId), eq(classes.schoolId, input.schoolId))).limit(1))[0];
+    if (!classRow) throw new Error("Class was not found in this school.");
+  }
+  const now = new Date(); const result = await (await database()).insert(announcements).values({ ...input, classId: input.classId, status: input.publish ? "published" : "draft", publishedAt: input.publish ? now : null }); return { announcementId: Number(result[0].insertId) }; }
 export async function publishAnnouncement(schoolId: number, announcementId: number) {
   await ensureAnnouncementBelongsToSchool(schoolId, announcementId);
   await (await database()).update(announcements).set({ status: "published", publishedAt: new Date() }).where(and(eq(announcements.id, announcementId), eq(announcements.schoolId, schoolId)));
@@ -8575,13 +8608,14 @@ export async function adminRefundStep(input: { schoolId: number; actorUserId: nu
   const db = await database();
   if (input.action === "request") {
     if (!input.paymentId || !input.amount) throw new Error("Payment and refund amount are required.");
+    assertMoneyAmount(input.amount, "Refund amount");
     const payment = (await db.select().from(payments).where(and(eq(payments.id, input.paymentId), eq(payments.schoolId, input.schoolId))).limit(1))[0];
     if (!payment) throw new Error("Payment not found in this school.");
-    const prior = (await opsList(input.schoolId, "refund")).filter(r => Number(r.payload.paymentId) === input.paymentId && ["approved", "recorded_manual"].includes(String(r.payload.status))).reduce((s, r) => s + Number(r.payload.amount ?? 0), 0);
+    const prior = (await opsList(input.schoolId, "refund")).filter(r => Number(r.payload.paymentId) === input.paymentId && ["requested", "approved", "recorded_manual"].includes(String(r.payload.status))).reduce((s, r) => s + Number(r.payload.amount ?? 0), 0);
     const decision = refundDecision({ paymentAmount: Number(payment.amount), alreadyRefunded: prior, requestedAmount: input.amount });
     if (!decision.allowed) throw new Error(decision.reason);
     const refundId = randomUUID();
-    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "refund", recordId: refundId, payload: { paymentId: input.paymentId, invoiceId: payment.invoiceId, receiptNo: payment.receiptNo, amount: input.amount, reason: (input.reason ?? "Refund requested").slice(0, 500), status: "requested", providerPayout: false, requestedAt: new Date().toISOString() } });
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "refund", recordId: refundId, payload: { paymentId: input.paymentId, invoiceId: payment.invoiceId, receiptNo: payment.receiptNo, amount: input.amount, reason: (input.reason ?? "Refund requested").slice(0, 500), status: "requested", providerPayout: false, requestedBy: input.actorUserId, requestedAt: new Date().toISOString() } });
     return { refundId, status: "requested", remainingAfter: decision.remaining };
   }
   if (!input.refundId) throw new Error("Refund ID is required.");
@@ -8589,15 +8623,19 @@ export async function adminRefundStep(input: { schoolId: number; actorUserId: nu
   if (!rec) throw new Error("Refund not found in this school.");
   const next = refundStatusStep(String(rec.payload.status), input.action);
   if (!next) throw new Error(`Refund cannot move from ${rec.payload.status} with ${input.action}.`);
+  if ((input.action === "approve" || input.action === "reject") && Number(rec.payload.requestedBy ?? 0) === input.actorUserId) throw new Error("The person who requested a refund cannot approve or reject it.");
+  if (input.action === "record" && Number(rec.payload.approvedBy ?? rec.payload.decidedBy ?? 0) === input.actorUserId) throw new Error("The person who approved a refund cannot record it.");
   if (input.action === "record") {
     const invoice = (await db.select().from(invoices).where(and(eq(invoices.id, Number(rec.payload.invoiceId)), eq(invoices.schoolId, input.schoolId))).limit(1))[0];
     if (invoice) {
       const amountPaid = Math.max(0, Number(invoice.amountPaid) - Number(rec.payload.amount));
       const status = amountPaid <= 0 ? (invoice.dueDate && new Date(String(invoice.dueDate)) < new Date() ? "overdue" : "issued") : amountPaid < Number(invoice.total) ? "partial" : "paid";
-      await db.update(invoices).set({ amountPaid: amountPaid.toFixed(2), status }).where(and(eq(invoices.id, invoice.id), eq(invoices.schoolId, input.schoolId)));
+      const updated = await db.update(invoices).set({ amountPaid: amountPaid.toFixed(2), status }).where(and(eq(invoices.id, invoice.id), eq(invoices.schoolId, input.schoolId), eq(invoices.amountPaid, invoice.amountPaid)));
+      if (Number((updated as any)[0]?.affectedRows ?? 0) !== 1) throw new Error("Invoice balance changed while recording the refund. Refresh and retry once.");
+      await db.insert(payments).values({ schoolId: input.schoolId, invoiceId: invoice.id, receiptNo: makeNumber("REF"), amount: (-Number(rec.payload.amount)).toFixed(2), paidOn: asDate(new Date().toISOString().slice(0, 10))!, method: "other", reference: input.externalReference?.slice(0, 160) || `refund-${input.refundId}`, note: `Refund recorded: ${String(rec.payload.reason ?? "Refund").slice(0, 300)}`, recordedBy: input.actorUserId });
     }
   }
-  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "refund", recordId: input.refundId, payload: { ...rec.payload, status: next, externalReference: input.externalReference?.slice(0, 160) ?? rec.payload.externalReference ?? null, providerPayout: false, updatedAt: new Date().toISOString(), decidedBy: input.actorUserId } });
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "refund", recordId: input.refundId, payload: { ...rec.payload, status: next, approvedBy: input.action === "approve" ? input.actorUserId : rec.payload.approvedBy ?? null, externalReference: input.externalReference?.slice(0, 160) ?? rec.payload.externalReference ?? null, providerPayout: false, updatedAt: new Date().toISOString(), decidedBy: input.actorUserId } });
   await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: `admin_refund_${next}`, targetType: "payment", targetId: Number(rec.payload.paymentId), metadata: { amount: Number(rec.payload.amount), providerPayout: false } });
   return { refundId: input.refundId, status: next, providerPayout: false };
 }

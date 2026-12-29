@@ -89,7 +89,7 @@ export function FamilyHomework({
 
       <div className="grid gap-3 px-5 py-5 sm:px-7">
         {child.items.length ? child.items.map(item => {
-          const answer = answers[item.homework.id] ?? item.submission?.answer ?? "";
+          const answerKey = `${child.studentId}:${item.homework.id}`; const answer = answers[answerKey] ?? item.submission?.answer ?? "";
           const canSubmit = role === "student" && item.homework.status === "open" && item.submission?.status !== "marked";
           return (
             <article key={item.homework.id} className="rounded-2xl border border-[#e2e9e3] bg-[#fbfcfa] p-4">
@@ -124,7 +124,7 @@ export function FamilyHomework({
                     className="min-h-28 w-full min-w-0 rounded-xl border border-[#dfe5df] bg-white px-3 py-3 text-base sm:text-sm"
                     placeholder="Write your answer here. You can update it until your teacher marks it."
                     value={answer}
-                    onChange={e => setAnswers({ ...answers, [item.homework.id]: e.target.value })}
+                    onChange={e => setAnswers({ ...answers, [answerKey]: e.target.value })}
                   />
                   <button
                     type="button"
