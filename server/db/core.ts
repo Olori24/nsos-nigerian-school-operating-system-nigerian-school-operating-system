@@ -11,6 +11,7 @@ import { canMarkQueueItem, consentState, deskSummary, normalizeWhatsappPhone, qu
 import { absenceAlertKey, absenceAlertWindow, absenceDateLabel, absenceQueueDecision, classRegisterGaps, registerSummary, renderAbsenceAlert } from "../../shared/absenceAlertCore";
 import { auditCategory, auditCategoryCounts, auditEventLabel, backupFileName, backupFreshness, backupManifestSummary, stripSensitiveBackupFields, TRUST_ROLE_ROWS } from "../../shared/trustPackCore";
 import { buildLessonNote, buildReportComments, buildSchemeDraft, percent, type ClassSnapshot, type PupilCommentInput } from "../../shared/teacherCopilotCore";
+import { isLateSubmission, summariseHomework, validateHomework, type Homework, type HomeworkSubmission } from "../../shared/homeworkCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -5530,7 +5531,7 @@ async function getPublishedReportCards(schoolId: number, studentIds: number[]) {
 async function getFamilyPortalExtras(schoolId: number, studentIds: number[], invoiceRows: { id: number; studentId: number; status: string }[]) {
   const db = await database();
   const visibleInvoices = invoiceRows.filter(item => studentIds.includes(item.studentId) && item.status !== "draft" && item.status !== "void");
-  if (!studentIds.length) return { invoices: visibleInvoices, enrolments: [], classes: [], timetable: [], payments: [] };
+  if (!studentIds.length) return { invoices: visibleInvoices, enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [] };
   const enrolmentRows = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), inArray(enrollments.studentId, studentIds), eq(enrollments.status, "active")));
   const classIds = Array.from(new Set(enrolmentRows.map(item => item.classId)));
   const invoiceIds = visibleInvoices.map(item => item.id);
@@ -5541,7 +5542,17 @@ async function getFamilyPortalExtras(schoolId: number, studentIds: number[], inv
     invoiceIds.length ? db.select().from(payments).where(and(eq(payments.schoolId, schoolId), inArray(payments.invoiceId, invoiceIds))).orderBy(desc(payments.paidOn)) : Promise.resolve([]),
   ]);
   const subjectName = new Map(subjectRows.map(item => [item.id, item.name]));
+  const [homeworkRows, submissionRows] = await Promise.all([
+    opsList(schoolId, "homework"),
+    opsList(schoolId, "homework_submission"),
+  ]);
   return {
+    homework: homeworkRows
+      .map(row => ({ ...(row.payload as Homework), id: row.recordId }))
+      .filter(item => classIds.includes(item.classId) && item.status !== "archived"),
+    homeworkSubmissions: submissionRows
+      .map(row => ({ ...(row.payload as HomeworkSubmission), id: row.recordId }))
+      .filter(item => studentIds.includes(item.studentId)),
     invoices: visibleInvoices,
     enrolments: enrolmentRows,
     classes: classRows,
@@ -5553,7 +5564,7 @@ async function getFamilyPortalExtras(schoolId: number, studentIds: number[], inv
 export async function getGuardianPortal(schoolId: number, userId: number) {
   const db = await database();
   const guardian = (await db.select().from(guardians).where(and(eq(guardians.schoolId, schoolId), eq(guardians.userId, userId))).limit(1))[0];
-  if (!guardian) return { guardian: null, students: [], attendance: [], invoices: [], reportCards: [], announcements: [], enrolments: [], classes: [], timetable: [], payments: [] };
+  if (!guardian) return { guardian: null, students: [], attendance: [], invoices: [], reportCards: [], announcements: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [] };
   const wards = await db.select({ student: studentProfiles }).from(studentGuardians).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(and(eq(studentGuardians.guardianId, guardian.id), eq(studentProfiles.schoolId, schoolId)));
   const studentIds = wards.map(row => row.student.id);
   const [attendance, invoiceRows, reportCards, portalAnnouncements] = await Promise.all([
@@ -5569,7 +5580,7 @@ export async function getGuardianPortal(schoolId: number, userId: number) {
 export async function getStudentPortal(schoolId: number, userId: number) {
   const db = await database();
   const student = (await db.select().from(studentProfiles).where(and(eq(studentProfiles.schoolId, schoolId), eq(studentProfiles.userId, userId))).limit(1))[0];
-  if (!student) return { student: null, attendance: [], invoices: [], reportCards: [], announcements: [], programProgress: [], enrolments: [], classes: [], timetable: [], payments: [] };
+  if (!student) return { student: null, attendance: [], invoices: [], reportCards: [], announcements: [], programProgress: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [] };
   const [attendance, invoiceRows, reportCards, portalAnnouncements, programRows] = await Promise.all([
     db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.studentId, student.id))).orderBy(desc(attendanceRecords.attendanceDate)),
     db.select().from(invoices).where(and(eq(invoices.schoolId, schoolId), eq(invoices.studentId, student.id))).orderBy(desc(invoices.createdAt)),
@@ -6008,7 +6019,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
@@ -6612,6 +6623,185 @@ export async function opsSaveTeacherCopilot(input: { schoolId: number; actorUser
 }
 
 // 5. Timetable clash-validated create on the existing table
+// 6. Homework portal. Teacher sets homework per class, pupils submit typed
+// answers from the portal, parents see due work and marks for linked wards
+// only. Records are tenant scoped ops rows, no migration.
+async function homeworkRecords(schoolId: number): Promise<Homework[]> {
+  const rows = await opsList(schoolId, "homework");
+  return rows.map(r => ({ ...(r.payload as Homework), id: r.recordId }));
+}
+async function homeworkSubmissionRecords(schoolId: number): Promise<HomeworkSubmission[]> {
+  const rows = await opsList(schoolId, "homework_submission");
+  return rows.map(r => ({ ...(r.payload as HomeworkSubmission), id: r.recordId }));
+}
+export async function opsHomeworkOverview(schoolId: number) {
+  const db = await database();
+  const [classList, subjectList, homework, submissions, enrolmentRows] = await Promise.all([
+    db.select({ id: classes.id, name: classes.name, level: classes.level }).from(classes).where(and(eq(classes.schoolId, schoolId), eq(classes.status, "active"))).orderBy(classes.name).limit(200),
+    db.select({ id: subjects.id, name: subjects.name, code: subjects.code }).from(subjects).where(and(eq(subjects.schoolId, schoolId), eq(subjects.status, "active"))).orderBy(subjects.name).limit(200),
+    homeworkRecords(schoolId),
+    homeworkSubmissionRecords(schoolId),
+    db.select({ classId: enrollments.classId, studentId: enrollments.studentId }).from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.status, "active"))).limit(5000),
+  ]);
+  const classSizes = new Map<number, number>();
+  for (const row of enrolmentRows) classSizes.set(row.classId, (classSizes.get(row.classId) ?? 0) + 1);
+  const visible = homework
+    .filter(item => item.status !== "archived")
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  return {
+    classes: classList.map(item => ({ ...item, pupils: classSizes.get(item.id) ?? 0 })),
+    subjects: subjectList,
+    summary: summariseHomework(visible, submissions),
+    homework: visible.map(item => {
+      const own = submissions.filter(entry => entry.homeworkId === item.id);
+      return {
+        ...item,
+        classPupils: classSizes.get(item.classId) ?? 0,
+        submitted: own.filter(entry => entry.status === "submitted" || entry.status === "marked").length,
+        marked: own.filter(entry => entry.status === "marked").length,
+        parentSeen: own.filter(entry => entry.parentSeenAt).length,
+      };
+    }),
+    submissions: submissions
+      .filter(entry => visible.some(item => item.id === entry.homeworkId))
+      .sort((a, b) => String(b.submittedAt ?? "").localeCompare(String(a.submittedAt ?? "")))
+      .slice(0, 500),
+    note: "Pupils submit typed answers in the portal. Parents see only their linked ward homework, marks and feedback. Nothing is sent automatically.",
+  };
+}
+export async function opsCreateHomework(input: { schoolId: number; actorUserId: number; classId: number; subjectId?: number; title: string; instructions: string; dueDate: string; maxScore?: number; teacherName?: string }) {
+  const checked = validateHomework(input);
+  if (!checked.ok) throw new Error(checked.error);
+  const db = await database();
+  const cls = (await db.select().from(classes).where(and(eq(classes.id, input.classId), eq(classes.schoolId, input.schoolId))).limit(1))[0];
+  if (!cls) throw new Error("Class not found in this school.");
+  const subj = input.subjectId
+    ? (await db.select().from(subjects).where(and(eq(subjects.id, input.subjectId), eq(subjects.schoolId, input.schoolId))).limit(1))[0]
+    : null;
+  if (input.subjectId && !subj) throw new Error("Subject not found in this school.");
+  const id = randomUUID();
+  const payload: Homework = {
+    id,
+    classId: input.classId,
+    className: cls.name,
+    subjectId: input.subjectId ?? null,
+    subjectName: subj?.name ?? "General",
+    title: checked.title,
+    instructions: checked.instructions,
+    dueDate: checked.dueDate,
+    maxScore: checked.maxScore,
+    status: "open",
+    createdAt: new Date().toISOString(),
+    teacherName: input.teacherName?.slice(0, 160) ?? null,
+  };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "homework", recordId: id, payload: { ...payload } });
+  return { homeworkId: id, note: `Homework set for ${cls.name}, due ${checked.dueDate}. Pupils and parents see it in the portal.` };
+}
+export async function opsSetHomeworkStatus(input: { schoolId: number; actorUserId: number; homeworkId: string; status: "open" | "closed" | "archived" }) {
+  const rec = await opsGet(input.schoolId, "homework", input.homeworkId);
+  if (!rec) throw new Error("Homework not found in this school.");
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "homework", recordId: input.homeworkId, payload: { ...rec.payload, status: input.status } });
+  return { homeworkId: input.homeworkId, status: input.status };
+}
+export async function opsMarkHomework(input: { schoolId: number; actorUserId: number; submissionId: string; score: number; feedback?: string }) {
+  const rec = await opsGet(input.schoolId, "homework_submission", input.submissionId);
+  if (!rec) throw new Error("Submission not found in this school.");
+  const submission = rec.payload as HomeworkSubmission;
+  if (submission.status === "not_submitted" || !submission.answer) throw new Error("This pupil has not submitted an answer yet.");
+  const homework = await opsGet(input.schoolId, "homework", submission.homeworkId);
+  if (!homework) throw new Error("Homework not found in this school.");
+  const maxScore = Number((homework.payload as Homework).maxScore ?? 10);
+  if (!Number.isFinite(input.score) || input.score < 0 || input.score > maxScore) {
+    throw new Error(`Score must be between 0 and ${maxScore}.`);
+  }
+  const payload: HomeworkSubmission = {
+    ...submission,
+    id: input.submissionId,
+    status: "marked",
+    score: input.score,
+    feedback: input.feedback?.trim().slice(0, 1000) || null,
+    markedAt: new Date().toISOString(),
+  };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "homework_submission", recordId: input.submissionId, payload: { ...payload } });
+  return { submissionId: input.submissionId, score: input.score, maxScore, note: "Mark and feedback are now visible to the pupil and parent in the portal." };
+}
+async function requirePortalStudent(schoolId: number, userId: number, role: "parent" | "student", studentId: number) {
+  const db = await database();
+  const student = await requireStudent(schoolId, studentId);
+  if (role === "student") {
+    if (student.userId !== userId) throw new Error("You can only submit homework for your own record.");
+    return student;
+  }
+  const guardian = (await db.select().from(guardians).where(and(eq(guardians.schoolId, schoolId), eq(guardians.userId, userId))).limit(1))[0];
+  if (!guardian) throw new Error("Guardian record not found in this school.");
+  const link = (await db.select().from(studentGuardians).where(and(eq(studentGuardians.guardianId, guardian.id), eq(studentGuardians.studentId, studentId))).limit(1))[0];
+  if (!link) throw new Error("This learner is not linked to your guardian record.");
+  return student;
+}
+export async function submitHomeworkPortal(input: { schoolId: number; userId: number; role: "parent" | "student"; homeworkId: string; studentId: number; answer: string }) {
+  if (input.role !== "student") throw new Error("Only the pupil can submit homework. Parents can view and confirm seen.");
+  const answer = input.answer.trim();
+  if (answer.length < 2) throw new Error("Write your answer before submitting.");
+  if (answer.length > 8000) throw new Error("Answer is too long. Keep it under 8000 characters.");
+  const student = await requirePortalStudent(input.schoolId, input.userId, input.role, input.studentId);
+  const homeworkRec = await opsGet(input.schoolId, "homework", input.homeworkId);
+  if (!homeworkRec) throw new Error("Homework not found in this school.");
+  const homework = homeworkRec.payload as Homework;
+  if (homework.status !== "open") throw new Error("This homework is closed for submission.");
+  const enrolment = (await (await database()).select().from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.studentId, input.studentId), eq(enrollments.classId, homework.classId), eq(enrollments.status, "active"))).limit(1))[0];
+  if (!enrolment) throw new Error("This homework belongs to a different class.");
+  const recordId = `${input.homeworkId}:${input.studentId}`;
+  const existing = await opsGet(input.schoolId, "homework_submission", recordId);
+  const prior = existing?.payload as HomeworkSubmission | undefined;
+  if (prior?.status === "marked") throw new Error("This homework is already marked. Speak with your teacher to change it.");
+  const submittedAt = new Date().toISOString();
+  const payload: HomeworkSubmission = {
+    id: recordId,
+    homeworkId: input.homeworkId,
+    studentId: input.studentId,
+    studentName: `${student.firstName} ${student.lastName}`.trim(),
+    answer,
+    status: "submitted",
+    submittedAt,
+    late: isLateSubmission(homework.dueDate, submittedAt),
+    score: null,
+    feedback: null,
+    markedAt: null,
+    parentSeenAt: prior?.parentSeenAt ?? null,
+  };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.userId, kind: "homework_submission", recordId, payload: { ...payload } });
+  return { submissionId: recordId, late: payload.late, note: payload.late ? "Submitted after the due date. Your teacher can still mark it." : "Submitted on time. Your teacher will mark it here." };
+}
+export async function acknowledgeHomeworkPortal(input: { schoolId: number; userId: number; role: "parent" | "student"; homeworkId: string; studentId: number }) {
+  if (input.role !== "parent") throw new Error("Only a parent or guardian confirms homework seen.");
+  const student = await requirePortalStudent(input.schoolId, input.userId, input.role, input.studentId);
+  const homeworkRec = await opsGet(input.schoolId, "homework", input.homeworkId);
+  if (!homeworkRec) throw new Error("Homework not found in this school.");
+  const homework = homeworkRec.payload as Homework;
+  const enrolment = (await (await database()).select().from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.studentId, input.studentId), eq(enrollments.classId, homework.classId), eq(enrollments.status, "active"))).limit(1))[0];
+  if (!enrolment) throw new Error("This homework belongs to a different class.");
+  const recordId = `${input.homeworkId}:${input.studentId}`;
+  const existing = await opsGet(input.schoolId, "homework_submission", recordId);
+  const prior = existing?.payload as HomeworkSubmission | undefined;
+  const payload: HomeworkSubmission = prior
+    ? { ...prior, id: recordId, parentSeenAt: new Date().toISOString() }
+    : {
+        id: recordId,
+        homeworkId: input.homeworkId,
+        studentId: input.studentId,
+        studentName: `${student.firstName} ${student.lastName}`.trim(),
+        answer: null,
+        status: "not_submitted",
+        submittedAt: null,
+        late: false,
+        score: null,
+        feedback: null,
+        markedAt: null,
+        parentSeenAt: new Date().toISOString(),
+      };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.userId, kind: "homework_submission", recordId, payload: { ...payload } });
+  return { acknowledged: true, note: "Teacher can see that a parent has seen this homework." };
+}
 export async function opsCreateTimetableEntry(input: { schoolId: number; actorUserId: number; classId: number; subjectId: number; teacherId?: number; dayOfWeek: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday"; startsAt: string; endsAt: string; room?: string }) {
   const db = await database();
   const [cls, subj] = await Promise.all([

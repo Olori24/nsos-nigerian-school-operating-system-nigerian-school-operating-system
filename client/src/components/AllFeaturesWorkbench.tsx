@@ -2,6 +2,7 @@ import { trpc } from "@/lib/trpc";
 import { AdminControlWorkbench } from "@/components/AdminControlWorkbench";
 import { CbtBankWorkspace } from "@/components/CbtBankWorkspace";
 import { TeacherCopilotWorkspace } from "@/components/TeacherCopilotWorkspace";
+import { HomeworkWorkspace } from "@/components/HomeworkWorkspace";
 import { loadOfflineQueue, queueOfflineItem, saveOfflineQueue, type OfflineItem, type OfflineKind } from "@/lib/offlineQueue";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -88,6 +89,8 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
       <CbtBankWorkspace schoolId={schoolId} />
 
       <TeacherCopilotWorkspace schoolId={schoolId} />
+
+      <HomeworkWorkspace schoolId={schoolId} />
 
       <Section title="Timetable clash check" hint="Teacher, class and room clashes are checked before saving. A clashing lesson is refused with the reason.">
         <div className="grid gap-3 sm:grid-cols-3"><input aria-label="Timetable class ID" className={input} placeholder="Class ID" value={f.ttClass ?? ""} onChange={set("ttClass")} /><input aria-label="Timetable subject ID" className={input} placeholder="Subject ID" value={f.ttSubject ?? ""} onChange={set("ttSubject")} /><input aria-label="Timetable teacher ID" className={input} placeholder="Teacher staff ID" value={f.ttTeacher ?? ""} onChange={set("ttTeacher")} />
