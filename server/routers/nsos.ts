@@ -5586,6 +5586,29 @@ export const nsosRouter = router({
         });
         return result;
       }),
+    queueTodaysReminders: managementProcedure("finance.write")
+      .input(schoolInput)
+      .mutation(async ({ ctx, input }) => {
+        const result = await db.queueTodaysFeeReminders({
+          schoolId: input.schoolId,
+          actorUserId: ctx.user.id,
+        });
+        await db.recordSecurityAuditEvent({
+          schoolId: input.schoolId,
+          actorUserId: ctx.user.id,
+          eventType: "fee_debtor_reminders_queued",
+          targetType: "school",
+          targetId: input.schoolId,
+          metadata: {
+            casesOpened: result.casesOpened,
+            proposalsCreated: result.proposalsCreated,
+            duplicates: result.duplicates,
+            skippedPaused: result.skippedPaused,
+            dispatchEnabled: false,
+          },
+        });
+        return result;
+      }),
     approveReminder: managementProcedure("finance.write")
       .input(schoolInput.extend({ runId: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
