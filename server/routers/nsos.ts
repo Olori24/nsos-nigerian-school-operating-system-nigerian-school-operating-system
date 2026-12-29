@@ -5272,6 +5272,12 @@ export const nsosRouter = router({
     absenceAlerts: managementProcedure("attendance.read")
       .input(schoolInput)
       .query(({ input }) => db.getAbsenceAlerts(input.schoolId)),
+    absenceAlertOverview: managementProcedure("attendance.read")
+      .input(schoolInput.extend({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }))
+      .query(({ input }) => db.absenceAlertOverview(input.schoolId, input.date)),
+    queueAbsenceAlerts: managementProcedure("attendance.write")
+      .input(schoolInput.extend({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }))
+      .mutation(({ ctx, input }) => db.queueAbsenceAlerts({ schoolId: input.schoolId, actorUserId: ctx.user.id, dateKey: input.date })),
   }),
 
   results: router({
