@@ -133,7 +133,7 @@ export default function PublicAdmissions() {
 
   const submitApplication = (event: FormEvent) => {
     event.preventDefault();
-    submit.mutate({ shortCode, ...form, applyingForClassId: form.applyingForClassId ? Number(form.applyingForClassId) : undefined, guardianEmail: form.guardianEmail || undefined, priorSchool: supplementalData.priorSchool || undefined, dateOfBirth: supplementalData.dateOfBirth || undefined, gender: supplementalData.gender as "female" | "male" | "other" | "prefer_not_to_say" | undefined, notes: form.notes || undefined, supplementalData, declarationAccepted, documents }, {
+    submit.mutate({ shortCode, ...form, applyingForClassId: form.applyingForClassId ? Number(form.applyingForClassId) : undefined, guardianEmail: form.guardianEmail || undefined, priorSchool: supplementalData.priorSchool || undefined, dateOfBirth: supplementalData.dateOfBirth || undefined, gender: (supplementalData.gender || undefined) as "female" | "male" | "other" | "prefer_not_to_say" | undefined, notes: form.notes || undefined, supplementalData, declarationAccepted, documents }, {
       onSuccess: result => { publicDraft.clearDraft(); setDocuments([]); setSubmitted({ reference: result.applicationNo, duplicate: result.duplicate }); },
     });
   };

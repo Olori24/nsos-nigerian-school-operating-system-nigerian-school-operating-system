@@ -28,6 +28,7 @@ export function CbtBankWorkspace({ schoolId }: { schoolId: number }) {
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<{ submittedAttempts: number; hardest: { questionId: string; prompt: string; topic: string | null; attempts: number; correctRate: number | null }[] } | null>(null);
   const submittedRef = useRef(false);
+  const answersRef = useRef<Record<string, number>>({});
 
   const importQuestions = trpc.nsos.ops.importCbtQuestions.useMutation({ onSuccess: r => { toast.success(`${r.imported} questions added to the bank.${r.skipped.length ? ` ${r.skipped.length} skipped.` : ""}`); setPreview(null); void bank.refetch(); }, onError: err });
   const archive = trpc.nsos.ops.archiveCbtQuestion.useMutation({ onSuccess: () => { toast.success("Question archived. Past exams stay unchanged."); void bank.refetch(); }, onError: err });
@@ -35,10 +36,10 @@ export function CbtBankWorkspace({ schoolId }: { schoolId: number }) {
   const start = trpc.nsos.ops.startCbtAttempt.useMutation({ onSuccess: r => { submittedRef.current = false; setAttempt(r as Attempt); setAnswers({}); setRemaining(r.remainingSeconds); localStorage.setItem(`nsos-cbt-attempt-${schoolId}`, r.attemptId); toast.success("Attempt started. Questions and options are shuffled for this pupil."); }, onError: err });
   const resume = trpc.nsos.ops.resumeCbtAttempt.useQuery({ schoolId, attemptId: localStorage.getItem(`nsos-cbt-attempt-${schoolId}`) ?? "" }, { enabled: false });
   const save = trpc.nsos.ops.saveCbtAnswers.useMutation({ onSuccess: r => setSavedAt(new Date(r.savedAt).toLocaleTimeString()), onError: err });
-  const submit = trpc.nsos.ops.submitCbtAttempt.useMutation({ onSuccess: r => { submittedRef.current = true; setAttempt(prev => prev ? { ...prev, status: "submitted", result: r } : prev); localStorage.removeItem(`nsos-cbt-attempt-${schoolId}`); toast.success(`Auto-marked: ${r.correct}/${r.total} (${r.percentage}%).`); }, onError: err });
+  const submit = trpc.nsos.ops.submitCbtAttempt.useMutation({ onSuccess: r => { submittedRef.current = true; setAttempt(prev => prev ? { ...prev, status: "submitted", result: r } : prev); localStorage.removeItem(`nsos-cbt-attempt-${schoolId}`); localStorage.removeItem(`nsos-cbt-answers-${r.attemptId ?? ""}`); if (attempt) localStorage.removeItem(`nsos-cbt-answers-${attempt.attemptId}`); toast.success(`Auto-marked: ${r.correct}/${r.total} (${r.percentage}%).`); }, onError: err });
   const analyse = trpc.nsos.ops.cbtItemAnalysis.useQuery({ schoolId, examId }, { enabled: false });
 
-  const doSubmit = () => { if (attempt && !submittedRef.current && !submit.isPending) submit.mutate({ schoolId, attemptId: attempt.attemptId, answers }); };
+  const doSubmit = () => { if (attempt && !submittedRef.current && !submit.isPending) submit.mutate({ schoolId, attemptId: attempt.attemptId, answers: answersRef.current }); };
   useEffect(() => {
     if (!attempt || attempt.status === "submitted") return;
     const t = setInterval(() => setRemaining(prev => { if (prev <= 1) { clearInterval(t); doSubmit(); return 0; } return prev - 1; }), 1000);
@@ -47,7 +48,7 @@ export function CbtBankWorkspace({ schoolId }: { schoolId: number }) {
   }, [attempt?.attemptId, attempt?.status]);
   useEffect(() => {
     if (!attempt || attempt.status === "submitted" || !Object.keys(answers).length) return;
-    localStorage.setItem(`nsos-cbt-answers-${attempt.attemptId}`, JSON.stringify(answers));
+    answersRef.current = answers; localStorage.setItem(`nsos-cbt-answers-${attempt.attemptId}`, JSON.stringify(answers));
     const t = setTimeout(() => save.mutate({ schoolId, attemptId: attempt.attemptId, answers }), 800);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,7 +120,7 @@ export function CbtBankWorkspace({ schoolId }: { schoolId: number }) {
         <h4 className="font-black text-[#17382e]">3. Pupil attempt</h4>
         <div className="mt-3 flex flex-wrap gap-2">
           <input aria-label="CBT pupil ID" className={`${input} max-w-44`} placeholder="Pupil ID" inputMode="numeric" value={studentId} onChange={e => setStudentId(e.target.value)} />
-          <button className={btn} disabled={!examId || !studentId || start.isPending} onClick={() => start.mutate({ schoolId, examId, studentId: Number(studentId) })}>Start attempt</button>
+          <button className={btn} disabled={!examId || !studentId || start.isPending || (!!attempt && attempt.status !== "submitted")} onClick={() => start.mutate({ schoolId, examId, studentId: Number(studentId) })}>Start attempt</button>
           <button className={ghost} onClick={() => void resumeAttempt()}>Resume saved attempt</button>
           <button className={ghost} disabled={!examId || analyse.isFetching} onClick={() => void analyse.refetch().then(r => r.data && setAnalysis(r.data))}>Item analysis</button>
         </div>
