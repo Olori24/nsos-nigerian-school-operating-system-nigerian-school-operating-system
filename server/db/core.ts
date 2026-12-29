@@ -7,6 +7,7 @@ import { activeWindows, broadcastDelivery, errorInboxItem, mostUsedFeatures, ref
 import { buildFeeDebtorCentre } from "../../shared/feeDebtorCore";
 import { buildResultsReadiness } from "../../shared/resultsCore";
 import { canMarkQueueItem, consentState, deskSummary, normalizeWhatsappPhone, queueDecision, renderWhatsappTemplate, whatsappLink, type ConsentState, type WhatsappDeskTemplateKey } from "../../shared/whatsappDeskCore";
+import { absenceAlertKey, absenceAlertWindow, absenceDateLabel, absenceQueueDecision, classRegisterGaps, registerSummary, renderAbsenceAlert } from "../../shared/absenceAlertCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
 export { databaseConnectionOptions } from "./connectionOptions";
@@ -5915,6 +5916,120 @@ export async function whatsappDeskMark(input: { schoolId: number; actorUserId: n
   await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "message_delivery", recordId: String(input.messageId), payload: { ...existing.payload, status: input.action, sent: input.action === "sent_manual", markedAt: now.toISOString(), markedBy: input.actorUserId } });
   await (await database()).update(messageLogs).set(input.action === "sent_manual" ? { status: "sent", sentAt: now } : { status: "failed" }).where(and(eq(messageLogs.id, input.messageId), eq(messageLogs.schoolId, input.schoolId), eq(messageLogs.channel, "whatsapp")));
   return { messageId: input.messageId, status: input.action };
+}
+
+// 2c. Absence alert before 9am. Reads today's register, lists absent pupils
+// with their guardians, and queues one consent checked WhatsApp desk message
+// per guardian per pupil per day. Manual first: nothing sends automatically.
+type AbsenceAlertRow = {
+  studentId: number; studentName: string; admissionNo: string; className: string | null; absentDays30: number;
+  guardianId: number | null; guardianName: string | null; relationship: string | null; phone: string | null;
+  consent: ConsentState; alertStatus: string | null;
+  decision: ReturnType<typeof absenceQueueDecision>; body: string | null;
+};
+export async function absenceAlertOverview(schoolId: number, dateKey?: string) {
+  const db = await database();
+  const window = absenceAlertWindow();
+  const date = dateKey && /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey : window.date;
+  const fromDate = new Date(`${date}T00:00:00.000Z`);
+  fromDate.setUTCDate(fromDate.getUTCDate() - 30);
+  const [schoolRows, enrolmentRows, classRows, recordRows, recentAbsent, consentRecords, deliveryRecords] = await Promise.all([
+    db.select({ name: schools.name }).from(schools).where(eq(schools.id, schoolId)).limit(1),
+    db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.status, "active"))),
+    db.select().from(classes).where(eq(classes.schoolId, schoolId)),
+    db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.attendeeType, "student"), eq(attendanceRecords.attendanceDate, asDate(date)!))),
+    db.select({ studentId: attendanceRecords.studentId, absentDays: sql<number>`count(*)` }).from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.attendeeType, "student"), eq(attendanceRecords.status, "absent"), sql`${attendanceRecords.attendanceDate} >= ${fromDate}`)).groupBy(attendanceRecords.studentId),
+    opsList(schoolId, "consent"),
+    opsList(schoolId, "message_delivery"),
+  ]);
+  const className = new Map(classRows.map(c => [c.id, c.name]));
+  const enrolledIds = Array.from(new Set(enrolmentRows.map(e => e.studentId)));
+  const classByStudent = new Map(enrolmentRows.map(e => [e.studentId, e.classId]));
+  const records = recordRows.filter(r => r.studentId).map(r => ({ studentId: r.studentId!, status: r.status, classId: r.classId }));
+  const absentIds = Array.from(new Set(records.filter(r => r.status === "absent").map(r => r.studentId)));
+  const [studentRows, linkRows] = await Promise.all([
+    absentIds.length ? db.select().from(studentProfiles).where(and(eq(studentProfiles.schoolId, schoolId), inArray(studentProfiles.id, absentIds))) : Promise.resolve([]),
+    absentIds.length ? db.select({ studentId: studentGuardians.studentId, guardianId: guardians.id, firstName: guardians.firstName, lastName: guardians.lastName, relationship: guardians.relationship, phone: guardians.phone, isPrimary: studentGuardians.isPrimary }).from(studentGuardians).innerJoin(guardians, eq(studentGuardians.guardianId, guardians.id)).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(and(eq(studentProfiles.schoolId, schoolId), eq(guardians.schoolId, schoolId), inArray(studentGuardians.studentId, absentIds))) : Promise.resolve([]),
+  ]);
+  const consentByGuardian = new Map<number, ConsentState>();
+  for (const rec of consentRecords) if (rec.payload.channel === "whatsapp") consentByGuardian.set(Number(rec.payload.guardianId), consentState(rec.payload));
+  const alertStatus = new Map<string, string>();
+  for (const rec of deliveryRecords) {
+    if (rec.payload.template !== "absence_alert" || rec.payload.absenceDate !== date) continue;
+    const key = absenceAlertKey({ guardianId: Number(rec.payload.guardianId), studentId: Number(rec.payload.studentId), dateKey: date });
+    if (rec.payload.status === "queued" || rec.payload.status === "sent_manual") alertStatus.set(key, String(rec.payload.status));
+  }
+  const absentDays = new Map(recentAbsent.filter(r => r.studentId).map(r => [r.studentId!, Number(r.absentDays)]));
+  const studentById = new Map(studentRows.map(s => [s.id, s]));
+  const guardiansByStudent = new Map<number, typeof linkRows>();
+  for (const link of linkRows) {
+    const list = guardiansByStudent.get(link.studentId) ?? [];
+    list.push(link);
+    guardiansByStudent.set(link.studentId, list);
+  }
+  const schoolName = schoolRows[0]?.name ?? "School";
+  const rows: AbsenceAlertRow[] = absentIds.flatMap((studentId): AbsenceAlertRow[] => {
+    const student = studentById.get(studentId);
+    if (!student) return [];
+    const studentName = `${student.firstName} ${student.lastName}`;
+    const record = records.find(r => r.studentId === studentId);
+    const klass = className.get(record?.classId ?? classByStudent.get(studentId) ?? -1) ?? null;
+    const links = (guardiansByStudent.get(studentId) ?? []).sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
+    if (!links.length) {
+      return [{ studentId, studentName, admissionNo: student.admissionNo, className: klass, absentDays30: absentDays.get(studentId) ?? 1, guardianId: null, guardianName: null, relationship: null, phone: null, consent: "not_recorded" as ConsentState, alertStatus: null, decision: absenceQueueDecision({ hasGuardian: false, consent: "not_recorded", phone: null, existingStatus: null }), body: null }];
+    }
+    return links.map(link => {
+      const consent = consentByGuardian.get(link.guardianId) ?? "not_recorded" as ConsentState;
+      const existing = alertStatus.get(absenceAlertKey({ guardianId: link.guardianId, studentId, dateKey: date })) ?? null;
+      return {
+        studentId, studentName, admissionNo: student.admissionNo, className: klass, absentDays30: absentDays.get(studentId) ?? 1,
+        guardianId: link.guardianId, guardianName: `${link.firstName} ${link.lastName}`, relationship: link.relationship, phone: link.phone,
+        consent, alertStatus: existing,
+        decision: absenceQueueDecision({ hasGuardian: true, consent, phone: link.phone, existingStatus: existing }),
+        body: renderAbsenceAlert({ guardianFirstName: link.firstName, studentName, className: klass, schoolName, dateKey: date, isToday: date === window.date }),
+      };
+    });
+  }).sort((a, b) => b.absentDays30 - a.absentDays30 || a.studentName.localeCompare(b.studentName));
+  const byClass = new Map<number, number[]>();
+  for (const e of enrolmentRows) {
+    const list = byClass.get(e.classId) ?? [];
+    if (!list.includes(e.studentId)) list.push(e.studentId);
+    byClass.set(e.classId, list);
+  }
+  return {
+    date,
+    dateLabel: absenceDateLabel(date),
+    isToday: date === window.date,
+    window,
+    schoolName,
+    register: registerSummary({ enrolledStudentIds: enrolledIds, records }),
+    classGaps: classRegisterGaps({ classes: Array.from(byClass.entries()).map(([classId, studentIds]) => ({ classId, className: className.get(classId) ?? `Class ${classId}`, studentIds })), records }).slice(0, 20),
+    absentPupils: absentIds.length,
+    rows: rows.slice(0, 500),
+    readyToQueue: rows.filter(r => r.decision.queue).length,
+    alreadyQueued: rows.filter(r => r.alertStatus === "queued").length,
+    alreadySent: rows.filter(r => r.alertStatus === "sent_manual").length,
+    manualFirst: true as const,
+    note: "Queue before 9am Lagos time, then open each WhatsApp link in Communications, send, and mark sent. Nothing sends automatically. Excused pupils are never alerted.",
+  };
+}
+
+export async function queueAbsenceAlerts(input: { schoolId: number; actorUserId: number; dateKey?: string }) {
+  const overview = await absenceAlertOverview(input.schoolId, input.dateKey);
+  const queued: { studentId: number; guardianId: number; messageId: number }[] = [];
+  const skipped: { studentId: number; studentName: string; guardianName: string | null; reason: string }[] = [];
+  for (const row of overview.rows.slice(0, 200)) {
+    if (!row.decision.queue || !row.guardianId || !row.body) {
+      skipped.push({ studentId: row.studentId, studentName: row.studentName, guardianName: row.guardianName, reason: row.decision.queue ? "not_ready" : row.decision.reason });
+      continue;
+    }
+    const created = await (await database()).insert(messageLogs).values({ schoolId: input.schoolId, channel: "whatsapp", audience: "guardians", subject: "absence_alert", body: row.body, recipientCount: 1, status: "queued", createdBy: input.actorUserId });
+    const messageId = Number(created[0].insertId);
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "message_delivery", recordId: String(messageId), payload: { guardianId: row.guardianId, studentId: row.studentId, absenceDate: overview.date, channel: "whatsapp", template: "absence_alert", status: "queued", dispatch: "manual_click_to_send", sent: false } });
+    queued.push({ studentId: row.studentId, guardianId: row.guardianId, messageId });
+  }
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: "absence_alerts_queued", targetType: "message_queue", targetId: queued[0]?.messageId ?? 0, metadata: { date: overview.date, queued: queued.length, skipped: skipped.length, manualFirst: true, autoSent: false } });
+  return { date: overview.date, queued, skipped, sent: false as const, note: "Queued into the parent WhatsApp desk in Communications. Open each link, send, then mark sent. Nothing was sent automatically." };
 }
 
 // 4. CBT
