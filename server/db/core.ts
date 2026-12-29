@@ -8,6 +8,7 @@ import { buildFeeDebtorCentre } from "../../shared/feeDebtorCore";
 import { buildResultsReadiness } from "../../shared/resultsCore";
 import { canMarkQueueItem, consentState, deskSummary, normalizeWhatsappPhone, queueDecision, renderWhatsappTemplate, whatsappLink, type ConsentState, type WhatsappDeskTemplateKey } from "../../shared/whatsappDeskCore";
 import { absenceAlertKey, absenceAlertWindow, absenceDateLabel, absenceQueueDecision, classRegisterGaps, registerSummary, renderAbsenceAlert } from "../../shared/absenceAlertCore";
+import { auditCategory, auditCategoryCounts, auditEventLabel, backupFileName, backupFreshness, backupManifestSummary, stripSensitiveBackupFields, TRUST_ROLE_ROWS } from "../../shared/trustPackCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
 export { databaseConnectionOptions } from "./connectionOptions";
@@ -4049,20 +4050,138 @@ export async function proprietorMorning(schoolId: number) {
   return { today, collectionRate, invoiced, collected, ageing, absentToday: absent.length, repeatAbsence: absent.filter(a => a.priority === "high").length, parentQueueOpen: queued.length, funnel, decisions: morningIntelligence({ collectionRate, arrearsOver30: Number(ageing.days31to60) + Number(ageing.over60), absentToday: absent.length, repeatAbsence: absent.filter(a => a.priority === "high").length, pickupExceptions: 0, parentQueueOpen: queued.length, admissionsAwaitingReview: Number(funnel.counts.submitted) + Number(funnel.counts.under_review) }) };
 }
 
-export async function exportSchoolData(schoolId: number, actorUserId: number) {
+// Trust pack backup tables. Every row is school scoped; the two link tables
+// without a schoolId are joined back to this school's pupils and invoices.
+// Secrets are never selected: no provider credentials, no bank account
+// numbers, no sign in links, no sessions.
+async function schoolBackupTables(schoolId: number, countsOnly = false) {
   const db = await database();
-  const [students, guardianRows, classRows, invoiceRows, paymentRows, attendanceRows, assessmentRows, scoreRows] = await Promise.all([
-    db.select().from(studentProfiles).where(eq(studentProfiles.schoolId, schoolId)),
-    db.select().from(guardians).where(eq(guardians.schoolId, schoolId)),
-    db.select().from(classes).where(eq(classes.schoolId, schoolId)),
-    db.select().from(invoices).where(eq(invoices.schoolId, schoolId)),
-    db.select().from(payments).where(eq(payments.schoolId, schoolId)),
-    db.select().from(attendanceRecords).where(eq(attendanceRecords.schoolId, schoolId)),
-    db.select().from(assessments).where(eq(assessments.schoolId, schoolId)),
-    db.select().from(scores).where(eq(scores.schoolId, schoolId)),
+  const scoped = [
+    ["sessions", "Academic sessions", academicSessions],
+    ["terms", "Academic terms", academicTerms],
+    ["departments", "Departments", departments],
+    ["staff", "Staff profiles", staffProfiles],
+    ["guardians", "Guardians", guardians],
+    ["students", "Pupils", studentProfiles],
+    ["classes", "Classes", classes],
+    ["subjects", "Subjects", subjects],
+    ["classSubjects", "Class subjects", classSubjects],
+    ["enrollments", "Enrolments", enrollments],
+    ["timetable", "Timetable entries", timetableEntries],
+    ["attendance", "Attendance records", attendanceRecords],
+    ["assessments", "Assessments", assessments],
+    ["scores", "Scores", scores],
+    ["resultPublications", "Result publications", resultPublications],
+    ["feeStructures", "Fee structures", feeStructures],
+    ["invoices", "Invoices", invoices],
+    ["payments", "Payments", payments],
+    ["announcements", "Announcements", announcements],
+    ["messageLogs", "Message logs", messageLogs],
+    ["admissions", "Admissions applications", admissionsApplications],
+    ["memberships", "School memberships and roles", schoolMemberships],
+    ["auditEvents", "Audit trail", securityAuditEvents],
+  ] as const;
+  const [schoolRows, scopedRows, guardianLinks, invoiceLines] = await Promise.all([
+    db.select({ id: schools.id, name: schools.name }).from(schools).where(eq(schools.id, schoolId)).limit(1),
+    Promise.all(scoped.map(([, , table]) => countsOnly ? db.select({ id: (table as any).id }).from(table as any).where(eq((table as any).schoolId, schoolId)) : db.select().from(table as any).where(eq((table as any).schoolId, schoolId)))),
+    db.select({ id: studentGuardians.id, studentId: studentGuardians.studentId, guardianId: studentGuardians.guardianId, isPrimary: studentGuardians.isPrimary, createdAt: studentGuardians.createdAt })
+      .from(studentGuardians)
+      .innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id))
+      .innerJoin(guardians, eq(studentGuardians.guardianId, guardians.id))
+      .where(and(eq(studentProfiles.schoolId, schoolId), eq(guardians.schoolId, schoolId))),
+    db.select({ id: invoiceLineItems.id, invoiceId: invoiceLineItems.invoiceId, feeStructureId: invoiceLineItems.feeStructureId, description: invoiceLineItems.description, quantity: invoiceLineItems.quantity, unitAmount: invoiceLineItems.unitAmount, lineTotal: invoiceLineItems.lineTotal })
+      .from(invoiceLineItems)
+      .innerJoin(invoices, eq(invoiceLineItems.invoiceId, invoices.id))
+      .where(eq(invoices.schoolId, schoolId)),
   ]);
-  await recordSecurityAuditEvent({ schoolId, actorUserId, eventType: "school_data_exported", targetType: "school", targetId: schoolId, metadata: { students: students.length, invoices: invoiceRows.length } });
-  return { exportedAt: new Date().toISOString(), schoolId, students, guardians: guardianRows, classes: classRows, invoices: invoiceRows, payments: paymentRows, attendance: attendanceRows, assessments: assessmentRows, scores: scoreRows, deletion: "Deletion and retention requests require owner confirmation and legal review. This export does not delete anything." };
+  const tables: Record<string, unknown[]> = {};
+  const manifest: { key: string; label: string; records: number }[] = scoped.map(([key, label], index) => {
+    tables[key] = stripSensitiveBackupFields(scopedRows[index] as unknown[]);
+    return { key, label, records: (scopedRows[index] as unknown[]).length };
+  });
+  tables.studentGuardians = stripSensitiveBackupFields(guardianLinks);
+  manifest.push({ key: "studentGuardians", label: "Pupil guardian links", records: guardianLinks.length });
+  tables.invoiceLineItems = stripSensitiveBackupFields(invoiceLines);
+  manifest.push({ key: "invoiceLineItems", label: "Invoice line items", records: invoiceLines.length });
+  return { schoolName: schoolRows[0]?.name ?? "School", tables, manifest };
+}
+
+export async function exportSchoolData(schoolId: number, actorUserId: number) {
+  const exportedAt = new Date().toISOString();
+  const { schoolName, tables, manifest } = await schoolBackupTables(schoolId);
+  const summary = backupManifestSummary(manifest);
+  const checksum = createHash("sha256").update(canonicalJson(tables)).digest("hex");
+  await recordSecurityAuditEvent({ schoolId, actorUserId, eventType: "school_data_exported", targetType: "school", targetId: schoolId, metadata: { tables: summary.tables, totalRecords: summary.totalRecords, checksum: checksum.slice(0, 16) } });
+  return {
+    format: "nsos-school-backup",
+    version: 1,
+    exportedAt,
+    schoolId,
+    schoolName,
+    fileName: backupFileName(schoolName, exportedAt),
+    manifest,
+    summary,
+    checksum,
+    tables,
+    // Backwards compatible top level keys for older callers.
+    students: tables.students,
+    guardians: tables.guardians,
+    classes: tables.classes,
+    invoices: tables.invoices,
+    payments: tables.payments,
+    attendance: tables.attendance,
+    assessments: tables.assessments,
+    scores: tables.scores,
+    note: "Keep this file somewhere safe. It holds pupil, guardian, fee and score records. It never holds passwords, provider credentials or bank account numbers. This export does not delete anything.",
+    deletion: "Deletion and retention requests require owner confirmation and legal review. This export does not delete anything.",
+  };
+}
+
+/** Trust pack overview: backup freshness, audit trail with names, roles. Owner and admin routes only. */
+export async function trustPackOverview(schoolId: number) {
+  const db = await database();
+  const [schoolRows, auditRows, membershipRows, lastExportRows] = await Promise.all([
+    db.select({ name: schools.name }).from(schools).where(eq(schools.id, schoolId)).limit(1),
+    db.select().from(securityAuditEvents).where(eq(securityAuditEvents.schoolId, schoolId)).orderBy(desc(securityAuditEvents.occurredAt)).limit(200),
+    db.select().from(schoolMemberships).where(eq(schoolMemberships.schoolId, schoolId)),
+    db.select({ occurredAt: securityAuditEvents.occurredAt }).from(securityAuditEvents)
+      .where(and(eq(securityAuditEvents.schoolId, schoolId), eq(securityAuditEvents.eventType, "school_data_exported")))
+      .orderBy(desc(securityAuditEvents.occurredAt)).limit(1),
+  ]);
+  const userIds = Array.from(new Set([...membershipRows.map(m => m.userId), ...auditRows.map(a => a.actorUserId).filter((id): id is number => Boolean(id))]));
+  const userRows = userIds.length
+    ? await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, userIds))
+    : [];
+  const userById = new Map(userRows.map(u => [u.id, u]));
+  const sevenDaysAgo = Date.now() - 7 * 24 * 3_600_000;
+  const recent = auditRows.filter(row => row.occurredAt.getTime() >= sevenDaysAgo);
+  const { manifest } = await schoolBackupTables(schoolId, true);
+  return {
+    schoolName: schoolRows[0]?.name ?? "School",
+    backup: backupFreshness(lastExportRows[0]?.occurredAt ?? null),
+    manifest,
+    manifestSummary: backupManifestSummary(manifest),
+    audit: {
+      totalShown: auditRows.length,
+      last7Days: recent.length,
+      categoryCounts7Days: auditCategoryCounts(recent),
+      events: auditRows.slice(0, 100).map(row => ({
+        id: row.id,
+        eventType: row.eventType,
+        label: auditEventLabel(row.eventType),
+        category: auditCategory(row.eventType),
+        targetType: row.targetType,
+        targetId: row.targetId,
+        actorName: row.actorUserId ? (userById.get(row.actorUserId)?.name ?? "School user") : "System",
+        metadata: row.metadata,
+        occurredAt: row.occurredAt.toISOString(),
+      })),
+    },
+    people: membershipRows
+      .map(m => ({ userId: m.userId, name: userById.get(m.userId)?.name ?? "School user", email: userById.get(m.userId)?.email ?? null, role: m.role, status: m.status }))
+      .sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name)),
+    roleRows: TRUST_ROLE_ROWS,
+  };
 }
 
 

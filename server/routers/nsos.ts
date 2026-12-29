@@ -5555,8 +5555,9 @@ export const nsosRouter = router({
     pickupRegister: managementProcedure("students.read").input(schoolInput.extend({ studentId: z.number().int().positive() })).query(({ input }) => db.pickupRegister(input.schoolId, input.studentId)),
     recordPickup: managementProcedure("students.write").input(schoolInput.extend({ studentId: z.number().int().positive(), guardianId: z.number().int().positive().optional(), guardianApprovedChange: z.boolean().optional(), note: z.string().max(1000).optional() })).mutation(({ ctx, input }) => db.recordPickupRelease({ ...input, actorUserId: ctx.user.id })),
     queueParentMessage: managementProcedure("students.write").input(schoolInput.extend({ guardianId: z.number().int().positive(), kind: z.enum(["transactional", "marketing"]), subject: z.string().min(2).max(255), body: z.string().min(2).max(2000), consentTransactional: z.boolean(), consentMarketing: z.boolean(), optedOut: z.boolean().optional() })).mutation(({ ctx, input }) => db.queueParentMessage({ ...input, createdBy: ctx.user.id })),
-    exportSchool: managementProcedure("students.read").input(schoolInput).query(({ ctx, input }) => db.exportSchoolData(input.schoolId, ctx.user.id)),
-    auditEvents: managementProcedure("students.read").input(schoolInput).query(({ input }) => db.listSecurityAuditEvents(input.schoolId, 50)),
+    pack: schoolAdminProcedure.input(schoolInput).query(({ input }) => db.trustPackOverview(input.schoolId)),
+    exportSchool: schoolAdminProcedure.input(schoolInput).query(({ ctx, input }) => db.exportSchoolData(input.schoolId, ctx.user.id)),
+    auditEvents: schoolAdminProcedure.input(schoolInput).query(({ input }) => db.listSecurityAuditEvents(input.schoolId, 50)),
   }),
 
   cashAssurance: router({
