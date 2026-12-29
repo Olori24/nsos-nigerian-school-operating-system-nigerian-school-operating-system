@@ -6,6 +6,7 @@ import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, 
 import { activeWindows, broadcastDelivery, errorInboxItem, mostUsedFeatures, refundDecision, refundStatusStep, supportViewDecision, type AdminFeature } from "../../shared/adminControlCore";
 import { buildFeeDebtorCentre } from "../../shared/feeDebtorCore";
 import { buildResultsReadiness } from "../../shared/resultsCore";
+import { reportPrintGate, reportSubjectRow, reportVerification, safeHttpsImageUrl, safePrintColour } from "../../shared/reportCardPrintCore";
 import { canMarkQueueItem, consentState, deskSummary, normalizeWhatsappPhone, queueDecision, renderWhatsappTemplate, whatsappLink, type ConsentState, type WhatsappDeskTemplateKey } from "../../shared/whatsappDeskCore";
 import { absenceAlertKey, absenceAlertWindow, absenceDateLabel, absenceQueueDecision, classRegisterGaps, registerSummary, renderAbsenceAlert } from "../../shared/absenceAlertCore";
 import { auditCategory, auditCategoryCounts, auditEventLabel, backupFileName, backupFreshness, backupManifestSummary, stripSensitiveBackupFields, TRUST_ROLE_ROWS } from "../../shared/trustPackCore";
@@ -3818,6 +3819,64 @@ export async function publishResultsOneClick(schoolId: number, termId: number, c
   return { success: true, pupilCount: readiness.pupilCount, assessmentCount: readiness.assessmentCount, enteredScores: readiness.enteredScores, className: readiness.className, termName: readiness.termName };
 }
 
+async function reportCardBranding(schoolId: number) {
+  const db = await database();
+  const [school, template, website] = await Promise.all([
+    db.select().from(schools).where(eq(schools.id, schoolId)).limit(1).then(rows => rows[0]),
+    db.select().from(schoolDocumentTemplates).where(eq(schoolDocumentTemplates.schoolId, schoolId)).limit(1).then(rows => rows[0]),
+    db.select().from(schoolWebsites).where(eq(schoolWebsites.schoolId, schoolId)).limit(1).then(rows => rows[0]),
+  ]);
+  if (!school) throw new Error("School not found.");
+  let websiteLogoUrl: string | null = null;
+  if (website?.logoMediaId) {
+    const media = (await db.select({ url: schoolWebsiteMedia.url }).from(schoolWebsiteMedia)
+      .where(and(eq(schoolWebsiteMedia.schoolId, schoolId), eq(schoolWebsiteMedia.id, website.logoMediaId), eq(schoolWebsiteMedia.purpose, "logo"))).limit(1))[0];
+    websiteLogoUrl = media?.url ?? null;
+  }
+  const content = (website?.websiteContent ?? {}) as { principalName?: string; principalTitle?: string };
+  return {
+    schoolName: school.name,
+    schoolCode: school.shortCode,
+    tagline: template?.headerTagline?.trim() || null,
+    address: template?.headerAddressLine?.trim() || school.address || school.state || null,
+    contact: template?.headerContactLine?.trim() || [school.phone, school.email].filter(Boolean).join("  ·  ") || null,
+    logoUrl: safeHttpsImageUrl(template?.headerLogoUrl) ?? safeHttpsImageUrl(websiteLogoUrl) ?? safeHttpsImageUrl(school.logoUrl),
+    primaryColour: safePrintColour(website?.primaryColor),
+    principalName: content.principalName?.trim() || null,
+    principalTitle: content.principalTitle?.trim() || "Principal",
+  };
+}
+
+function buildPrintableCard(input: {
+  branding: Awaited<ReturnType<typeof reportCardBranding>>;
+  student: { id: number; firstName: string; middleName?: string | null; lastName: string; admissionNo: string; avatarUrl?: string | null; gender?: string | null };
+  termName: string; sessionName: string | null; className: string; classTeacherName: string | null;
+  subjects: { subjectId: number; subject: string; total: number | null; entries: any[] }[];
+  subjectPositions: Map<number, number | null>;
+  gradeScales: { label: string; minPercentage: number; maxPercentage: number; remark?: string | null }[];
+  average: number | null; position: number | null; classSize: number;
+  attendance: ReturnType<typeof attendanceSummary> extends Map<number, infer V> ? V | null : null;
+  publicationStatus: string; nextTermStartsOn: string | null;
+}) {
+  const subjectRows = input.subjects.map(sub => reportSubjectRow(sub, input.gradeScales, input.subjectPositions.get(sub.subjectId) ?? null));
+  const missingCount = subjectRows.reduce((sum, row) => sum + row.missing, 0);
+  const gate = reportPrintGate({ publicationStatus: input.publicationStatus, missingCount, subjectCount: subjectRows.length, average: input.average });
+  const pupilName = [input.student.firstName, input.student.middleName, input.student.lastName].filter(Boolean).join(" ");
+  const verification = reportVerification({
+    schoolCode: input.branding.schoolCode, schoolName: input.branding.schoolName, pupilName,
+    admissionNo: input.student.admissionNo, className: input.className, termName: input.termName,
+    sessionName: input.sessionName, average: input.average, position: input.position, publicationStatus: input.publicationStatus,
+  });
+  return {
+    branding: input.branding,
+    pupil: { id: input.student.id, name: pupilName, admissionNo: input.student.admissionNo, avatarUrl: safeHttpsImageUrl(input.student.avatarUrl), gender: input.student.gender ?? null },
+    termName: input.termName, sessionName: input.sessionName, className: input.className, classTeacherName: input.classTeacherName,
+    subjectRows, gradeScales: input.gradeScales, average: input.average, position: input.position, classSize: input.classSize,
+    remark: remarkFor(input.average), attendance: input.attendance, publicationStatus: input.publicationStatus,
+    missingCount, printGate: gate, verification, nextTermStartsOn: input.nextTermStartsOn,
+  };
+}
+
 export async function getStudentReportCard(schoolId: number, studentId: number, termId: number) {
   const db = await database();
   const student = (await db.select().from(studentProfiles).where(and(eq(studentProfiles.id, studentId), eq(studentProfiles.schoolId, schoolId))).limit(1))[0];
@@ -3826,21 +3885,115 @@ export async function getStudentReportCard(schoolId: number, studentId: number, 
   if (!term) throw new Error("Term not found in this school.");
   const enrolment = (await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.studentId, studentId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active"))).limit(1))[0];
   if (!enrolment) throw new Error("Student is not enrolled for this term session.");
-  const assessmentRows = await db.select().from(assessments).where(and(eq(assessments.schoolId, schoolId), eq(assessments.termId, termId), eq(assessments.classId, enrolment.classId)));
-  const classEnrolments = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.classId, enrolment.classId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active")));
+  const [assessmentRows, classEnrolments, subjectRows, classRow, session, sessionTerms, gradeScales, branding] = await Promise.all([
+    db.select().from(assessments).where(and(eq(assessments.schoolId, schoolId), eq(assessments.termId, termId), eq(assessments.classId, enrolment.classId))),
+    db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.classId, enrolment.classId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active"))),
+    db.select().from(subjects).where(eq(subjects.schoolId, schoolId)),
+    db.select().from(classes).where(and(eq(classes.id, enrolment.classId), eq(classes.schoolId, schoolId))).limit(1).then(rows => rows[0]),
+    db.select().from(academicSessions).where(and(eq(academicSessions.id, term.sessionId), eq(academicSessions.schoolId, schoolId))).limit(1).then(rows => rows[0]),
+    db.select().from(academicTerms).where(and(eq(academicTerms.schoolId, schoolId), eq(academicTerms.sessionId, term.sessionId))),
+    listGradeScales(schoolId),
+    reportCardBranding(schoolId),
+  ]);
   const scoreRows = assessmentRows.length ? await db.select().from(scores).where(and(eq(scores.schoolId, schoolId), inArray(scores.assessmentId, assessmentRows.map(a => a.id)))) : [];
-  const subjectRows = await db.select().from(subjects).where(eq(subjects.schoolId, schoolId));
   const subjectMap = new Map(subjectRows.map(item => [item.id, item.name]));
   const mappedAssessments = assessmentRows.map(a => ({ id: a.id, classId: a.classId, subjectId: a.subjectId, title: a.title, maximumScore: a.maximumScore, weight: Number(a.weight), assessmentType: a.assessmentType }));
   const mappedScores = scoreRows.map(x => ({ assessmentId: x.assessmentId, studentId: x.studentId, score: Number(x.score), comment: x.comment }));
-  const mine = weightedSubjectResults({ classId: enrolment.classId, assessments: mappedAssessments, scores: mappedScores, studentId });
-  const averages = classEnrolments.map(e => ({ studentId: e.studentId, average: weightedSubjectResults({ classId: enrolment.classId, assessments: mappedAssessments, scores: mappedScores, studentId: e.studentId }).average }));
-  const position = classPositions(averages).get(studentId) ?? null;
+  const classResults = classEnrolments.map(e => ({ studentId: e.studentId, result: weightedSubjectResults({ classId: enrolment.classId, assessments: mappedAssessments, scores: mappedScores, studentId: e.studentId }) }));
+  const mine = classResults.find(r => r.studentId === studentId)?.result ?? weightedSubjectResults({ classId: enrolment.classId, assessments: mappedAssessments, scores: mappedScores, studentId });
+  const position = classPositions(classResults.map(r => ({ studentId: r.studentId, average: r.result.average }))).get(studentId) ?? null;
+  const subjectPositions = new Map<number, number | null>();
+  for (const sub of mine.subjects) {
+    subjectPositions.set(sub.subjectId, classPositions(classResults.map(r => ({
+      studentId: r.studentId,
+      average: r.result.subjects.find(s => s.subjectId === sub.subjectId)?.total ?? null,
+    }))).get(studentId) ?? null);
+  }
   const attendanceRows = await db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.studentId, studentId), eq(attendanceRecords.classId, enrolment.classId)));
-  const attendance = attendanceSummary(attendanceRows.map(r => ({ studentId, status: r.status }))).get(studentId) ?? null;
+  const termStart = String(term.startsOn).slice(0, 10);
+  const termEnd = String(term.endsOn).slice(0, 10);
+  const termAttendance = attendanceRows.filter(r => {
+    const day = String(r.attendanceDate).slice(0, 10);
+    return day >= termStart && day <= termEnd;
+  });
+  const attendance = attendanceSummary(termAttendance.map(r => ({ studentId, status: r.status }))).get(studentId) ?? null;
   const publication = (await db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, schoolId), eq(resultPublications.termId, termId), eq(resultPublications.classId, enrolment.classId))).limit(1))[0];
-  const entries = mine.subjects.flatMap(sub => (sub.entries as any[]).map(e => ({ ...e, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}`, subjectTotal: sub.total })));
-  return { student, termId, classId: enrolment.classId, entries, subjects: mine.subjects.map(sub => ({ ...sub, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}` })), average: mine.average, cumulativeAverage: cumulativeAverage([mine.average]), position, classSize: classEnrolments.length, remark: remarkFor(mine.average), attendance, publicationStatus: publication?.status ?? "draft", locked: publication?.status === "published" };
+  const classTeacher = classRow?.classTeacherId
+    ? (await db.select().from(staffProfiles).where(and(eq(staffProfiles.id, classRow.classTeacherId), eq(staffProfiles.schoolId, schoolId))).limit(1))[0]
+    : undefined;
+  const nextTerm = sessionTerms
+    .filter(t => String(t.startsOn).slice(0, 10) > termEnd)
+    .sort((a, b) => String(a.startsOn).localeCompare(String(b.startsOn)))[0];
+  const entries = mine.subjects.flatMap(sub => (sub.entries as any[]).map(e => ({ ...e, assessment: e.title, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}`, subjectTotal: sub.total })));
+  const printable = buildPrintableCard({
+    branding, student, termName: term.name, sessionName: session?.name ?? null,
+    className: classRow?.name ?? `Class #${enrolment.classId}`,
+    classTeacherName: classTeacher ? `${classTeacher.firstName} ${classTeacher.lastName}` : null,
+    subjects: mine.subjects.map(sub => ({ ...sub, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}`, entries: sub.entries as any[] })),
+    subjectPositions, gradeScales, average: mine.average, position, classSize: classEnrolments.length,
+    attendance, publicationStatus: publication?.status ?? "draft",
+    nextTermStartsOn: nextTerm ? String(nextTerm.startsOn).slice(0, 10) : null,
+  });
+  return { student, termId, termName: term.name, sessionName: session?.name ?? null, classId: enrolment.classId, className: printable.className, entries, subjects: mine.subjects.map(sub => ({ ...sub, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}` })), average: mine.average, cumulativeAverage: cumulativeAverage([mine.average]), position, classSize: classEnrolments.length, remark: remarkFor(mine.average), attendance, publicationStatus: publication?.status ?? "draft", locked: publication?.status === "published", printable };
+}
+
+/** Whole-class printable cards from the same readiness computation as one-click publishing. */
+export async function getClassReportCards(schoolId: number, termId: number, classId: number) {
+  const readiness = await resultsReadiness(schoolId, termId, classId);
+  const db = await database();
+  const term = (await db.select().from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1))[0];
+  if (!term) throw new Error("Term not found in this school.");
+  const [branding, gradeScales, session, sessionTerms, classRow] = await Promise.all([
+    reportCardBranding(schoolId), listGradeScales(schoolId),
+    db.select().from(academicSessions).where(and(eq(academicSessions.id, term.sessionId), eq(academicSessions.schoolId, schoolId))).limit(1).then(rows => rows[0]),
+    db.select().from(academicTerms).where(and(eq(academicTerms.schoolId, schoolId), eq(academicTerms.sessionId, term.sessionId))),
+    db.select().from(classes).where(and(eq(classes.id, classId), eq(classes.schoolId, schoolId))).limit(1).then(rows => rows[0]),
+  ]);
+  const pupilIds = readiness.rows.map(r => r.studentId);
+  const [studentRows, attendanceRows, subjectRows] = await Promise.all([
+    pupilIds.length ? db.select().from(studentProfiles).where(and(eq(studentProfiles.schoolId, schoolId), inArray(studentProfiles.id, pupilIds))) : Promise.resolve([]),
+    pupilIds.length ? db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.classId, classId), inArray(attendanceRecords.studentId, pupilIds))) : Promise.resolve([]),
+    db.select().from(subjects).where(eq(subjects.schoolId, schoolId)),
+  ]);
+  const studentMap = new Map(studentRows.map(s => [s.id, s]));
+  const subjectMap = new Map(subjectRows.map(s => [s.id, s.name]));
+  const termStart = String(term.startsOn).slice(0, 10);
+  const termEnd = String(term.endsOn).slice(0, 10);
+  const attendanceByPupil = attendanceSummary(attendanceRows
+    .filter(r => { const day = String(r.attendanceDate).slice(0, 10); return day >= termStart && day <= termEnd; })
+    .map(r => ({ studentId: r.studentId!, status: r.status })));
+  const classTeacher = classRow?.classTeacherId
+    ? (await db.select().from(staffProfiles).where(and(eq(staffProfiles.id, classRow.classTeacherId), eq(staffProfiles.schoolId, schoolId))).limit(1))[0]
+    : undefined;
+  const nextTerm = sessionTerms.filter(t => String(t.startsOn).slice(0, 10) > termEnd).sort((a, b) => String(a.startsOn).localeCompare(String(b.startsOn)))[0];
+  const subjectPositionsByPupil = new Map<number, Map<number, number | null>>();
+  const subjectIds = Array.from(new Set(readiness.rows.flatMap(r => r.subjects.map(s => s.subjectId))));
+  for (const subjectId of subjectIds) {
+    const positions = classPositions(readiness.rows.map(r => ({ studentId: r.studentId, average: r.subjects.find(s => s.subjectId === subjectId)?.total ?? null })));
+    for (const row of readiness.rows) {
+      const map = subjectPositionsByPupil.get(row.studentId) ?? new Map<number, number | null>();
+      map.set(subjectId, positions.get(row.studentId) ?? null);
+      subjectPositionsByPupil.set(row.studentId, map);
+    }
+  }
+  const cards = readiness.rows.flatMap(row => {
+    const student = studentMap.get(row.studentId);
+    if (!student) return [];
+    return [buildPrintableCard({
+      branding, student, termName: readiness.termName, sessionName: session?.name ?? null, className: readiness.className,
+      classTeacherName: classTeacher ? `${classTeacher.firstName} ${classTeacher.lastName}` : null,
+      subjects: row.subjects.map(sub => ({ ...sub, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}`, entries: sub.entries as any[] })),
+      subjectPositions: subjectPositionsByPupil.get(row.studentId) ?? new Map(), gradeScales,
+      average: row.average, position: row.position, classSize: readiness.pupilCount,
+      attendance: attendanceByPupil.get(row.studentId) ?? null, publicationStatus: readiness.publicationStatus,
+      nextTermStartsOn: nextTerm ? String(nextTerm.startsOn).slice(0, 10) : null,
+    })];
+  });
+  return {
+    termId, termName: readiness.termName, classId, className: readiness.className,
+    publicationStatus: readiness.publicationStatus, pupilCount: readiness.pupilCount,
+    missingCount: readiness.missingCount, cards,
+  };
 }
 
 export async function bulkRecordAttendance(input: { schoolId: number; classId: number; attendanceDate: string; recordedBy: number; rows: { studentId: number; status: "present" | "late" | "absent" | "excused"; note?: string }[] }) {
