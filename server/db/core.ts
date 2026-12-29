@@ -6,6 +6,7 @@ import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, 
 import { activeWindows, broadcastDelivery, errorInboxItem, mostUsedFeatures, refundDecision, refundStatusStep, supportViewDecision, type AdminFeature } from "../../shared/adminControlCore";
 import { buildFeeDebtorCentre } from "../../shared/feeDebtorCore";
 import { buildResultsReadiness } from "../../shared/resultsCore";
+import { canMarkQueueItem, consentState, deskSummary, normalizeWhatsappPhone, queueDecision, renderWhatsappTemplate, whatsappLink, type ConsentState, type WhatsappDeskTemplateKey } from "../../shared/whatsappDeskCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
 export { databaseConnectionOptions } from "./connectionOptions";
@@ -5817,6 +5818,103 @@ export async function opsMessageDeliveryCallback(input: { schoolId: number; acto
   if (!existing) throw new Error("Queued message not found in this school.");
   await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "message_delivery", recordId: String(input.messageId), payload: { ...existing.payload, status: input.status, syntheticCallback: input.synthetic, callbackAt: new Date().toISOString() } });
   return { messageId: input.messageId, status: input.status, synthetic: input.synthetic };
+}
+
+// 2b. Parent WhatsApp desk, manual first. Consent checked queue, click to
+// send through wa.me, staff marks sent. No provider API, nothing auto sent.
+export async function whatsappDeskOverview(schoolId: number) {
+  const db = await database();
+  const [schoolRows, guardianRows, consentRecords, deliveryRecords, logRows] = await Promise.all([
+    db.select({ name: schools.name }).from(schools).where(eq(schools.id, schoolId)).limit(1),
+    db.select().from(guardians).where(eq(guardians.schoolId, schoolId)).orderBy(guardians.firstName, guardians.lastName).limit(500),
+    opsList(schoolId, "consent"),
+    opsList(schoolId, "message_delivery"),
+    db.select().from(messageLogs).where(and(eq(messageLogs.schoolId, schoolId), eq(messageLogs.channel, "whatsapp"))).orderBy(desc(messageLogs.createdAt)).limit(200),
+  ]);
+  const consentByGuardian = new Map<number, ConsentState>();
+  for (const rec of consentRecords) {
+    if (rec.payload.channel !== "whatsapp") continue;
+    consentByGuardian.set(Number(rec.payload.guardianId), consentState(rec.payload));
+  }
+  const guardianIds = guardianRows.map(g => g.id);
+  const links = guardianIds.length ? await db.select({ guardianId: studentGuardians.guardianId, firstName: studentProfiles.firstName, lastName: studentProfiles.lastName }).from(studentGuardians).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(and(eq(studentProfiles.schoolId, schoolId), inArray(studentGuardians.guardianId, guardianIds))) : [];
+  const studentsByGuardian = new Map<number, string[]>();
+  for (const link of links) {
+    const list = studentsByGuardian.get(link.guardianId) ?? [];
+    list.push(`${link.firstName} ${link.lastName}`);
+    studentsByGuardian.set(link.guardianId, list);
+  }
+  const deskGuardians = guardianRows.map(g => ({
+    id: g.id,
+    name: `${g.firstName} ${g.lastName}`,
+    relationship: g.relationship,
+    phone: g.phone,
+    phoneValid: Boolean(normalizeWhatsappPhone(g.phone)),
+    consent: consentByGuardian.get(g.id) ?? "not_recorded" as ConsentState,
+    students: studentsByGuardian.get(g.id) ?? [],
+  }));
+  const deliveryByMessage = new Map(deliveryRecords.map(rec => [rec.recordId, rec.payload]));
+  const guardianName = new Map(deskGuardians.map(g => [g.id, g.name]));
+  const guardianPhone = new Map(deskGuardians.map(g => [g.id, g.phone]));
+  const queue = logRows.map(log => {
+    const delivery = deliveryByMessage.get(String(log.id));
+    const guardianId = delivery ? Number(delivery.guardianId) : null;
+    const status = delivery ? String(delivery.status) : log.status;
+    return {
+      messageId: log.id,
+      guardianId,
+      guardianName: guardianId ? guardianName.get(guardianId) ?? "Guardian" : "Guardian",
+      template: log.subject,
+      body: log.body,
+      status,
+      link: status === "queued" && guardianId ? whatsappLink(guardianPhone.get(guardianId), log.body) : null,
+      createdAt: log.createdAt,
+      sentAt: log.sentAt,
+    };
+  });
+  return {
+    schoolName: schoolRows[0]?.name ?? "School",
+    guardians: deskGuardians,
+    queue,
+    summary: deskSummary({ guardians: deskGuardians, queue }),
+    manualFirst: true as const,
+    note: "Manual first: open WhatsApp from the queue, send, then mark sent. Nothing is sent automatically and no provider API is connected.",
+  };
+}
+export async function whatsappDeskQueue(input: { schoolId: number; actorUserId: number; guardianIds: number[]; template: WhatsappDeskTemplateKey; amount?: string; detail?: string }) {
+  const overview = await whatsappDeskOverview(input.schoolId);
+  const byId = new Map(overview.guardians.map(g => [g.id, g]));
+  const queuedBodies = new Set(overview.queue.filter(q => q.status === "queued").map(q => `${q.guardianId}:${q.template}:${q.body}`));
+  const queued: { guardianId: number; messageId: number }[] = [];
+  const skipped: { guardianId: number; name: string; reason: string }[] = [];
+  for (const guardianId of Array.from(new Set(input.guardianIds)).slice(0, 200)) {
+    const guardian = byId.get(guardianId);
+    if (!guardian) { skipped.push({ guardianId, name: "Unknown guardian", reason: "not_in_school" }); continue; }
+    const body = renderWhatsappTemplate(input.template, {
+      guardian: guardian.name.split(" ")[0],
+      school: overview.schoolName,
+      student: guardian.students[0] ?? "your child",
+      amount: input.amount?.trim() || "",
+      detail: input.detail?.trim() || "",
+    });
+    const decision = queueDecision({ consent: guardian.consent, phone: guardian.phone, alreadyQueued: queuedBodies.has(`${guardianId}:${input.template}:${body}`) });
+    if (!decision.queue) { skipped.push({ guardianId, name: guardian.name, reason: decision.reason }); continue; }
+    const created = await (await database()).insert(messageLogs).values({ schoolId: input.schoolId, channel: "whatsapp", audience: "guardians", subject: input.template, body, recipientCount: 1, status: "queued", createdBy: input.actorUserId });
+    const messageId = Number(created[0].insertId);
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "message_delivery", recordId: String(messageId), payload: { guardianId, channel: "whatsapp", template: input.template, status: "queued", dispatch: "manual_click_to_send", sent: false } });
+    queued.push({ guardianId, messageId });
+  }
+  await recordSecurityAuditEvent({ schoolId: input.schoolId, actorUserId: input.actorUserId, eventType: "whatsapp_desk_queued", targetType: "message_queue", targetId: queued[0]?.messageId ?? 0, metadata: { template: input.template, queued: queued.length, skipped: skipped.length, manualFirst: true, autoSent: false } });
+  return { queued, skipped, sent: false as const, note: "Queued for manual sending. Open each WhatsApp link, send, then mark sent." };
+}
+export async function whatsappDeskMark(input: { schoolId: number; actorUserId: number; messageId: number; action: "sent_manual" | "skipped" }) {
+  const existing = await opsGet(input.schoolId, "message_delivery", String(input.messageId));
+  if (!existing || existing.payload.channel !== "whatsapp") throw new Error("WhatsApp queue item not found in this school.");
+  if (!canMarkQueueItem(String(existing.payload.status), input.action)) throw new Error(`This queue item is already ${String(existing.payload.status)}. Refresh the desk.`);
+  const now = new Date();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "message_delivery", recordId: String(input.messageId), payload: { ...existing.payload, status: input.action, sent: input.action === "sent_manual", markedAt: now.toISOString(), markedBy: input.actorUserId } });
+  await (await database()).update(messageLogs).set(input.action === "sent_manual" ? { status: "sent", sentAt: now } : { status: "failed" }).where(and(eq(messageLogs.id, input.messageId), eq(messageLogs.schoolId, input.schoolId), eq(messageLogs.channel, "whatsapp")));
+  return { messageId: input.messageId, status: input.action };
 }
 
 // 4. CBT

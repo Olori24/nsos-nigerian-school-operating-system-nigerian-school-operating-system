@@ -6017,6 +6017,18 @@ export const nsosRouter = router({
     history: managementProcedure("communications.write")
       .input(schoolInput)
       .query(({ input }) => db.listMessageLogs(input.schoolId)),
+    whatsappDesk: managementProcedure("communications.read")
+      .input(schoolInput)
+      .query(({ input }) => db.whatsappDeskOverview(input.schoolId)),
+    whatsappConsent: managementProcedure("communications.write")
+      .input(schoolInput.extend({ guardianId: z.number().int().positive(), consent: z.boolean(), optedOut: z.boolean() }))
+      .mutation(({ ctx, input }) => db.opsRecordConsent({ schoolId: input.schoolId, actorUserId: ctx.user.id, guardianId: input.guardianId, channel: "whatsapp", consent: input.consent, optedOut: input.optedOut, purpose: input.optedOut ? "Opted out of WhatsApp school updates" : "WhatsApp school updates" })),
+    whatsappQueue: managementProcedure("communications.write")
+      .input(schoolInput.extend({ guardianIds: z.array(z.number().int().positive()).min(1).max(200), template: z.enum(["fee_reminder", "result_ready", "absence_alert", "closing_notice", "pickup_alert", "general_notice"]), amount: z.string().max(60).optional(), detail: z.string().max(300).optional() }))
+      .mutation(({ ctx, input }) => db.whatsappDeskQueue({ ...input, actorUserId: ctx.user.id })),
+    whatsappMark: managementProcedure("communications.write")
+      .input(schoolInput.extend({ messageId: z.number().int().positive(), action: z.enum(["sent_manual", "skipped"]) }))
+      .mutation(({ ctx, input }) => db.whatsappDeskMark({ ...input, actorUserId: ctx.user.id })),
   }),
 
   adminControl: router({

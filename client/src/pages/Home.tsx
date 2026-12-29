@@ -10,6 +10,7 @@ import { EnrollmentStation } from "@/components/EnrollmentStation";
 import { AdmissionDocumentReview, ResultApprovalControl } from "@/components/ReviewControls";
 import { PortalResults } from "@/components/PortalResults";
 import { OneClickResults } from "@/components/OneClickResults";
+import { WhatsAppDesk } from "@/components/WhatsAppDesk";
 import { ProviderConfigurationCenter } from "@/components/ProviderConfigurationCenter";
 import { PlatformRevenueConsole } from "@/components/PlatformRevenueConsole";
 import { SubscriptionStatusCard } from "@/components/SubscriptionStatusCard";
@@ -633,7 +634,7 @@ function Workspace({ view, schoolId, schoolName, operatingType, role, summary, a
   if (view === "staff") return <>{(role === "owner" || role === "admin") && <StaffMigrationWorkspace schoolId={schoolId} onDone={onRefresh} />}<Staff schoolId={schoolId} staff={staff} operations={staffOperations} onRefresh={onRefresh} /><DepartmentStation schoolId={schoolId} onDone={onRefresh} /><StaffAssignments schoolId={schoolId} staff={staff.data ?? []} onDone={onRefresh} /></>;
   if (view === "learning") return role === "owner" || role === "admin" ? <LearningOperationsWorkspace schoolId={schoolId} onOpenTutors={() => onNavigate("ai-tutors")} /> : role === "teacher" || role === "staff" ? <LearningEvidenceReview schoolId={schoolId} /> : <RoleWelcome role={role} announcements={announcements} />;
   if (view === "operations-plus") return <AllFeaturesWorkbench schoolId={schoolId} role={role} />;
-  if (view === "communications") return <><CommunicationsWithBulk schoolId={schoolId} announcements={announcements} onRefresh={onRefresh} /><MessageHistory schoolId={schoolId} /></>;
+  if (view === "communications") return <>{role !== "parent" && role !== "student" && <WhatsAppDesk schoolId={schoolId} />}<CommunicationsWithBulk schoolId={schoolId} announcements={announcements} onRefresh={onRefresh} /><MessageHistory schoolId={schoolId} /></>;
   if (view === "website") return <WebsiteStudio schoolId={schoolId} />;
   if (view === "advertising") return <AdvertisingWorkspace schoolId={schoolId} />;
   if (view === "ai-tutors") return role === "student" ? <StudentAiTutorHub schoolId={schoolId} /> : <AiTutorWorkspace schoolId={schoolId} />;
