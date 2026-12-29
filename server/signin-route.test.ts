@@ -26,7 +26,7 @@ describe("sign in route regression", () => {
 
   it("service worker does not cache tenant navigation as root or private storage", () => {
     const worker = read("../client/public/sw.js");
-    expect(worker).toContain('const CACHE_NAME = "nsos-shell-v11"');
+    expect(worker).toContain('const CACHE_NAME = "nsos-shell-v12"');
     expect(worker).toContain('url.pathname === "/"');
     expect(worker).not.toContain("/manus-storage/");
     expect(worker).not.toContain("/file-storage/");
