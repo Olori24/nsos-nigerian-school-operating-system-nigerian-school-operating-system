@@ -23,10 +23,10 @@ describe("NSOS student migration routes", () => {
 
   it("requires final confirmation before import and records a successful approved batch without raw student data", async () => {
     const input = { schoolId: 7, classId: 3, sessionId: 4, admittedOn: "2026-09-01", idempotencyKey: "a6cb679d-d5f6-494d-873d-938217dca7d7", rows: [row], confirmed: true as const };
-    db.importStudentMigration.mockResolvedValue({ batchId: 14, status: "completed", studentCount: 1, guardianCount: 1, idempotent: false });
+    db.importStudentMigration.mockResolvedValue({ batchId: 14, status: "completed", studentCount: 1, guardianCount: 1, classCount: 1, invoiceCount: 1, openingBalanceTotal: 25000, idempotent: false });
     await expect(caller().nsos.students.migrationImport(input)).resolves.toMatchObject({ batchId: 14, studentCount: 1 });
     expect(db.importStudentMigration).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 7, importedBy: 92, idempotencyKey: input.idempotencyKey }));
-    expect(db.recordSecurityAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ eventType: "student_migration_completed", metadata: { studentCount: 1, guardianCount: 1, idempotent: false, confirmationRequired: true } }));
+    expect(db.recordSecurityAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ eventType: "student_migration_completed", metadata: { studentCount: 1, guardianCount: 1, classCount: 1, invoiceCount: 1, openingBalanceTotal: 25000, idempotent: false, confirmationRequired: true } }));
     await expect(caller().nsos.students.migrationImport({ ...input, confirmed: false as any })).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(db.importStudentMigration).toHaveBeenCalledTimes(1);
   });

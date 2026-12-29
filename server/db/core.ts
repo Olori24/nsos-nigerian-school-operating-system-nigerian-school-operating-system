@@ -3182,9 +3182,11 @@ export type StudentMigrationRow = {
   guardianRelationship?: string;
   guardianEmail?: string;
   guardianPhone?: string;
+  className?: string;
+  openingFeeBalance?: string | number;
 };
 
-type ReviewedStudentMigrationRow = StudentMigrationRow & { errors: string[] };
+type ReviewedStudentMigrationRow = Omit<StudentMigrationRow, "openingFeeBalance"> & { openingFeeBalance?: number; errors: string[] };
 const studentMigrationEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const studentMigrationDate = /^\d{4}-\d{2}-\d{2}$/;
 const studentMigrationGenders = new Set(["female", "male", "other", "prefer_not_to_say"]);
@@ -3212,6 +3214,9 @@ export function normaliseStudentMigrationRows(rows: StudentMigrationRow[]) {
     const guardianRelationship = migrationText(row.guardianRelationship, 80) || undefined;
     const guardianEmail = migrationText(row.guardianEmail, 320).toLowerCase() || undefined;
     const guardianPhone = migrationText(row.guardianPhone, 48) || undefined;
+    const className = migrationText(row.className, 160) || undefined;
+    const balanceText = row.openingFeeBalance === undefined || row.openingFeeBalance === null ? "" : String(row.openingFeeBalance).trim().replace(/^(NGN|₦)\s*/i, "").replace(/,/g, "");
+    const openingFeeBalance = balanceText === "" ? undefined : Number(balanceText);
     const errors: string[] = [];
     if (admissionNo.length < 2) errors.push("Admission number is required.");
     if (!firstName) errors.push("Student first name is required.");
@@ -3220,12 +3225,13 @@ export function normaliseStudentMigrationRows(rows: StudentMigrationRow[]) {
     if (gender && !studentMigrationGenders.has(gender)) errors.push("Gender must be female, male, other, or prefer_not_to_say.");
     if (email && !studentMigrationEmail.test(email)) errors.push("Student email is not valid.");
     if (guardianEmail && !studentMigrationEmail.test(guardianEmail)) errors.push("Guardian email is not valid.");
+    if (openingFeeBalance !== undefined && (!Number.isFinite(openingFeeBalance) || openingFeeBalance < 0 || openingFeeBalance > 10_000_000)) errors.push("Opening fee balance must be a number from 0 to 10000000.");
     const guardianValues = [guardianFirstName, guardianLastName, guardianRelationship, guardianEmail, guardianPhone].filter(Boolean);
     if (guardianValues.length > 0 && (!guardianFirstName || !guardianLastName || !guardianRelationship)) errors.push("A guardian requires first name, last name, and relationship.");
     const previous = admissionNo ? seenAdmissions.get(admissionNo) : undefined;
     if (previous) errors.push(`Admission number duplicates row ${previous}.`);
     else if (admissionNo) seenAdmissions.set(admissionNo, sourceRow);
-    return { sourceRow, admissionNo, firstName, lastName, middleName, dateOfBirth, gender: gender as StudentMigrationRow["gender"], email, phone, guardianFirstName, guardianLastName, guardianRelationship, guardianEmail, guardianPhone, errors };
+    return { sourceRow, admissionNo, firstName, lastName, middleName, dateOfBirth, gender: gender as StudentMigrationRow["gender"], email, phone, guardianFirstName, guardianLastName, guardianRelationship, guardianEmail, guardianPhone, className, openingFeeBalance: openingFeeBalance !== undefined && Number.isFinite(openingFeeBalance) ? Math.round(openingFeeBalance * 100) / 100 : undefined, errors };
   });
   return reviewed;
 }
@@ -3242,11 +3248,21 @@ async function assertStudentMigrationTarget(schoolId: number, classId: number, s
 export async function previewStudentMigration(input: { schoolId: number; classId: number; sessionId: number; rows: StudentMigrationRow[] }) {
   await assertStudentMigrationTarget(input.schoolId, input.classId, input.sessionId);
   const rows = normaliseStudentMigrationRows(input.rows);
+  const db = await database();
   const admissionNos = rows.map(row => row.admissionNo).filter(Boolean);
-  const existing = admissionNos.length ? await (await database()).select({ admissionNo: studentProfiles.admissionNo }).from(studentProfiles).where(and(eq(studentProfiles.schoolId, input.schoolId), inArray(studentProfiles.admissionNo, admissionNos))) : [];
+  const [existing, classRows] = await Promise.all([
+    admissionNos.length ? db.select({ admissionNo: studentProfiles.admissionNo }).from(studentProfiles).where(and(eq(studentProfiles.schoolId, input.schoolId), inArray(studentProfiles.admissionNo, admissionNos))) : Promise.resolve([]),
+    db.select({ id: classes.id, name: classes.name }).from(classes).where(and(eq(classes.schoolId, input.schoolId), eq(classes.sessionId, input.sessionId))),
+  ]);
   const existingAdmissions = new Set(existing.map(row => row.admissionNo.toUpperCase()));
-  for (const row of rows) if (existingAdmissions.has(row.admissionNo)) row.errors.push("This admission number already belongs to a student in this school.");
-  return { rowCount: rows.length, readyCount: rows.filter(row => !row.errors.length).length, errorCount: rows.filter(row => row.errors.length).length, rows: rows.map(row => ({ sourceRow: row.sourceRow, admissionNo: row.admissionNo, firstName: row.firstName, lastName: row.lastName, errors: row.errors })) };
+  const existingClassNames = new Set(classRows.map(row => row.name.trim().toLowerCase()));
+  const newClassNames = new Set<string>();
+  for (const row of rows) {
+    if (existingAdmissions.has(row.admissionNo)) row.errors.push("This admission number already belongs to a student in this school.");
+    if (row.className && !existingClassNames.has(row.className.toLowerCase())) newClassNames.add(row.className.toLowerCase());
+  }
+  const openingBalanceTotal = rows.reduce((sum, row) => sum + (row.openingFeeBalance ?? 0), 0);
+  return { rowCount: rows.length, readyCount: rows.filter(row => !row.errors.length).length, errorCount: rows.filter(row => row.errors.length).length, newClassCount: newClassNames.size, openingBalanceTotal, rows: rows.map(row => ({ sourceRow: row.sourceRow, admissionNo: row.admissionNo, firstName: row.firstName, lastName: row.lastName, className: row.className ?? null, classIsNew: Boolean(row.className && !existingClassNames.has(row.className.toLowerCase())), openingFeeBalance: row.openingFeeBalance ?? null, errors: row.errors })) };
 }
 
 export async function importStudentMigration(input: { schoolId: number; classId: number; sessionId: number; admittedOn: string; idempotencyKey: string; rows: StudentMigrationRow[]; importedBy: number }) {
@@ -3259,7 +3275,7 @@ export async function importStudentMigration(input: { schoolId: number; classId:
   const prior = (await db.select().from(studentMigrationBatches).where(and(eq(studentMigrationBatches.schoolId, input.schoolId), eq(studentMigrationBatches.idempotencyKey, input.idempotencyKey))).limit(1))[0];
   if (prior) {
     if (prior.checksum !== checksum) throw new Error("This import key was already used with different rows. Review the batch and start a new import.");
-    if (prior.status === "completed") return { batchId: prior.id, status: "completed" as const, studentCount: prior.studentCount, guardianCount: prior.guardianCount, idempotent: true };
+    if (prior.status === "completed") return { batchId: prior.id, status: "completed" as const, studentCount: prior.studentCount, guardianCount: prior.guardianCount, classCount: 0, invoiceCount: 0, openingBalanceTotal: 0, idempotent: true };
     throw new Error("This migration batch is already being processed. Refresh the page before trying again.");
   }
   const duplicateAdmissions = rows.filter(row => row.errors.length);
@@ -3271,11 +3287,34 @@ export async function importStudentMigration(input: { schoolId: number; classId:
     const batchId = Number(createdBatch[0].insertId);
     const guardiansByContact = new Map<string, number>();
     let guardianCount = 0;
+    let classCount = 0;
+    let invoiceCount = 0;
+    let openingBalanceTotal = 0;
+    const classIdByName = new Map<string, number>();
+    const existingClasses = await tx.select({ id: classes.id, name: classes.name }).from(classes).where(and(eq(classes.schoolId, input.schoolId), eq(classes.sessionId, input.sessionId)));
+    for (const classRow of existingClasses) classIdByName.set(classRow.name.trim().toLowerCase(), classRow.id);
+    const resolveClassId = async (className?: string) => {
+      if (!className) return input.classId;
+      const key = className.toLowerCase();
+      const known = classIdByName.get(key);
+      if (known) return known;
+      const createdClass = await tx.insert(classes).values({ schoolId: input.schoolId, sessionId: input.sessionId, name: className, status: "active" });
+      const classId = Number(createdClass[0].insertId);
+      classIdByName.set(key, classId);
+      classCount += 1;
+      return classId;
+    };
     for (const row of rows) {
       const persistedGender = row.gender && studentMigrationGenders.has(row.gender) ? row.gender as "female" | "male" | "other" | "prefer_not_to_say" : null;
       const createdStudent = await tx.insert(studentProfiles).values({ schoolId: input.schoolId, admissionNo: row.admissionNo, firstName: row.firstName, lastName: row.lastName, middleName: row.middleName ?? null, dateOfBirth: asDate(row.dateOfBirth) ?? null, gender: persistedGender, email: row.email ?? null, phone: row.phone ?? null, status: "active", admittedOn: asDate(input.admittedOn)! });
       const studentId = Number(createdStudent[0].insertId);
-      await tx.insert(enrollments).values({ schoolId: input.schoolId, studentId, classId: input.classId, sessionId: input.sessionId, enrolledOn: asDate(input.admittedOn)! });
+      await tx.insert(enrollments).values({ schoolId: input.schoolId, studentId, classId: await resolveClassId(row.className), sessionId: input.sessionId, enrolledOn: asDate(input.admittedOn)! });
+      if (row.openingFeeBalance && row.openingFeeBalance > 0) {
+        const createdInvoice = await tx.insert(invoices).values({ schoolId: input.schoolId, studentId, invoiceNo: makeNumber("INV"), issueDate: asDate(input.admittedOn)!, subtotal: String(row.openingFeeBalance), discount: "0", total: String(row.openingFeeBalance), amountPaid: "0", status: "issued", note: "Opening fee balance imported from school spreadsheet. Verify against school records.", createdBy: input.importedBy });
+        await tx.insert(invoiceLineItems).values({ invoiceId: Number(createdInvoice[0].insertId), description: "Opening fee balance (imported)", quantity: 1, unitAmount: String(row.openingFeeBalance), lineTotal: String(row.openingFeeBalance) });
+        invoiceCount += 1;
+        openingBalanceTotal += row.openingFeeBalance;
+      }
       if (row.guardianFirstName && row.guardianLastName && row.guardianRelationship) {
         const contactKey = row.guardianEmail ? `email:${row.guardianEmail}` : row.guardianPhone ? `phone:${row.guardianPhone}` : `row:${row.sourceRow}`;
         let guardianId = guardiansByContact.get(contactKey);
@@ -3293,7 +3332,7 @@ export async function importStudentMigration(input: { schoolId: number; classId:
       }
     }
     await tx.update(studentMigrationBatches).set({ status: "completed", studentCount: rows.length, guardianCount, completedAt: new Date() }).where(and(eq(studentMigrationBatches.id, batchId), eq(studentMigrationBatches.schoolId, input.schoolId)));
-    return { batchId, status: "completed" as const, studentCount: rows.length, guardianCount, idempotent: false };
+    return { batchId, status: "completed" as const, studentCount: rows.length, guardianCount, classCount, invoiceCount, openingBalanceTotal, idempotent: false };
   });
 }
 
