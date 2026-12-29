@@ -46,7 +46,7 @@ export function InstallNSOSPrompt() {
   const dismiss = () => { localStorage.setItem(DISMISS_KEY, String(Date.now())); setDismissed(true); setRequested(false); };
   return <aside aria-label="Install NSOS" className="fixed bottom-24 left-5 z-[60] w-[min(23rem,calc(100vw-2.5rem))] rounded-2xl border border-[#c9ddd0] bg-white p-3 shadow-[0_18px_46px_rgba(11,38,29,0.2)] sm:bottom-5">
     <div className="flex gap-3">
-      <img src="/icons/nsos-icon-192.png" alt="" className="h-10 w-10 shrink-0 rounded-xl" />
+      <img loading="lazy" decoding="async" src="/icons/nsos-icon-192.png" alt="" className="h-10 w-10 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#17382d]">Download NSOS</p><p className="mt-0.5 text-xs leading-5 text-[#68786f]">Install on this phone or computer for a focused, app-like school workspace.</p></div>
       <button type="button" onClick={dismiss} aria-label="Dismiss install prompt" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[#77867e] transition hover:bg-[#eff5ef] hover:text-[#25483a]"><X className="h-4 w-4" /></button>
     </div>

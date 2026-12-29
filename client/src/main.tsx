@@ -19,7 +19,19 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
   }, { once: true });
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Reel fix (cache rarely-changing data): without staleTime every
+      // mount and window focus refetched. 30s keeps school data fresh
+      // enough; mutations still invalidate explicitly.
+      staleTime: 30_000,
+      gcTime: 5 * 60_000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (!(error instanceof TRPCClientError)) return;

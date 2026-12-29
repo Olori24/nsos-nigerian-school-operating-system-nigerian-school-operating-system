@@ -62,7 +62,7 @@ function PublicLetterhead({ schoolName, template }: { schoolName: string; templa
   return <header className="bg-[#102a24] px-6 py-7 text-white sm:px-9">
     <div className="flex items-start gap-3">
       <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#dcefe1] text-[#123b31]">
-        {template.headerLogoUrl ? <img src={template.headerLogoUrl} alt={`${schoolName} logo`} referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={event => { event.currentTarget.style.display = "none"; }} /> : <School className="h-5 w-5" />}
+        {template.headerLogoUrl ? <img loading="lazy" decoding="async" src={template.headerLogoUrl} alt={`${schoolName} logo`} referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={event => { event.currentTarget.style.display = "none"; }} /> : <School className="h-5 w-5" />}
       </span>
       <div className="min-w-0">
         <p className="text-sm font-bold">{schoolName}</p>
