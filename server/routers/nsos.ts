@@ -45,6 +45,7 @@ import {
 import { sendNsosHighIntentEvent, sendNsosLeadEvent, sendNsosSchoolSetupStartedEvent, sendNsosSchoolActivatedEvent, sendNsosSchoolActivityEvent } from "../resendLead";
 
 const schoolInput = z.object({ schoolId: z.number().int().positive() });
+const FINANCE_OPS_KINDS = new Set(["fee_account", "fee_webhook"]);
 const ADMIN_OPS_KINDS = new Set(["refund", "usage_event", "error_resolution", "broadcast", "support_consent", "support_view", "user_deletion", "promotion", "graduation", "alumni", "reunion", "transcript"]);
 const roleInput = z.enum(schoolRoles);
 
@@ -776,6 +777,8 @@ export const nsosRouter = router({
         const targetMembership = await db.getSchoolMembership(input.userId, input.schoolId);
         if (ctx.schoolRole !== "owner" && (input.role === "owner" || targetMembership?.role === "owner"))
           throw new TRPCError({ code: "FORBIDDEN", message: "Only the school owner can grant or change the owner role." });
+        if (targetMembership && targetMembership.status !== "active") throw new TRPCError({ code: "FORBIDDEN", message: "Suspended membership cannot be reactivated by invite. Use the audited reactivate action." });
+        if (ctx.schoolRole !== "owner" && (input.role === "admin" || input.role === "finance" || targetMembership?.role === "admin" || targetMembership?.role === "finance")) throw new TRPCError({ code: "FORBIDDEN", message: "Only the school owner can grant or change admin or finance roles." });
         if (input.userId === ctx.user.id && targetMembership?.role === "owner" && input.role !== "owner")
           throw new TRPCError({ code: "FORBIDDEN", message: "The owner cannot demote their own owner role." });
         const result = await db.upsertMembership(
@@ -5307,7 +5310,7 @@ export const nsosRouter = router({
             "exam",
             "practical",
           ]),
-          maximumScore: z.number().positive(),
+          maximumScore: z.number().int().min(1).max(1000),
           weight: z.number().positive().max(100).optional(),
           heldOn: z.string().optional(),
         })
@@ -5356,6 +5359,7 @@ export const nsosRouter = router({
         })
       )
       .mutation(async ({ ctx, input }) => {
+        if (!isManagementRole(ctx.schoolRole)) throw new TRPCError({ code: "FORBIDDEN", message: "Only the school owner and administrators can publish results." });
         const result = await db.publishResults(
           input.schoolId,
           input.termId,
@@ -5378,6 +5382,7 @@ export const nsosRouter = router({
     publishOneClick: managementProcedure("results.write")
       .input(schoolInput.extend({ termId: z.number().int().positive(), classId: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
+        if (!isManagementRole(ctx.schoolRole)) throw new TRPCError({ code: "FORBIDDEN", message: "Only the school owner and administrators can publish results." });
         const result = await db.publishResultsOneClick(input.schoolId, input.termId, input.classId, ctx.user.id);
         await db.recordSecurityAuditEvent({
           schoolId: input.schoolId,
@@ -5397,6 +5402,7 @@ export const nsosRouter = router({
         })
       )
       .mutation(async ({ ctx, input }) => {
+        if (!isManagementRole(ctx.schoolRole)) throw new TRPCError({ code: "FORBIDDEN", message: "Only the school owner and administrators can approve results." });
         const result = await db.approveResults(
           input.schoolId,
           input.termId,
@@ -5989,7 +5995,7 @@ export const nsosRouter = router({
   communications: router({
     list: managementProcedure("communications.read")
       .input(schoolInput)
-      .query(({ input }) => db.listAnnouncements(input.schoolId)),
+      .query(({ ctx, input }) => db.listAnnouncements(input.schoolId, ctx.schoolRole)),
     create: managementProcedure("communications.write")
       .input(
         schoolInput.extend({
@@ -6036,7 +6042,7 @@ export const nsosRouter = router({
     history: managementProcedure("communications.write")
       .input(schoolInput)
       .query(({ input }) => db.listMessageLogs(input.schoolId)),
-    whatsappDesk: managementProcedure("communications.read")
+    whatsappDesk: managementProcedure("communications.desk")
       .input(schoolInput)
       .query(({ input }) => db.whatsappDeskOverview(input.schoolId)),
     whatsappConsent: managementProcedure("communications.write")
@@ -6094,8 +6100,9 @@ export const nsosRouter = router({
     }),
     list: managementProcedure("students.read").input(schoolInput.extend({ kind: z.enum(["fee_account", "fee_webhook", "consent", "message_delivery", "cbt_exam", "cbt_attempt", "cbt_question", "teacher_copilot", "payroll_run", "transport_route", "transport_log", "campus", "pickup_pin", "deletion_request", "report_remarks", "support_ticket", "restore_drill", "refund", "usage_event", "error_resolution", "broadcast", "support_consent", "support_view", "user_deletion", "homework", "homework_submission", "promotion", "graduation", "alumni", "reunion", "transcript"]).optional() })).query(async ({ ctx, input }) => {
       if (input.kind && ADMIN_OPS_KINDS.has(input.kind) && !isManagementRole(ctx.schoolRole)) throw new TRPCError({ code: "FORBIDDEN", message: "Admin records are available only to the school owner and administrators." });
+      if (input.kind && FINANCE_OPS_KINDS.has(input.kind) && !can(ctx.schoolRole, "finance.read")) throw new TRPCError({ code: "FORBIDDEN", message: "Fee account and webhook records are available only to finance and school management." });
       const allRows = await db.opsList(input.schoolId, input.kind);
-      const rows = isManagementRole(ctx.schoolRole) ? allRows : allRows.filter(row => !ADMIN_OPS_KINDS.has(row.kind));
+      const rows = allRows.filter(row => (isManagementRole(ctx.schoolRole) || !ADMIN_OPS_KINDS.has(row.kind)) && (can(ctx.schoolRole, "finance.read") || !FINANCE_OPS_KINDS.has(row.kind)));
       // Never expose PIN hashes, salts, or CBT answer keys through list reads.
       return rows.map(r => {
         const payload = { ...r.payload };
@@ -6159,7 +6166,7 @@ export const nsosRouter = router({
     deletionRequest: managementProcedure("students.write").input(schoolInput.extend({ subjectType: z.enum(["student", "guardian", "staff"]), subjectId: z.number().int().positive(), reason: z.string().min(5).max(500) })).mutation(({ ctx, input }) => db.opsDeletionRequest({ ...input, actorUserId: ctx.user.id })),
     deletionStep: managementProcedure("students.write").input(schoolInput.extend({ requestId: z.string().min(3).max(80), action: z.enum(["approve", "reject", "execute_synthetic"]) })).mutation(({ ctx, input }) => db.opsDeletionStep({ ...input, actorUserId: ctx.user.id })),
     retentionReport: managementProcedure("students.read").input(schoolInput).query(({ input }) => db.opsRetentionReport(input.schoolId)),
-    reportRemarks: managementProcedure("results.write").input(schoolInput.extend({ studentId: z.number().int().positive(), termLabel: z.string().min(3).max(64), affective: z.record(z.string(), z.number().min(1).max(5)), psychomotor: z.record(z.string(), z.number().min(1).max(5)), scores: z.array(z.object({ score: z.number().nullable(), maximumScore: z.number().positive(), status: z.enum(["present", "absent", "exempt"]) })).max(60) })).mutation(({ ctx, input }) => db.opsReportRemarks({ ...input, actorUserId: ctx.user.id })),
+    reportRemarks: managementProcedure("results.write").input(schoolInput.extend({ studentId: z.number().int().positive(), termLabel: z.string().min(3).max(64), affective: z.record(z.string(), z.number().min(1).max(5)), psychomotor: z.record(z.string(), z.number().min(1).max(5)), scores: z.array(z.object({ score: z.number().nullable(), maximumScore: z.number().int().min(1).max(1000), status: z.enum(["present", "absent", "exempt"]) })).max(60) })).mutation(({ ctx, input }) => db.opsReportRemarks({ ...input, actorUserId: ctx.user.id })),
     supportTicket: managementProcedure("communications.read").input(schoolInput.extend({ title: z.string().min(3).max(200), body: z.string().min(5).max(4000), priority: z.enum(["low", "normal", "high", "urgent"]), campusId: z.string().max(80).optional() })).mutation(({ ctx, input }) => db.opsSupportTicket({ ...input, actorUserId: ctx.user.id })),
     supportTicketStatus: managementProcedure("students.write").input(schoolInput.extend({ ticketId: z.string().min(3).max(80), status: z.enum(["open", "in_progress", "waiting", "resolved", "closed"]), priority: z.enum(["low", "normal", "high", "urgent"]).optional() })).mutation(({ ctx, input }) => db.opsSupportTicketStatus({ ...input, actorUserId: ctx.user.id })),
     restoreDrill: managementProcedure("students.write").input(schoolInput.extend({ rows: z.array(z.record(z.string(), z.unknown())).min(1).max(200) })).mutation(({ ctx, input }) => db.opsRestoreDrill({ ...input, actorUserId: ctx.user.id })),
