@@ -68,6 +68,16 @@ export function ParentPortalValue({ data }: { data?: any }) {
         )}
       </div>
 
+      {child.promotionOutcome ? (
+        <div className="border-b border-[#edf0eb] bg-[#f2faf4] px-5 py-4 sm:px-7" role="status">
+          <p className="text-sm font-bold text-[#176145]">Approved promotion outcome</p>
+          <p className="mt-1 text-xs leading-5 text-[#40554b]">
+            {child.name} {child.promotionOutcome.finalDecision === "promote" ? `is promoted to ${child.promotionOutcome.targetClassName ?? "the next class"}` : `will repeat ${child.promotionOutcome.targetClassName ?? child.className ?? "the current class"}`}
+            {child.promotionOutcome.nextSessionName ? ` in ${child.promotionOutcome.nextSessionName}` : ""}. This outcome was approved by school leadership.
+          </p>
+        </div>
+      ) : null}
+
       <div className="grid gap-3 px-5 py-5 sm:grid-cols-3 sm:px-7">
         <div className="rounded-2xl border border-[#e2e9e3] bg-[#fbfcfa] p-4">
           <ClipboardCheck className="h-5 w-5 text-[#216574]" aria-hidden="true" />
@@ -122,7 +132,7 @@ export function ParentPortalValue({ data }: { data?: any }) {
             <button type="button" onClick={copySummary} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0f5c4f] px-4 text-xs font-bold text-white transition hover:bg-[#0c4e43] active:scale-[.97]"><Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy family summary</button>
             <button type="button" onClick={downloadSummary} className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#dce4dc] px-4 text-xs font-bold text-[#527064] transition hover:bg-[#f5f7f4] active:scale-[.97]"><Download className="h-3.5 w-3.5" aria-hidden="true" /> Download</button>
           </div>
-          <p className="mt-3 text-[10px] leading-5 text-[#87938c]">Only your linked child record is shown. Draft invoices and unpublished results stay hidden.</p>
+          <p className="mt-3 text-[10px] leading-5 text-[#87938c]">Only your linked child record is shown. Draft invoices, unpublished results and draft promotion recommendations stay hidden.</p>
         </div>
       </div>
     </section>

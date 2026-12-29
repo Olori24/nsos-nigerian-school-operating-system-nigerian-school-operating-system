@@ -124,6 +124,6 @@ describe("phase 2 parent portal value", () => {
     expect(home).toContain('role === "parent" && <ParentPortalValue data={guardian.data} />');
     expect(ui).toContain("Today for your child");
     expect(ui).toContain("Copy family summary");
-    expect(ui).toContain("Draft invoices and unpublished results stay hidden");
+    expect(ui).toContain("Draft invoices, unpublished results and draft promotion recommendations stay hidden");
   });
 });

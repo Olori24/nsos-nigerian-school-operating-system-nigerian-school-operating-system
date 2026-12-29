@@ -14,6 +14,7 @@ import { buildLessonNote, buildReportComments, buildSchemeDraft, percent, type C
 import { isLateSubmission, summariseHomework, validateHomework, type Homework, type HomeworkSubmission } from "../../shared/homeworkCore";
 import { buildTraitsRecord, normaliseTraitsPayload, summariseTraitsClass, traitsForPrint, type TraitsRecord } from "../../shared/traitsCore";
 import { cumulativePositions, cumulativeSummary, type CumulativeSummary } from "../../shared/cumulativeAverageCore";
+import { normalisePromotionRules, parentVisiblePromotion, promotionApprovalGate, promotionFinalDecision, promotionRecommendation, type PromotionDecision, type PromotionRules } from "../../shared/promotionCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -5673,7 +5674,7 @@ async function getPublishedReportCards(schoolId: number, studentIds: number[]) {
 async function getFamilyPortalExtras(schoolId: number, studentIds: number[], invoiceRows: { id: number; studentId: number; status: string }[]) {
   const db = await database();
   const visibleInvoices = invoiceRows.filter(item => studentIds.includes(item.studentId) && item.status !== "draft" && item.status !== "void");
-  if (!studentIds.length) return { invoices: visibleInvoices, enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [] };
+  if (!studentIds.length) return { invoices: visibleInvoices, enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [], promotions: [] };
   const enrolmentRows = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), inArray(enrollments.studentId, studentIds), eq(enrollments.status, "active")));
   const classIds = Array.from(new Set(enrolmentRows.map(item => item.classId)));
   const invoiceIds = visibleInvoices.map(item => item.id);
@@ -5684,9 +5685,10 @@ async function getFamilyPortalExtras(schoolId: number, studentIds: number[], inv
     invoiceIds.length ? db.select().from(payments).where(and(eq(payments.schoolId, schoolId), inArray(payments.invoiceId, invoiceIds))).orderBy(desc(payments.paidOn)) : Promise.resolve([]),
   ]);
   const subjectName = new Map(subjectRows.map(item => [item.id, item.name]));
-  const [homeworkRows, submissionRows] = await Promise.all([
+  const [homeworkRows, submissionRows, promotionRows] = await Promise.all([
     opsList(schoolId, "homework"),
     opsList(schoolId, "homework_submission"),
+    opsList(schoolId, "promotion"),
   ]);
   return {
     homework: homeworkRows
@@ -5700,13 +5702,26 @@ async function getFamilyPortalExtras(schoolId: number, studentIds: number[], inv
     classes: classRows,
     timetable: timetableRows.map(item => ({ ...item, subjectName: subjectName.get(item.subjectId) ?? "Lesson" })),
     payments: paymentRows,
+    promotions: promotionRows
+      .map(row => parentVisiblePromotion(row.payload as Record<string, any>))
+      .filter((item): item is Record<string, any> => item !== null && studentIds.includes(Number(item.studentId)))
+      .map(item => ({
+        studentId: Number(item.studentId),
+        status: item.status,
+        finalDecision: item.finalDecision,
+        sessionName: item.sessionName,
+        nextSessionName: item.nextSessionName,
+        className: item.className,
+        targetClassName: item.targetClassName,
+        approvedAt: item.approvedAt,
+      })),
   };
 }
 
 export async function getGuardianPortal(schoolId: number, userId: number) {
   const db = await database();
   const guardian = (await db.select().from(guardians).where(and(eq(guardians.schoolId, schoolId), eq(guardians.userId, userId))).limit(1))[0];
-  if (!guardian) return { guardian: null, students: [], attendance: [], invoices: [], reportCards: [], announcements: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [] };
+  if (!guardian) return { guardian: null, students: [], attendance: [], invoices: [], reportCards: [], announcements: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [], promotions: [] };
   const wards = await db.select({ student: studentProfiles }).from(studentGuardians).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(and(eq(studentGuardians.guardianId, guardian.id), eq(studentProfiles.schoolId, schoolId)));
   const studentIds = wards.map(row => row.student.id);
   const [attendance, invoiceRows, reportCards, portalAnnouncements] = await Promise.all([
@@ -5722,7 +5737,7 @@ export async function getGuardianPortal(schoolId: number, userId: number) {
 export async function getStudentPortal(schoolId: number, userId: number) {
   const db = await database();
   const student = (await db.select().from(studentProfiles).where(and(eq(studentProfiles.schoolId, schoolId), eq(studentProfiles.userId, userId))).limit(1))[0];
-  if (!student) return { student: null, attendance: [], invoices: [], reportCards: [], announcements: [], programProgress: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [] };
+  if (!student) return { student: null, attendance: [], invoices: [], reportCards: [], announcements: [], programProgress: [], enrolments: [], classes: [], timetable: [], payments: [], homework: [], homeworkSubmissions: [], promotions: [] };
   const [attendance, invoiceRows, reportCards, portalAnnouncements, programRows] = await Promise.all([
     db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.studentId, student.id))).orderBy(desc(attendanceRecords.attendanceDate)),
     db.select().from(invoices).where(and(eq(invoices.schoolId, schoolId), eq(invoices.studentId, student.id))).orderBy(desc(invoices.createdAt)),
@@ -6161,7 +6176,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
@@ -7134,6 +7149,328 @@ export async function opsSaveTraits(input: { schoolId: number; actorUserId: numb
   await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "report_remarks", recordId, payload: { ...record } });
   return { recordId, ...record, note: record.status === "complete" ? "Traits complete and ready for the report card." : `${record.assessedCount} of ${record.totalTraits} traits rated. Finish the rest before printing official cards.` };
 }
+
+// 11b. Promotion engine. Recommendations never move a pupil. Only owner or
+// admin approval creates next session enrolments, with audit events.
+export type PromotionOverviewInput = {
+  schoolId: number;
+  sessionId: number;
+  classId: number;
+  destinationClassId: number;
+  nextSessionId: number;
+  rules?: Partial<PromotionRules>;
+};
+
+function promotionRecordId(input: { sessionId: number; classId: number; studentId: number }) {
+  return `${input.sessionId}:${input.classId}:${input.studentId}`;
+}
+
+export async function opsPromotionOverview(input: PromotionOverviewInput) {
+  const db = await database();
+  const rules = normalisePromotionRules(input.rules);
+  const [session, nextSession, classRow, destinationClass, terms, enrolmentRows, subjectRows] = await Promise.all([
+    db.select().from(academicSessions).where(and(eq(academicSessions.id, input.sessionId), eq(academicSessions.schoolId, input.schoolId))).limit(1).then(rows => rows[0]),
+    db.select().from(academicSessions).where(and(eq(academicSessions.id, input.nextSessionId), eq(academicSessions.schoolId, input.schoolId))).limit(1).then(rows => rows[0]),
+    db.select().from(classes).where(and(eq(classes.id, input.classId), eq(classes.schoolId, input.schoolId))).limit(1).then(rows => rows[0]),
+    db.select().from(classes).where(and(eq(classes.id, input.destinationClassId), eq(classes.schoolId, input.schoolId), eq(classes.status, "active"))).limit(1).then(rows => rows[0]),
+    db.select().from(academicTerms).where(and(eq(academicTerms.schoolId, input.schoolId), eq(academicTerms.sessionId, input.sessionId))),
+    db.select().from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.sessionId, input.sessionId), eq(enrollments.classId, input.classId), eq(enrollments.status, "active"))),
+    db.select().from(subjects).where(eq(subjects.schoolId, input.schoolId)),
+  ]);
+  if (!session) throw new Error("Session not found in this school.");
+  if (!nextSession) throw new Error("Next session not found in this school.");
+  if (nextSession.id === session.id) throw new Error("Choose a different next session for promotion.");
+  if (!classRow) throw new Error("Current class not found in this school.");
+  if (!destinationClass) throw new Error("Destination class must exist and be active in this school.");
+  const sortedTerms = [...terms].sort((a, b) => String(a.startsOn).localeCompare(String(b.startsOn)) || a.id - b.id);
+  const pupilIds = enrolmentRows.map(row => row.studentId);
+  const subjectMap = new Map(subjectRows.map(item => [item.id, item.name]));
+  const [studentRows, attendanceRows, stored, readinessByTerm] = await Promise.all([
+    pupilIds.length ? db.select({ id: studentProfiles.id, firstName: studentProfiles.firstName, middleName: studentProfiles.middleName, lastName: studentProfiles.lastName, admissionNo: studentProfiles.admissionNo }).from(studentProfiles).where(and(eq(studentProfiles.schoolId, input.schoolId), inArray(studentProfiles.id, pupilIds))) : Promise.resolve([]),
+    pupilIds.length ? db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, input.schoolId), eq(attendanceRecords.classId, input.classId), inArray(attendanceRecords.studentId, pupilIds))) : Promise.resolve([]),
+    opsList(input.schoolId, "promotion"),
+    Promise.all(sortedTerms.map(term => resultsReadiness(input.schoolId, term.id, input.classId))),
+  ]);
+  const cumulativeByPupil: Map<number, CumulativeForPupil> = sortedTerms.length
+    ? await cumulativeForClass({
+        schoolId: input.schoolId,
+        sessionId: input.sessionId,
+        classId: input.classId,
+        currentTermId: sortedTerms[sortedTerms.length - 1].id,
+        pupilIds,
+        subjectMap,
+      })
+    : new Map();
+  const sessionStart = String(session.startsOn).slice(0, 10);
+  const sessionEnd = String(session.endsOn).slice(0, 10);
+  const attendanceByPupil = attendanceSummary(attendanceRows
+    .filter(row => {
+      const day = String(row.attendanceDate).slice(0, 10);
+      return day >= sessionStart && day <= sessionEnd;
+    })
+    .map(row => ({ studentId: row.studentId!, status: row.status })));
+  const savedByPupil = new Map<number, Record<string, any>>();
+  for (const rec of stored) {
+    const payload = rec.payload as Record<string, any>;
+    if (Number(payload.sessionId) === input.sessionId && Number(payload.classId) === input.classId && pupilIds.includes(Number(payload.studentId))) {
+      savedByPupil.set(Number(payload.studentId), payload);
+    }
+  }
+  const studentMap = new Map(studentRows.map(row => [row.id, row]));
+  const rows = pupilIds.flatMap(studentId => {
+    const student = studentMap.get(studentId);
+    if (!student) return [];
+    const cumulative = cumulativeByPupil.get(studentId) ?? null;
+    const unpublishedTerms = readinessByTerm.filter(item => item.publicationStatus !== "published").map(item => item.termName);
+    const termsWithNoAssessments = readinessByTerm.filter(item => item.assessmentCount === 0).map(item => item.termName);
+    const missingScores = readinessByTerm.reduce((sum, item) => sum + (item.rows.find(row => row.studentId === studentId)?.missingCount ?? 0), 0);
+    const attendance = attendanceByPupil.get(studentId) ?? null;
+    const recommendation = promotionRecommendation({
+      cumulativeAverage: cumulative?.average ?? null,
+      subjects: (cumulative?.subjects ?? []).map(subject => ({ subject: subject.subject, average: subject.average })),
+      attendanceRate: attendance?.total ? attendance.presentRate : null,
+      unpublishedTerms: sortedTerms.length ? unpublishedTerms : ["all terms"],
+      missingScores,
+      termsWithNoAssessments: sortedTerms.length ? termsWithNoAssessments : ["this session"],
+      rules,
+    });
+    const saved = savedByPupil.get(studentId) ?? null;
+    const savedDecision = saved?.status === "reversed" ? null : (saved?.finalDecision as PromotionDecision | undefined) ?? null;
+    const finalDecision = promotionFinalDecision({ recommendation: recommendation.state, decision: savedDecision });
+    return [{
+      studentId,
+      name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(" "),
+      admissionNo: student.admissionNo,
+      cumulativeAverage: cumulative?.average ?? null,
+      cumulativePosition: cumulative?.position ?? null,
+      termsCounted: cumulative?.termsCounted ?? 0,
+      subjects: cumulative?.subjects ?? [],
+      attendanceRate: attendance?.total ? attendance.presentRate : null,
+      attendanceRecords: attendance?.total ?? 0,
+      missingScores,
+      unpublishedTerms,
+      recommendation: recommendation.state,
+      recommendationLabel: recommendation.label,
+      reasons: recommendation.reasons,
+      coreFailures: recommendation.coreFailures,
+      finalDecision,
+      decisionReason: saved?.decisionReason ?? null,
+      status: saved?.status ?? "draft",
+      targetClassId: finalDecision === "promote" ? input.destinationClassId : finalDecision === "repeat" ? input.classId : null,
+      targetClassName: finalDecision === "promote" ? destinationClass.name : finalDecision === "repeat" ? classRow.name : null,
+    }];
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  const counts = {
+    promote: rows.filter(row => row.recommendation === "promote").length,
+    review: rows.filter(row => row.recommendation === "review").length,
+    repeat: rows.filter(row => row.recommendation === "repeat").length,
+    blocked: rows.filter(row => row.recommendation === "blocked").length,
+    approved: rows.filter(row => row.status === "approved").length,
+  };
+  return {
+    session: { id: session.id, name: session.name, startsOn: String(session.startsOn).slice(0, 10), endsOn: String(session.endsOn).slice(0, 10) },
+    nextSession: { id: nextSession.id, name: nextSession.name, startsOn: String(nextSession.startsOn).slice(0, 10), endsOn: String(nextSession.endsOn).slice(0, 10) },
+    currentClass: { id: classRow.id, name: classRow.name },
+    destinationClass: { id: destinationClass.id, name: destinationClass.name },
+    terms: sortedTerms.map(term => ({ id: term.id, name: term.name })),
+    rules,
+    rows,
+    counts,
+    gate: promotionApprovalGate(rows),
+    note: "Recommendations do not move pupils. Review decisions need a reason. Only owner or admin approval creates next session enrolments. Parents see approved outcomes only.",
+  };
+}
+
+export async function opsSavePromotionDecision(input: PromotionOverviewInput & {
+  actorUserId: number;
+  studentId: number;
+  decision: PromotionDecision;
+  reason: string;
+}) {
+  const overview = await opsPromotionOverview(input);
+  const row = overview.rows.find(item => item.studentId === input.studentId);
+  if (!row) throw new Error("Pupil is not enrolled in this class and session.");
+  if (row.status === "approved") throw new Error("This promotion is already approved. Reverse it before changing the decision.");
+  if (row.recommendation === "blocked") throw new Error(`This pupil is blocked: ${row.reasons.join(" ")}`);
+  const reason = input.reason.trim();
+  if ((row.recommendation === "review" || row.recommendation !== input.decision) && reason.length < 5) {
+    throw new Error("Give a clear reason for this final decision.");
+  }
+  const payload = {
+    status: "draft",
+    sessionId: input.sessionId,
+    sessionName: overview.session.name,
+    nextSessionId: input.nextSessionId,
+    nextSessionName: overview.nextSession.name,
+    classId: input.classId,
+    className: overview.currentClass.name,
+    destinationClassId: input.destinationClassId,
+    destinationClassName: overview.destinationClass.name,
+    studentId: row.studentId,
+    studentName: row.name,
+    admissionNo: row.admissionNo,
+    recommendation: row.recommendation,
+    finalDecision: input.decision,
+    decisionReason: reason || null,
+    cumulativeAverage: row.cumulativeAverage,
+    attendanceRate: row.attendanceRate,
+    reasons: row.reasons,
+    rules: overview.rules,
+    updatedAt: new Date().toISOString(),
+  };
+  await opsPut({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    kind: "promotion",
+    recordId: promotionRecordId(input),
+    payload,
+  });
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    eventType: "promotion_decision_saved",
+    targetType: "promotion",
+    targetId: promotionRecordId(input),
+    metadata: { decision: input.decision, recommendation: row.recommendation, override: row.recommendation !== input.decision },
+  });
+  return { ...payload, note: "Final decision saved. No pupil has moved yet. Owner or admin approval is still required." };
+}
+
+export async function opsApprovePromotions(input: PromotionOverviewInput & { actorUserId: number }) {
+  const overview = await opsPromotionOverview(input);
+  if (!overview.gate.ready) throw new Error(overview.gate.note);
+  const db = await database();
+  const existing = await db.select().from(enrollments).where(and(
+    eq(enrollments.schoolId, input.schoolId),
+    eq(enrollments.sessionId, input.nextSessionId),
+    inArray(enrollments.studentId, overview.rows.map(row => row.studentId)),
+  ));
+  const existingByPupil = new Map(existing.map(row => [row.studentId, row]));
+  for (const row of overview.rows) {
+    const prior = existingByPupil.get(row.studentId);
+    if (prior && prior.classId !== row.targetClassId) {
+      throw new Error(`${row.name} already has a next session enrolment in a different class. Resolve that enrolment first.`);
+    }
+  }
+  const enrolledOn = overview.nextSession.startsOn;
+  await db.transaction(async tx => {
+    for (const row of overview.rows) {
+      if (existingByPupil.has(row.studentId)) continue;
+      await tx.insert(enrollments).values({
+        schoolId: input.schoolId,
+        studentId: row.studentId,
+        classId: row.targetClassId!,
+        sessionId: input.nextSessionId,
+        status: "active",
+        enrolledOn: enrolledOn as unknown as Date,
+        promotionNote: row.finalDecision === "promote"
+          ? `Promoted from ${overview.currentClass.name} in ${overview.session.name} after owner or admin approval.`
+          : `Repeating ${overview.currentClass.name} in ${overview.nextSession.name} after owner or admin approval.`,
+      });
+    }
+  });
+  const approvedAt = new Date().toISOString();
+  for (const row of overview.rows) {
+    await opsPut({
+      schoolId: input.schoolId,
+      actorUserId: input.actorUserId,
+      kind: "promotion",
+      recordId: promotionRecordId({ sessionId: input.sessionId, classId: input.classId, studentId: row.studentId }),
+      payload: {
+        status: "approved",
+        sessionId: input.sessionId,
+        sessionName: overview.session.name,
+        nextSessionId: input.nextSessionId,
+        nextSessionName: overview.nextSession.name,
+        classId: input.classId,
+        className: overview.currentClass.name,
+        destinationClassId: input.destinationClassId,
+        destinationClassName: overview.destinationClass.name,
+        targetClassId: row.targetClassId,
+        targetClassName: row.targetClassName,
+        studentId: row.studentId,
+        studentName: row.name,
+        admissionNo: row.admissionNo,
+        recommendation: row.recommendation,
+        finalDecision: row.finalDecision,
+        decisionReason: row.decisionReason,
+        cumulativeAverage: row.cumulativeAverage,
+        attendanceRate: row.attendanceRate,
+        reasons: row.reasons,
+        rules: overview.rules,
+        approvedAt,
+        approvedBy: input.actorUserId,
+        updatedAt: approvedAt,
+      },
+    });
+  }
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    eventType: "promotions_approved",
+    targetType: "promotion_batch",
+    targetId: `${input.sessionId}:${input.classId}:${input.nextSessionId}`,
+    metadata: {
+      pupils: overview.rows.length,
+      promoted: overview.rows.filter(row => row.finalDecision === "promote").length,
+      repeating: overview.rows.filter(row => row.finalDecision === "repeat").length,
+    },
+  });
+  return {
+    approved: overview.rows.length,
+    promoted: overview.rows.filter(row => row.finalDecision === "promote").length,
+    repeating: overview.rows.filter(row => row.finalDecision === "repeat").length,
+    note: "Promotion approved. Next session enrolments created and parents can now see the approved outcome.",
+  };
+}
+
+export async function opsReversePromotions(input: PromotionOverviewInput & { actorUserId: number }) {
+  const db = await database();
+  const nextSession = (await db.select().from(academicSessions).where(and(eq(academicSessions.id, input.nextSessionId), eq(academicSessions.schoolId, input.schoolId))).limit(1))[0];
+  if (!nextSession) throw new Error("Next session not found in this school.");
+  const today = new Date().toISOString().slice(0, 10);
+  if (String(nextSession.startsOn).slice(0, 10) <= today) {
+    throw new Error("The next session has started, so promotion approval can no longer be reversed here.");
+  }
+  const stored = await opsList(input.schoolId, "promotion");
+  const approved = stored
+    .map(rec => rec.payload as Record<string, any>)
+    .filter(payload => payload.status === "approved"
+      && Number(payload.sessionId) === input.sessionId
+      && Number(payload.classId) === input.classId
+      && Number(payload.nextSessionId) === input.nextSessionId);
+  if (!approved.length) throw new Error("No approved promotion batch was found for this selection.");
+  await db.transaction(async tx => {
+    for (const payload of approved) {
+      await tx.delete(enrollments).where(and(
+        eq(enrollments.schoolId, input.schoolId),
+        eq(enrollments.studentId, Number(payload.studentId)),
+        eq(enrollments.sessionId, input.nextSessionId),
+        eq(enrollments.classId, Number(payload.targetClassId)),
+      ));
+    }
+  });
+  const reversedAt = new Date().toISOString();
+  for (const payload of approved) {
+    await opsPut({
+      schoolId: input.schoolId,
+      actorUserId: input.actorUserId,
+      kind: "promotion",
+      recordId: promotionRecordId({ sessionId: input.sessionId, classId: input.classId, studentId: Number(payload.studentId) }),
+      payload: { ...payload, status: "reversed", reversedAt, reversedBy: input.actorUserId, updatedAt: reversedAt },
+    });
+  }
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId,
+    actorUserId: input.actorUserId,
+    eventType: "promotions_reversed",
+    targetType: "promotion_batch",
+    targetId: `${input.sessionId}:${input.classId}:${input.nextSessionId}`,
+    metadata: { pupils: approved.length },
+  });
+  return { reversed: approved.length, note: "Promotion approval reversed before the new session started. Next session enrolments created by this batch were removed." };
+}
+
 
 // 12. Support tickets
 export async function opsSupportTicket(input: { schoolId: number; actorUserId: number; title: string; body: string; priority: "low" | "normal" | "high" | "urgent"; campusId?: string }) {
