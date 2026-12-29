@@ -5995,7 +5995,7 @@ export const nsosRouter = router({
   communications: router({
     list: managementProcedure("communications.read")
       .input(schoolInput)
-      .query(({ ctx, input }) => db.listAnnouncements(input.schoolId, ctx.schoolRole)),
+      .query(({ ctx, input }) => db.listAnnouncements(input.schoolId, ctx.schoolRole, ctx.user.id)),
     create: managementProcedure("communications.write")
       .input(
         schoolInput.extend({

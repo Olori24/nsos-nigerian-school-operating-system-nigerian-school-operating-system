@@ -7,9 +7,9 @@ describe("family portal announcement visibility", () => {
   it("limits family portal payloads to published messages for the relevant audience", () => {
     expect(dbSource).toContain("async function listFamilyPortalAnnouncements");
     expect(dbSource).toContain('eq(announcements.status, "published")');
-    expect(dbSource).toContain('inArray(announcements.audience, ["everyone", audience])');
-    expect(dbSource).toContain('listFamilyPortalAnnouncements(schoolId, "guardians")');
-    expect(dbSource).toContain('listFamilyPortalAnnouncements(schoolId, "students")');
+    expect(dbSource).toContain("familyAnnouncementVisible(item, audience, classIds)");
+    expect(dbSource).toContain('listFamilyPortalAnnouncements(schoolId, "guardians", studentIds)');
+    expect(dbSource).toContain('listFamilyPortalAnnouncements(schoolId, "students", [student.id])');
   });
 
   it("does not return school announcements when a portal identity is not linked", () => {
