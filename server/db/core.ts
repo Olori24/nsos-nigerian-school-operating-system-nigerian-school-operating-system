@@ -16,6 +16,7 @@ import { buildTraitsRecord, normaliseTraitsPayload, summariseTraitsClass, traits
 import { cumulativePositions, cumulativeSummary, type CumulativeSummary } from "../../shared/cumulativeAverageCore";
 import { normalisePromotionRules, parentVisiblePromotion, promotionApprovalGate, promotionFinalDecision, promotionRecommendation, type PromotionDecision, type PromotionRules } from "../../shared/promotionCore";
 import { graduationApprovalGate, graduationCertificateReference, graduationFinalDecision, graduationRecommendation, normaliseGraduationRules, parentVisibleGraduation, type GraduationDecision, type GraduationRules } from "../../shared/graduationCore";
+import { certificateBatchSummary, certificateClassification, certificatePrintGate, certificateVerification, certificateWording } from "../../shared/certificatePrintCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -7639,6 +7640,73 @@ export async function opsGraduationOverview(input: GraduationOverviewInput) {
     counts,
     gate: graduationApprovalGate(rows, Boolean(nextSession)),
     note: "Recommendations do not graduate pupils. Review decisions need a reason. Fee clearance controls certificate release, not academic graduation. Only owner or admin approval closes enrolments. Parents see approved outcomes only.",
+  };
+}
+
+export async function opsCertificatePrint(input: GraduationOverviewInput) {
+  const [overview, branding] = await Promise.all([
+    opsGraduationOverview(input),
+    reportCardBranding(input.schoolId),
+  ]);
+  const certificates = overview.rows.map(row => {
+    const gate = certificatePrintGate({
+      status: row.status,
+      finalDecision: row.finalDecision,
+      certificateReady: row.certificateReady,
+      feeOutstanding: row.feeOutstanding,
+      clearanceWaiverReason: row.clearanceWaiverReason,
+      recommendation: row.recommendation,
+    });
+    const classification = certificateClassification(row.cumulativeAverage);
+    const wording = certificateWording({
+      pupilName: row.name,
+      className: overview.finalClass.name,
+      sessionName: overview.session.name,
+      cumulativeAverage: row.cumulativeAverage,
+    });
+    const verification = certificateVerification({
+      schoolCode: branding.schoolCode,
+      schoolName: branding.schoolName,
+      pupilName: row.name,
+      admissionNo: row.admissionNo,
+      className: overview.finalClass.name,
+      sessionName: overview.session.name,
+      graduationYear: row.graduationYear,
+      cumulativeAverage: row.cumulativeAverage,
+      certificateReference: row.certificateReference,
+      official: gate.official,
+    });
+    return {
+      studentId: row.studentId,
+      pupil: { name: row.name, admissionNo: row.admissionNo },
+      className: overview.finalClass.name,
+      sessionName: overview.session.name,
+      graduationYear: row.graduationYear,
+      cumulativeAverage: row.cumulativeAverage,
+      cumulativePosition: row.cumulativePosition,
+      attendanceRate: row.attendanceRate,
+      feeOutstanding: row.feeOutstanding,
+      clearanceNote: row.clearanceNote,
+      clearanceWaiverReason: row.clearanceWaiverReason,
+      certificateReference: row.certificateReference,
+      status: row.status,
+      finalDecision: row.finalDecision,
+      recommendation: row.recommendation,
+      classification,
+      wording,
+      gate,
+      verification,
+      branding,
+    };
+  });
+  return {
+    session: overview.session,
+    finalClass: overview.finalClass,
+    graduationYear: overview.graduationYear,
+    branding,
+    certificates,
+    summary: certificateBatchSummary(certificates),
+    note: "Official certificates print only for approved graduates released by fee clearance or a recorded waiver. Draft and withheld copies are watermarked. Confirm the QR verification code and certificate reference against the school record.",
   };
 }
 
