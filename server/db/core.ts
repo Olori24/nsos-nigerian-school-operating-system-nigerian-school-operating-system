@@ -19,6 +19,7 @@ import { graduationApprovalGate, graduationCertificateReference, graduationFinal
 import { certificateBatchSummary, certificateClassification, certificatePrintGate, certificateVerification, certificateWording } from "../../shared/certificatePrintCore";
 import { alumniCompleteness, alumniEligibility, alumniSummary, normaliseAlumniProfile, validateAlumniProfile, type AlumniProfileInput } from "../../shared/alumniCore";
 import { reunionInviteEligible, reunionMilestone, reunionRsvpDecision, reunionSummary, validateReunionEvent, type ReunionEventInput, type RsvpStatus } from "../../shared/reunionCore";
+import { transcriptReference, transcriptSummary, transcriptTransition, validateTranscriptRequest, type TranscriptPayment, type TranscriptRequestInput, type TranscriptStatus } from "../../shared/transcriptCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -6196,7 +6197,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion" | "graduation" | "alumni" | "reunion";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion" | "graduation" | "alumni" | "reunion" | "transcript";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
@@ -8170,6 +8171,144 @@ export async function opsSaveReunionRsvp(input: {
     metadata: { studentId: input.studentId, status: decision.status, guests: decision.guests },
   });
   return { eventId: input.eventId, studentId: input.studentId, status: decision.status, guests: decision.guests, note: decision.note };
+}
+
+// 11f. Transcript requests. Alumni register members only, tenant-scoped
+// ops records, owner and admin only at the router. Approval needs verified
+// identity and clearance, dispatch needs the fee marked paid or waived,
+// fees are office records only and nothing sends automatically.
+async function transcriptRecords(schoolId: number) {
+  const records = await opsList(schoolId, "transcript");
+  return records.map(rec => ({ requestId: rec.recordId, ...(rec.payload as Record<string, any>) })) as Record<string, any>[];
+}
+
+export async function opsTranscriptOverview(schoolId: number) {
+  const [requests, alumni] = await Promise.all([transcriptRecords(schoolId), opsAlumniOverview(schoolId)]);
+  const today = lagosToday();
+  const enriched: Record<string, any>[] = requests.map(request => {
+    const alumnus = alumni.rows.find(row => row.studentId === Number(request.studentId)) ?? null;
+    return {
+      ...request,
+      alumnusName: alumnus?.name ?? request.alumnusName ?? "Former alumnus",
+      admissionNo: alumnus?.admissionNo ?? request.admissionNo ?? "",
+      graduationYear: alumnus?.graduationYear ?? request.graduationYear ?? null,
+      className: alumnus?.className ?? null,
+      classification: alumnus?.classification ?? null,
+      certificateReady: alumnus?.certificateReady ?? request.certificateReady ?? null,
+      certificateReference: alumnus?.certificateReference ?? null,
+      contactEmail: request.contactEmail ?? alumnus?.profile.email ?? null,
+      contactPhone: request.contactPhone ?? alumnus?.profile.phone ?? null,
+      whatsapp: alumnus?.profile.whatsapp ?? null,
+      overdue: Boolean(request.dueDate && String(request.dueDate) < today
+        && !["delivered", "rejected", "cancelled"].includes(String(request.status))),
+    };
+  }).sort((a: Record<string, any>, b: Record<string, any>) =>
+    String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")));
+  return {
+    requests: enriched,
+    summary: transcriptSummary(enriched as any, today),
+    alumni: alumni.rows.map(row => ({
+      studentId: row.studentId, name: row.name, admissionNo: row.admissionNo,
+      graduationYear: row.graduationYear, certificateReady: row.certificateReady,
+      email: row.profile.email, phone: row.profile.phone,
+    })),
+    today,
+  };
+}
+
+export async function opsCreateTranscriptRequest(input: {
+  schoolId: number; actorUserId: number; studentId: number; request: TranscriptRequestInput;
+}) {
+  const alumni = await opsAlumniOverview(input.schoolId);
+  const alumnus = alumni.rows.find(row => row.studentId === input.studentId);
+  if (!alumnus) throw new Error("Only alumni in the register can request a transcript. Approve the graduation batch first.");
+  const validation = validateTranscriptRequest(input.request);
+  if (!validation.ok) throw new Error(validation.errors[0]);
+  const requestId = randomUUID();
+  const createdAt = new Date().toISOString();
+  const reference = transcriptReference({
+    year: Number(lagosToday().slice(0, 4)), admissionNo: alumnus.admissionNo, requestId,
+  });
+  const payload = {
+    ...validation.request,
+    studentId: input.studentId,
+    alumnusName: alumnus.name,
+    admissionNo: alumnus.admissionNo,
+    graduationYear: alumnus.graduationYear,
+    reference,
+    status: "requested" as TranscriptStatus,
+    identityVerified: false,
+    feeClearance: alumnus.certificateReady === true,
+    clearanceWaiverReason: null,
+    certificateReady: alumnus.certificateReady,
+    paymentStatus: (validation.request.totalFeeNgn > 0 ? "unpaid" : "waived") as TranscriptPayment,
+    trackingReference: null,
+    statusReason: null,
+    createdAt,
+    updatedAt: createdAt,
+  };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "transcript", recordId: requestId, payload });
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId, actorUserId: input.actorUserId,
+    eventType: "transcript_request_created", targetType: "transcript", targetId: requestId,
+    metadata: { studentId: input.studentId, reference, kind: payload.kind, copies: payload.copies, totalFeeNgn: payload.totalFeeNgn },
+  });
+  return { requestId, reference, status: payload.status, totalFeeNgn: payload.totalFeeNgn, note: "Transcript request logged. Verify identity and clearance, then approve. Nothing was sent and no fee was collected here." };
+}
+
+export async function opsUpdateTranscriptRequest(input: {
+  schoolId: number; actorUserId: number; requestId: string;
+  status?: TranscriptStatus;
+  identityVerified?: boolean;
+  feeClearance?: boolean;
+  clearanceWaiverReason?: string;
+  paymentStatus?: TranscriptPayment;
+  trackingReference?: string;
+  reason?: string;
+}) {
+  const rec = await opsGet(input.schoolId, "transcript", input.requestId);
+  if (!rec) throw new Error("Transcript request not found in this school.");
+  const current = rec.payload as Record<string, any>;
+  const nextPayload: Record<string, any> = {
+    ...current,
+    identityVerified: input.identityVerified ?? current.identityVerified ?? false,
+    feeClearance: input.feeClearance ?? current.feeClearance ?? false,
+    clearanceWaiverReason: input.clearanceWaiverReason !== undefined
+      ? (String(input.clearanceWaiverReason).trim().slice(0, 500) || null)
+      : current.clearanceWaiverReason ?? null,
+    paymentStatus: input.paymentStatus ?? current.paymentStatus ?? "unpaid",
+    trackingReference: input.trackingReference !== undefined
+      ? (String(input.trackingReference).trim().slice(0, 160) || null)
+      : current.trackingReference ?? null,
+  };
+  let note = "Transcript request updated.";
+  if (input.status && input.status !== current.status) {
+    const decision = transcriptTransition({
+      current: nextPayload as any, next: input.status,
+      reason: input.reason, trackingReference: nextPayload.trackingReference,
+    });
+    if (!decision.ok) throw new Error(decision.note);
+    nextPayload.status = decision.status;
+    nextPayload.statusReason = ["rejected", "cancelled"].includes(decision.status)
+      ? String(input.reason ?? "").trim().slice(0, 500) : current.statusReason ?? null;
+    if (decision.status === "dispatched") nextPayload.dispatchedAt = new Date().toISOString();
+    if (decision.status === "delivered") nextPayload.deliveredAt = new Date().toISOString();
+    note = decision.note;
+  }
+  nextPayload.updatedAt = new Date().toISOString();
+  await opsPut({
+    schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "transcript",
+    recordId: input.requestId, payload: nextPayload,
+  });
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId, actorUserId: input.actorUserId,
+    eventType: "transcript_request_updated", targetType: "transcript", targetId: input.requestId,
+    metadata: {
+      status: nextPayload.status, paymentStatus: nextPayload.paymentStatus,
+      identityVerified: nextPayload.identityVerified, feeClearance: nextPayload.feeClearance,
+    },
+  });
+  return { requestId: input.requestId, status: nextPayload.status, note };
 }
 
 // 12. Support tickets
