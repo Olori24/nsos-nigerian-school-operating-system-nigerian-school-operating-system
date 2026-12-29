@@ -5722,13 +5722,31 @@ export async function listStaffOperations(schoolId: number) {
   return { leaves, payroll, notes, departments: departmentRows, duties };
 }
 
-export async function listAnnouncements(schoolId: number, role?: string) {
-  if (role === "parent") return listFamilyPortalAnnouncements(schoolId, "guardians");
-  if (role === "student") return listFamilyPortalAnnouncements(schoolId, "students");
+export async function listAnnouncements(schoolId: number, role?: string, userId?: number) {
+  if (role === "parent" || role === "student") {
+    const db = await database();
+    let studentIds: number[] = [];
+    if (role === "parent" && userId) {
+      const guardian = (await db.select({ id: guardians.id }).from(guardians).where(and(eq(guardians.schoolId, schoolId), eq(guardians.userId, userId))).limit(1))[0];
+      if (guardian) studentIds = (await db.select({ studentId: studentGuardians.studentId }).from(studentGuardians).where(eq(studentGuardians.guardianId, guardian.id))).map(row => row.studentId);
+    }
+    if (role === "student" && userId) {
+      const student = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(and(eq(studentProfiles.schoolId, schoolId), eq(studentProfiles.userId, userId))).limit(1))[0];
+      if (student) studentIds = [student.id];
+    }
+    return listFamilyPortalAnnouncements(schoolId, role === "parent" ? "guardians" : "students", studentIds);
+  }
   return (await database()).select().from(announcements).where(eq(announcements.schoolId, schoolId)).orderBy(desc(announcements.createdAt));
 }
-async function listFamilyPortalAnnouncements(schoolId: number, audience: "guardians" | "students") {
-  return (await database()).select().from(announcements).where(and(eq(announcements.schoolId, schoolId), eq(announcements.status, "published"), inArray(announcements.audience, ["everyone", audience]))).orderBy(desc(announcements.publishedAt), desc(announcements.createdAt));
+export function familyAnnouncementVisible(item: { audience: string; classId: number | null }, audience: "guardians" | "students", classIds: number[]) {
+  return item.audience === "everyone" || item.audience === audience || (item.audience === "class" && item.classId !== null && classIds.includes(item.classId));
+}
+async function listFamilyPortalAnnouncements(schoolId: number, audience: "guardians" | "students", studentIds: number[] = []) {
+  const db = await database();
+  const enrolmentRows = studentIds.length ? await db.select({ classId: enrollments.classId }).from(enrollments).where(and(eq(enrollments.schoolId, schoolId), inArray(enrollments.studentId, studentIds), eq(enrollments.status, "active"))) : [];
+  const classIds = Array.from(new Set(enrolmentRows.map(item => item.classId)));
+  const rows = await db.select().from(announcements).where(and(eq(announcements.schoolId, schoolId), eq(announcements.status, "published"))).orderBy(desc(announcements.publishedAt), desc(announcements.createdAt));
+  return rows.filter(item => familyAnnouncementVisible(item, audience, classIds));
 }
 export async function createAnnouncement(input: { schoolId: number; title: string; body: string; audience: "everyone" | "staff" | "students" | "guardians" | "class"; classId?: number; publish?: boolean; createdBy: number }) {
   if (input.audience === "class") {
@@ -5736,7 +5754,7 @@ export async function createAnnouncement(input: { schoolId: number; title: strin
     const classRow = (await (await database()).select({ id: classes.id }).from(classes).where(and(eq(classes.id, input.classId), eq(classes.schoolId, input.schoolId))).limit(1))[0];
     if (!classRow) throw new Error("Class was not found in this school.");
   }
-  const now = new Date(); const result = await (await database()).insert(announcements).values({ ...input, classId: input.classId, status: input.publish ? "published" : "draft", publishedAt: input.publish ? now : null }); return { announcementId: Number(result[0].insertId) }; }
+  const now = new Date(); const result = await (await database()).insert(announcements).values({ ...input, classId: input.audience === "class" ? input.classId : null, status: input.publish ? "published" : "draft", publishedAt: input.publish ? now : null }); return { announcementId: Number(result[0].insertId) }; }
 export async function publishAnnouncement(schoolId: number, announcementId: number) {
   await ensureAnnouncementBelongsToSchool(schoolId, announcementId);
   await (await database()).update(announcements).set({ status: "published", publishedAt: new Date() }).where(and(eq(announcements.id, announcementId), eq(announcements.schoolId, schoolId)));
@@ -5850,7 +5868,7 @@ export async function getGuardianPortal(schoolId: number, userId: number) {
     studentIds.length ? db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), inArray(attendanceRecords.studentId, studentIds))).orderBy(desc(attendanceRecords.attendanceDate)) : Promise.resolve([]),
     studentIds.length ? db.select().from(invoices).where(and(eq(invoices.schoolId, schoolId), inArray(invoices.studentId, studentIds))).orderBy(desc(invoices.createdAt)) : Promise.resolve([]),
     getPublishedReportCards(schoolId, studentIds),
-    listFamilyPortalAnnouncements(schoolId, "guardians"),
+    listFamilyPortalAnnouncements(schoolId, "guardians", studentIds),
   ]);
   const extras = await getFamilyPortalExtras(schoolId, studentIds, invoiceRows);
   return { guardian, students: wards.map(row => row.student), attendance: attendance.filter(item => item.studentId && studentIds.includes(item.studentId)), reportCards, announcements: portalAnnouncements, ...extras };
@@ -5864,7 +5882,7 @@ export async function getStudentPortal(schoolId: number, userId: number) {
     db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.studentId, student.id))).orderBy(desc(attendanceRecords.attendanceDate)),
     db.select().from(invoices).where(and(eq(invoices.schoolId, schoolId), eq(invoices.studentId, student.id))).orderBy(desc(invoices.createdAt)),
     getPublishedReportCards(schoolId, [student.id]),
-    listFamilyPortalAnnouncements(schoolId, "students"),
+    listFamilyPortalAnnouncements(schoolId, "students", [student.id]),
     db.select().from(programEnrollments).where(and(eq(programEnrollments.schoolId, schoolId), eq(programEnrollments.studentId, student.id))).orderBy(desc(programEnrollments.createdAt)),
   ]);
   const programIds = Array.from(new Set(programRows.map(item => item.programId)));
