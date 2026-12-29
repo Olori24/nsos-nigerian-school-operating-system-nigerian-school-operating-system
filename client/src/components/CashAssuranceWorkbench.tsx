@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, BadgeCheck, CircleDollarSign, FileClock, HandCoins, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BadgeCheck, CircleDollarSign, FileClock, HandCoins, ShieldCheck } from "@/components/icons";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { FeeDebtorCentre } from "@/components/FeeDebtorCentre";

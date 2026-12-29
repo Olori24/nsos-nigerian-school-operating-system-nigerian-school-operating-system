@@ -1,6 +1,6 @@
 import { NotificationTestMessageDialog } from "@/components/NotificationTestMessageDialog";
 import { trpc } from "@/lib/trpc";
-import { BellRing, CheckCircle2, Copy, CreditCard, Eye, EyeOff, Loader2, LockKeyhole, Mail, MessageCircleMore, MessageSquareText, PlugZap, Save, Send, ShieldCheck, Trash2 } from "lucide-react";
+import { BellRing, CheckCircle2, Copy, CreditCard, Eye, EyeOff, Loader2, LockKeyhole, Mail, MessageCircleMore, MessageSquareText, PlugZap, Save, Send, ShieldCheck, Trash2 } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 

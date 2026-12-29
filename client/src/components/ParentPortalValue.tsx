@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, Award, CalendarDays, CheckCircle2, ClipboardCheck, Copy, Download, ReceiptText } from "lucide-react";
+import { AlertTriangle, Award, CalendarDays, CheckCircle2, ClipboardCheck, Copy, Download, ReceiptText } from "@/components/icons";
 import { toast } from "sonner";
 import { buildParentPortalValue, type ParentPortalAction } from "../../../shared/parentPortalCore";
 

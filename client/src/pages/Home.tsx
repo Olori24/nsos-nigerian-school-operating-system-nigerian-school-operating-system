@@ -108,7 +108,7 @@ import {
   UsersRound,
   WalletCards,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 

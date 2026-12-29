@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { Building2, ChevronRight, GraduationCap, Loader2, MonitorPlay, Sparkles } from "lucide-react";
+import { Building2, ChevronRight, GraduationCap, Loader2, MonitorPlay, Sparkles } from "@/components/icons";
 
 type OperatingType = "school" | "vocational_institute" | "coaching_centre" | "online_training_provider" | "hybrid_learning_provider" | "corporate_academy";
 type Institution = { id: number; name: string; shortCode: string; state: string | null; operatingType: OperatingType; role: string };

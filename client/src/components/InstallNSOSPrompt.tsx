@@ -1,4 +1,4 @@
-import { Download, MonitorDown, Share, SquarePlus, X } from "lucide-react";
+import { Download, MonitorDown, Share, SquarePlus, X } from "@/components/icons";
 import { useEffect, useState } from "react";
 
 type BeforeInstallPromptEvent = Event & {

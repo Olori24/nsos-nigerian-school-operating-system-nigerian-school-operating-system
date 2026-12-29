@@ -1,4 +1,4 @@
-import { CreditCard, Landmark, Loader2, Plus, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { CreditCard, Landmark, Loader2, Plus, RefreshCw, ShieldCheck, X } from "@/components/icons";
 import { FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";

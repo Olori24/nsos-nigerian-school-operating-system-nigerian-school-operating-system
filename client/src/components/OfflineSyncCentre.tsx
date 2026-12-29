@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CloudOff, RefreshCw, Trash2, TriangleAlert, Wifi } from "lucide-react";
+import { CloudOff, RefreshCw, Trash2, TriangleAlert, Wifi } from "@/components/icons";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { loadOfflineQueue, saveOfflineQueue, type OfflineItem } from "@/lib/offlineQueue";

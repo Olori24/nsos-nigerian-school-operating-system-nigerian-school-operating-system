@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { BookOpenText, BotMessageSquare, CheckCircle2, ClipboardCheck, FileText, Loader2, Sparkles, WandSparkles } from "lucide-react";
+import { BookOpenText, BotMessageSquare, CheckCircle2, ClipboardCheck, FileText, Loader2, Sparkles, WandSparkles } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { curatedLearningSources } from "@shared/curatedLearningSources";

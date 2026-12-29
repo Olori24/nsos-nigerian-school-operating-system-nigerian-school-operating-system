@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, BellRing, CalendarClock, Copy, HandCoins, Search, Users, Wallet } from "lucide-react";
+import { AlertTriangle, BellRing, CalendarClock, Copy, HandCoins, Search, Users, Wallet } from "@/components/icons";
 import { toast } from "sonner";
 
 const currency = (amount: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount || 0);

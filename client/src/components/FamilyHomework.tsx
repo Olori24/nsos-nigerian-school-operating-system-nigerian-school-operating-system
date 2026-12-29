@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { useMemo, useState } from "react";
-import { BookOpenCheck, CheckCircle2, Copy, Download } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, Copy, Download } from "@/components/icons";
 import { toast } from "sonner";
 import { buildFamilyHomework, urgencyLabel } from "../../../shared/homeworkCore";
 

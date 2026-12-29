@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { ClipboardCheck, Loader2 } from "lucide-react";
+import { ClipboardCheck, Loader2 } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 

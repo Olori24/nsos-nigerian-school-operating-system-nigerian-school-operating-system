@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { friendlyErrorMessage } from "@/lib/friendlyError";
-import { AlarmClock, BellRing, CheckCircle2, MessageCircle, ShieldCheck, TriangleAlert } from "lucide-react";
+import { AlarmClock, BellRing, CheckCircle2, MessageCircle, ShieldCheck, TriangleAlert } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 

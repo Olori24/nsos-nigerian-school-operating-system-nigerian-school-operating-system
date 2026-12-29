@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { ArrowRight, BookOpenCheck, Layers3, Route, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Layers3, Route, ShieldCheck } from "@/components/icons";
 
 type OperatingType = "vocational_institute" | "coaching_centre" | "online_training_provider" | "hybrid_learning_provider" | "corporate_academy";
 

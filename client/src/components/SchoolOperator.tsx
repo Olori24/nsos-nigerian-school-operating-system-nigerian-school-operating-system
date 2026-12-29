@@ -10,7 +10,7 @@ import {
   SlidersHorizontal,
   WalletCards,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";

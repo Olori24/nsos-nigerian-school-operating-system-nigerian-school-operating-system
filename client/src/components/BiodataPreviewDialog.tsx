@@ -1,4 +1,4 @@
-import { Download, FileText, Loader2 } from "lucide-react";
+import { Download, FileText, Loader2 } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { completedBiodataFields, exportBiodataPdf, formatCompletionTimestamp, isHttpsLogoUrl, type BiodataPdfHeader, type BiodataPreviewField } from "@/lib/biodataPdf";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";

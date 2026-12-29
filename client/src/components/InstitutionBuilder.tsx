@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { ArrowRight, BadgeCheck, BookOpenCheck, CheckCircle2, CircleDollarSign, ClipboardList, FileText, Globe2, Loader2, PenLine, Rocket, ShieldCheck, Sparkles, UsersRound, WandSparkles } from "lucide-react";
+import { ArrowRight, BadgeCheck, BookOpenCheck, CheckCircle2, CircleDollarSign, ClipboardList, FileText, Globe2, Loader2, PenLine, Rocket, ShieldCheck, Sparkles, UsersRound, WandSparkles } from "@/components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { formatInstitutionBuilderError } from "@/lib/apiResponseRecovery";

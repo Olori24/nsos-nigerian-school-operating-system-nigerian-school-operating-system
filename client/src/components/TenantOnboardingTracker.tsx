@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check, CircleDashed, PartyPopper, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Check, CircleDashed, PartyPopper, Sparkles, X } from "@/components/icons";
 import { Progress } from "@/components/ui/progress";
 import { shouldShowTenantOnboardingCelebration, tenantOnboardingCelebrationStorageKey } from "@/lib/tenantOnboardingCelebration";
 import { trpc } from "@/lib/trpc";

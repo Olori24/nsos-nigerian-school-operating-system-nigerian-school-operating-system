@@ -1,4 +1,4 @@
-import { FileCheck2, Loader2, Trash2, UploadCloud } from "lucide-react";
+import { FileCheck2, Loader2, Trash2, UploadCloud } from "@/components/icons";
 import { useState } from "react";
 
 export type AdmissionEvidence = {

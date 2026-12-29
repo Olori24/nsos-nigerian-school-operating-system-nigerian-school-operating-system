@@ -10,7 +10,7 @@ import {
   Download,
   GraduationCap,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/icons";
 import { schoolHeroImage } from "./schoolHeroImage";
 import { NsosLogo } from "@/components/NsosLogo";
 

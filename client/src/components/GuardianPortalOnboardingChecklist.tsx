@@ -1,4 +1,4 @@
-import { BadgeCheck, CheckCircle2, Circle, FileText, MessageSquareText, ShieldCheck, UsersRound } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Circle, FileText, MessageSquareText, ShieldCheck, UsersRound } from "@/components/icons";
 
 export type GuardianPortalOnboardingData = {
   guardian?: { email?: string | null; phone?: string | null } | null;

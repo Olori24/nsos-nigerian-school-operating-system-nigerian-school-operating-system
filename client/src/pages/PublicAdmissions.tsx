@@ -13,7 +13,7 @@ import { validateCompletedValue, validateDate, validateEmail, validateName, vali
 import { originLgaLoadPresentation } from "@/lib/originPresentation";
 import { trpc } from "@/lib/trpc";
 import { useFormCompletionTimestamp } from "@/hooks/useFormCompletionTimestamp";
-import { ArrowUpRight, CheckCircle2, Loader2, School } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Loader2, School } from "@/components/icons";
 import { FormEvent, useMemo, useState } from "react";
 import { useRoute } from "wouter";
 

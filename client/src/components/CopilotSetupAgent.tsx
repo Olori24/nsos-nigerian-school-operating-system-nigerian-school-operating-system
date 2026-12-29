@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { AiSetupPlanner } from "@/components/AiSetupPlanner";
-import { AlertTriangle, Banknote, Bot, CheckCircle2, Clock3, ExternalLink, GraduationCap, Loader2, PlayCircle, Send, ShieldCheck, Sparkles, UserRoundPlus } from "lucide-react";
+import { AlertTriangle, Banknote, Bot, CheckCircle2, Clock3, ExternalLink, GraduationCap, Loader2, PlayCircle, Send, ShieldCheck, Sparkles, UserRoundPlus } from "@/components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 

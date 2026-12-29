@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { ArrowRight, CheckCircle2, Loader2, School, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Loader2, School, Sparkles } from "@/components/icons";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { NSOS_BRAND } from "@/lib/brand";

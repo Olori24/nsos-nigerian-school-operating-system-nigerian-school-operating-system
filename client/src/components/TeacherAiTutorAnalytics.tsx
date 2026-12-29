@@ -1,4 +1,4 @@
-import { BarChart3, BookOpenCheck, CircleAlert, Loader2, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
+import { BarChart3, BookOpenCheck, CircleAlert, Loader2, ShieldCheck, Sparkles, UsersRound } from "@/components/icons";
 import { trpc } from "@/lib/trpc";
 
 const styleLabel: Record<string, string> = { balanced: "Balanced", step_by_step: "Step-by-step", worked_examples: "Worked example", concise_review: "Concise review" };

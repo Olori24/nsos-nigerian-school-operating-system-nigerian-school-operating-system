@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { BookOpenCheck, Building2, Check, Landmark, LockKeyhole, Plus, ShieldCheck } from "lucide-react";
+import { BookOpenCheck, Building2, Check, Landmark, LockKeyhole, Plus, ShieldCheck } from "@/components/icons";
 import { FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 

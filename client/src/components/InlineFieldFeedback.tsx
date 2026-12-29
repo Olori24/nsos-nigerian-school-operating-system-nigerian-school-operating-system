@@ -1,4 +1,4 @@
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "@/components/icons";
 import type { InlineValidation } from "@/lib/inlineValidation";
 
 export function InlineFieldFeedback({ validation }: { validation?: InlineValidation }) {

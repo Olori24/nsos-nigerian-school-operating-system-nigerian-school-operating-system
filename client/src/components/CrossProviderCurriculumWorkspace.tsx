@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { CheckCircle2, Layers3, Route, Sparkles } from "lucide-react";
+import { CheckCircle2, Layers3, Route, Sparkles } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 

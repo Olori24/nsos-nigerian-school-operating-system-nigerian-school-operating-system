@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { History } from "lucide-react";
+import { History } from "@/components/icons";
 import { useState } from "react";
 
 const inputClass = "h-10 w-full rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-sm text-[#15201c] outline-none transition focus:border-[#0f5c4f] focus:ring-2 focus:ring-[#0f5c4f]/10";

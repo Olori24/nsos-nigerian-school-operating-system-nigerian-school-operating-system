@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight, Search } from "@/components/icons";
 import { featureCategories, featuresForRole, searchFeatures, type FeatureCategory, type FeatureEntry, type FeatureRole } from "@/lib/featureCatalog";
 
 export function FeatureHub({ role, onOpen }: { role: FeatureRole; onOpen: (feature: FeatureEntry) => void }) {

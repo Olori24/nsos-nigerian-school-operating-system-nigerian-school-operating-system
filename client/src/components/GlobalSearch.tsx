@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, CornerDownLeft, Search, X } from "lucide-react";
+import { ArrowUpRight, CornerDownLeft, Search, X } from "@/components/icons";
 import { searchFeatures, type FeatureEntry, type FeatureRole } from "@/lib/featureCatalog";
 
 const POPULAR = ["who owes fees", "report card", "admissions", "attendance", "WhatsApp", "backup"];

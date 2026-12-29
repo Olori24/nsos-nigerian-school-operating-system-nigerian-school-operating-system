@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { parseMigrationFile } from "@/lib/migrationGrid";
-import { AlertTriangle, CheckCircle2, Copy, FileSpreadsheet, FileUp, Loader2, ShieldCheck, UploadCloud } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, FileSpreadsheet, FileUp, Loader2, ShieldCheck, UploadCloud } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 

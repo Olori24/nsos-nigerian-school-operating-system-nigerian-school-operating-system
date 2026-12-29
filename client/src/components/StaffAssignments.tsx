@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList } from "@/components/icons";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 

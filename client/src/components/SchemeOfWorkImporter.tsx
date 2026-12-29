@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, LockKeyhole, MessageSquareText, Replace, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileSpreadsheet, LockKeyhole, MessageSquareText, Replace, Upload, X } from "@/components/icons";
 import { ExpiredSchemeRecommendationCsvExport, ExpiredSchemeRecommendationReport, LeaderSchemeRevisionPriorityControls } from "@/components/SchemeRevisionPriorityControls";
 import { ChangeEvent, useMemo, useState } from "react";
 import { toast } from "sonner";

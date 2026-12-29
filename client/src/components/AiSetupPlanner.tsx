@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { Bot, Loader2, PlayCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { Bot, Loader2, PlayCircle, ShieldCheck, Sparkles } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AUTOMATION_REQUEST_MAX_CHARS } from "@shared/const";

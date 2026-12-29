@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { BookOpenCheck } from "lucide-react";
+import { BookOpenCheck } from "@/components/icons";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 

@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
-import { AlertTriangle, Loader2, MessageSquare, Send } from "lucide-react";
+import { AlertTriangle, Loader2, MessageSquare, Send } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 

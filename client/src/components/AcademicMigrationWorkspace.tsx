@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { AlertTriangle, CheckCircle2, Copy, FileSpreadsheet, FileUp, Loader2, ShieldCheck, UploadCloud } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, FileSpreadsheet, FileUp, Loader2, ShieldCheck, UploadCloud } from "@/components/icons";
 import { type ChangeEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 

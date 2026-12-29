@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { onlineSchoolTasters } from "@/lib/onlineSchoolTasters";
-import { AlertTriangle, ArrowRight, Bot, CheckCircle2, ChevronRight, ClipboardCheck, FileClock, Loader2, PlayCircle, Rocket, ShieldCheck, Sparkles, Wrench } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bot, CheckCircle2, ChevronRight, ClipboardCheck, FileClock, Loader2, PlayCircle, Rocket, ShieldCheck, Sparkles, Wrench } from "@/components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AUTOMATION_REQUEST_MAX_CHARS, AUTOMATION_REQUEST_TOO_LONG_MSG } from "@shared/const";

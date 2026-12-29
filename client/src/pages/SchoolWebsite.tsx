@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { ArrowUpRight, BookOpen, Eye, GraduationCap, Loader2, MapPin, Phone, School, Sparkles, Users } from "lucide-react";
+import { ArrowUpRight, BookOpen, Eye, GraduationCap, Loader2, MapPin, Phone, School, Sparkles, Users } from "@/components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { useRoute } from "wouter";
 import { isEnzonicStagingHost } from "@/lib/hostRouting";
