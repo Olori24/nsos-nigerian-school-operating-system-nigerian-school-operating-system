@@ -5374,10 +5374,33 @@ async function getPublishedReportCards(schoolId: number, studentIds: number[]) {
   return cards.filter(card => card.entries.length > 0);
 }
 
+async function getFamilyPortalExtras(schoolId: number, studentIds: number[], invoiceRows: { id: number; studentId: number; status: string }[]) {
+  const db = await database();
+  const visibleInvoices = invoiceRows.filter(item => studentIds.includes(item.studentId) && item.status !== "draft" && item.status !== "void");
+  if (!studentIds.length) return { invoices: visibleInvoices, enrolments: [], classes: [], timetable: [], payments: [] };
+  const enrolmentRows = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), inArray(enrollments.studentId, studentIds), eq(enrollments.status, "active")));
+  const classIds = Array.from(new Set(enrolmentRows.map(item => item.classId)));
+  const invoiceIds = visibleInvoices.map(item => item.id);
+  const [classRows, timetableRows, subjectRows, paymentRows] = await Promise.all([
+    classIds.length ? db.select().from(classes).where(and(eq(classes.schoolId, schoolId), inArray(classes.id, classIds))) : Promise.resolve([]),
+    classIds.length ? db.select().from(timetableEntries).where(and(eq(timetableEntries.schoolId, schoolId), inArray(timetableEntries.classId, classIds))) : Promise.resolve([]),
+    db.select().from(subjects).where(eq(subjects.schoolId, schoolId)),
+    invoiceIds.length ? db.select().from(payments).where(and(eq(payments.schoolId, schoolId), inArray(payments.invoiceId, invoiceIds))).orderBy(desc(payments.paidOn)) : Promise.resolve([]),
+  ]);
+  const subjectName = new Map(subjectRows.map(item => [item.id, item.name]));
+  return {
+    invoices: visibleInvoices,
+    enrolments: enrolmentRows,
+    classes: classRows,
+    timetable: timetableRows.map(item => ({ ...item, subjectName: subjectName.get(item.subjectId) ?? "Lesson" })),
+    payments: paymentRows,
+  };
+}
+
 export async function getGuardianPortal(schoolId: number, userId: number) {
   const db = await database();
   const guardian = (await db.select().from(guardians).where(and(eq(guardians.schoolId, schoolId), eq(guardians.userId, userId))).limit(1))[0];
-  if (!guardian) return { guardian: null, students: [], attendance: [], invoices: [], reportCards: [], announcements: [] };
+  if (!guardian) return { guardian: null, students: [], attendance: [], invoices: [], reportCards: [], announcements: [], enrolments: [], classes: [], timetable: [], payments: [] };
   const wards = await db.select({ student: studentProfiles }).from(studentGuardians).innerJoin(studentProfiles, eq(studentGuardians.studentId, studentProfiles.id)).where(and(eq(studentGuardians.guardianId, guardian.id), eq(studentProfiles.schoolId, schoolId)));
   const studentIds = wards.map(row => row.student.id);
   const [attendance, invoiceRows, reportCards, portalAnnouncements] = await Promise.all([
@@ -5386,13 +5409,14 @@ export async function getGuardianPortal(schoolId: number, userId: number) {
     getPublishedReportCards(schoolId, studentIds),
     listFamilyPortalAnnouncements(schoolId, "guardians"),
   ]);
-  return { guardian, students: wards.map(row => row.student), attendance: attendance.filter(item => item.studentId && studentIds.includes(item.studentId)), invoices: invoiceRows.filter(item => studentIds.includes(item.studentId)), reportCards, announcements: portalAnnouncements };
+  const extras = await getFamilyPortalExtras(schoolId, studentIds, invoiceRows);
+  return { guardian, students: wards.map(row => row.student), attendance: attendance.filter(item => item.studentId && studentIds.includes(item.studentId)), reportCards, announcements: portalAnnouncements, ...extras };
 }
 
 export async function getStudentPortal(schoolId: number, userId: number) {
   const db = await database();
   const student = (await db.select().from(studentProfiles).where(and(eq(studentProfiles.schoolId, schoolId), eq(studentProfiles.userId, userId))).limit(1))[0];
-  if (!student) return { student: null, attendance: [], invoices: [], reportCards: [], announcements: [], programProgress: [] };
+  if (!student) return { student: null, attendance: [], invoices: [], reportCards: [], announcements: [], programProgress: [], enrolments: [], classes: [], timetable: [], payments: [] };
   const [attendance, invoiceRows, reportCards, portalAnnouncements, programRows] = await Promise.all([
     db.select().from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.studentId, student.id))).orderBy(desc(attendanceRecords.attendanceDate)),
     db.select().from(invoices).where(and(eq(invoices.schoolId, schoolId), eq(invoices.studentId, student.id))).orderBy(desc(invoices.createdAt)),
@@ -5424,7 +5448,8 @@ export async function getStudentPortal(schoolId: number, userId: number) {
     const reviewedComplete = progress.filter(item => item.status === "reviewed_complete").length;
     return { id: enrollment.id, status: enrollment.status, enrolledOn: enrollment.enrolledOn, completedAt: enrollment.completionConfirmedAt, programTitle: programById.get(enrollment.programId)?.title ?? "Programme unavailable", deliveryMode: programById.get(enrollment.programId)?.deliveryMode ?? null, cohortName: enrollment.cohortId ? cohortById.get(enrollment.cohortId)?.name ?? null : null, attendance: { total: attendanceEntries.length, attended, lastRecordedOn: attendanceEntries[0]?.attendanceDate ?? null }, milestones: milestones.map(item => { const review = progress.find(entry => entry.milestoneId === item.id); const evidence = milestoneEvidence.find(entry => entry.enrollmentId === enrollment.id && entry.milestoneId === item.id); const module = moduleById.get(item.moduleId); const pathway = module?.pathwayId ? pathwayById.get(module.pathwayId) : null; return { id: item.id, title: item.title, sortOrder: item.sortOrder, moduleTitle: module?.title ?? null, pathwayTitle: pathway?.title ?? null, pathwayType: pathway?.pathwayType ?? null, status: review?.status ?? "not_started", reviewedAt: review?.reviewedAt ?? null, note: review?.note ?? null, evidence: evidence ? { id: evidence.id, status: evidence.status, evidenceNote: evidence.evidenceNote, reviewNote: evidence.reviewNote, submittedAt: evidence.submittedAt, reviewedAt: evidence.reviewedAt } : null }; }), milestoneSummary: { total: milestones.length, reviewedComplete, inProgress: progress.filter(item => item.status === "in_progress").length } };
   });
-  return { student, attendance, invoices: invoiceRows, reportCards, announcements: portalAnnouncements, programProgress };
+  const extras = await getFamilyPortalExtras(schoolId, [student.id], invoiceRows);
+  return { student, attendance, reportCards, announcements: portalAnnouncements, programProgress, ...extras };
 }
 
 export type LearningOperatingType = "school" | "vocational_institute" | "coaching_centre" | "online_training_provider" | "hybrid_learning_provider" | "corporate_academy";
