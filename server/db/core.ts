@@ -5730,7 +5730,13 @@ export async function listAnnouncements(schoolId: number, role?: string) {
 async function listFamilyPortalAnnouncements(schoolId: number, audience: "guardians" | "students") {
   return (await database()).select().from(announcements).where(and(eq(announcements.schoolId, schoolId), eq(announcements.status, "published"), inArray(announcements.audience, ["everyone", audience]))).orderBy(desc(announcements.publishedAt), desc(announcements.createdAt));
 }
-export async function createAnnouncement(input: { schoolId: number; title: string; body: string; audience: "everyone" | "staff" | "students" | "guardians" | "class"; classId?: number; publish?: boolean; createdBy: number }) { const now = new Date(); const result = await (await database()).insert(announcements).values({ ...input, classId: input.classId, status: input.publish ? "published" : "draft", publishedAt: input.publish ? now : null }); return { announcementId: Number(result[0].insertId) }; }
+export async function createAnnouncement(input: { schoolId: number; title: string; body: string; audience: "everyone" | "staff" | "students" | "guardians" | "class"; classId?: number; publish?: boolean; createdBy: number }) {
+  if (input.audience === "class") {
+    if (!input.classId) throw new Error("Choose a class for a class announcement.");
+    const classRow = (await (await database()).select({ id: classes.id }).from(classes).where(and(eq(classes.id, input.classId), eq(classes.schoolId, input.schoolId))).limit(1))[0];
+    if (!classRow) throw new Error("Class was not found in this school.");
+  }
+  const now = new Date(); const result = await (await database()).insert(announcements).values({ ...input, classId: input.classId, status: input.publish ? "published" : "draft", publishedAt: input.publish ? now : null }); return { announcementId: Number(result[0].insertId) }; }
 export async function publishAnnouncement(schoolId: number, announcementId: number) {
   await ensureAnnouncementBelongsToSchool(schoolId, announcementId);
   await (await database()).update(announcements).set({ status: "published", publishedAt: new Date() }).where(and(eq(announcements.id, announcementId), eq(announcements.schoolId, schoolId)));

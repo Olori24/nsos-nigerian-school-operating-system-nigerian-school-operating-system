@@ -13,6 +13,12 @@ export function gridToRows(grid: string[][], maxRows = 100): GridResult {
   const rows = data.map((r, i) => {
     const row: Record<string, string> = { _sourceRow: String(i + 2) };
     headers.forEach((h, j) => { row[h] = String(r[j] ?? "").trim().slice(0, 500); });
+    for (const key of ["date_of_birth", "dob", "birth_date"]) {
+      if (row[key] && /^\d{5}(\.\d+)?$/.test(row[key])) {
+        const serial = Number(row[key]);
+        if (serial > 20000 && serial < 80000) row[key] = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000).toISOString().slice(0, 10);
+      }
+    }
     if (row.admission_no && /^\d+$/.test(row.admission_no)) warnings.push(`Row ${i + 2}: admission number is numeric, leading zeros may already be lost in Excel.`);
     return row;
   });
