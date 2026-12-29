@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { schoolHeroImage } from "./schoolHeroImage";
+import { NsosLogo } from "@/components/NsosLogo";
 
 const pains = [
   {
@@ -139,7 +140,7 @@ export default function EcosystemHome() {
         <header className="relative z-10">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-1.5 px-3 py-4 min-[400px]:gap-2 min-[400px]:px-5 sm:gap-4 sm:px-8 sm:py-5 lg:px-10">
             <a href="/" aria-label="NSOS School OS home" className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <img loading="lazy" decoding="async" src="/icons/nsos-icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-xl ring-1 ring-white/25 sm:h-10 sm:w-10" />
+              <NsosLogo className="h-9 w-9 shrink-0 rounded-xl ring-1 ring-white/25 sm:h-10 sm:w-10" />
               <span className="shrink-0">
                 <span data-testid="brand-name" className="block whitespace-nowrap text-sm font-black tracking-[0.14em] sm:text-base sm:tracking-[0.18em]">NSOS</span>
                 <span className="hidden whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.2em] text-[#b7e2c8] min-[760px]:block sm:text-[9px] sm:tracking-[0.28em]">School Operating System</span>

@@ -1,8 +1,9 @@
-const CACHE_NAME = "nsos-shell-v8";
+const CACHE_NAME = "nsos-shell-v9";
 const APP_SHELL = [
   "/",
   "/offline.html",
   "/manifest.webmanifest",
+  "/icons/nsos-icon.svg",
   "/icons/nsos-icon-192.png",
   "/icons/nsos-icon-512.png",
 ];
