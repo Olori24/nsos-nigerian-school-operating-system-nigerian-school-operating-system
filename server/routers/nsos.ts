@@ -5357,6 +5357,23 @@ export const nsosRouter = router({
         });
         return result;
       }),
+    readiness: managementProcedure("results.read")
+      .input(schoolInput.extend({ termId: z.number().int().positive(), classId: z.number().int().positive() }))
+      .query(({ input }) => db.resultsReadiness(input.schoolId, input.termId, input.classId)),
+    publishOneClick: managementProcedure("results.write")
+      .input(schoolInput.extend({ termId: z.number().int().positive(), classId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const result = await db.publishResultsOneClick(input.schoolId, input.termId, input.classId, ctx.user.id);
+        await db.recordSecurityAuditEvent({
+          schoolId: input.schoolId,
+          actorUserId: ctx.user.id,
+          eventType: "results_published",
+          targetType: "result_publication",
+          targetId: `${input.termId}:${input.classId}`,
+          metadata: { action: "published_one_click", pupilCount: result.pupilCount, assessmentCount: result.assessmentCount, enteredScores: result.enteredScores },
+        });
+        return result;
+      }),
     approve: managementProcedure("results.write")
       .input(
         schoolInput.extend({
