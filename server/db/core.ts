@@ -9,6 +9,7 @@ import { buildResultsReadiness } from "../../shared/resultsCore";
 import { canMarkQueueItem, consentState, deskSummary, normalizeWhatsappPhone, queueDecision, renderWhatsappTemplate, whatsappLink, type ConsentState, type WhatsappDeskTemplateKey } from "../../shared/whatsappDeskCore";
 import { absenceAlertKey, absenceAlertWindow, absenceDateLabel, absenceQueueDecision, classRegisterGaps, registerSummary, renderAbsenceAlert } from "../../shared/absenceAlertCore";
 import { auditCategory, auditCategoryCounts, auditEventLabel, backupFileName, backupFreshness, backupManifestSummary, stripSensitiveBackupFields, TRUST_ROLE_ROWS } from "../../shared/trustPackCore";
+import { buildLessonNote, buildReportComments, buildSchemeDraft, percent, type ClassSnapshot, type PupilCommentInput } from "../../shared/teacherCopilotCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -5829,7 +5830,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
@@ -6272,6 +6273,164 @@ export async function opsCbtItemAnalysis(input: { schoolId: number; examId: stri
   const [questions, attempts] = await Promise.all([cbtExamQuestions(input.schoolId, exam), opsList(input.schoolId, "cbt_attempt")]);
   const mine = attempts.filter(a => a.payload.examId === input.examId && a.payload.status === "submitted").map(a => ({ result: a.payload.result }));
   return { examId: input.examId, title: exam.payload.title, ...itemAnalysis(questions, mine) };
+}
+
+
+// 4b. Teacher Copilot, deterministic and free. Drafts read real class data
+// (scheme rows, enrolments, scores, attendance) and invent nothing. A draft
+// is saved only when the teacher approves the edited text.
+async function copilotClassSubjectTerm(schoolId: number, classId: number, subjectId?: number, termId?: number) {
+  const db = await database();
+  const [cls, subj, term] = await Promise.all([
+    db.select().from(classes).where(and(eq(classes.id, classId), eq(classes.schoolId, schoolId))).limit(1),
+    subjectId ? db.select().from(subjects).where(and(eq(subjects.id, subjectId), eq(subjects.schoolId, schoolId))).limit(1) : Promise.resolve([]),
+    termId ? db.select().from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1) : Promise.resolve([]),
+  ]);
+  if (!cls[0]) throw new Error("Select a class that belongs to this school.");
+  if (subjectId && !subj[0]) throw new Error("Select a subject that belongs to this school.");
+  if (termId && !term[0]) throw new Error("Select a term that belongs to this school.");
+  return { cls: cls[0], subj: subj[0] ?? null, term: term[0] ?? null };
+}
+async function copilotSnapshot(schoolId: number, classId: number, subjectId: number, termId?: number): Promise<ClassSnapshot> {
+  const db = await database();
+  const { cls, subj, term } = await copilotClassSubjectTerm(schoolId, classId, subjectId, termId);
+  const [imports, enrolled, assessmentRows, attendance] = await Promise.all([
+    db.select().from(schemeOfWorkImports).where(and(eq(schemeOfWorkImports.schoolId, schoolId), eq(schemeOfWorkImports.classId, classId), eq(schemeOfWorkImports.subjectId, subjectId), ...(termId ? [eq(schemeOfWorkImports.termId, termId)] : []))),
+    db.select({ studentId: enrollments.studentId }).from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.classId, classId), eq(enrollments.status, "active"))).limit(2000),
+    db.select().from(assessments).where(and(eq(assessments.schoolId, schoolId), eq(assessments.classId, classId), eq(assessments.subjectId, subjectId), ...(termId ? [eq(assessments.termId, termId)] : []))).limit(500),
+    db.select({ status: attendanceRecords.status }).from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.classId, classId), eq(attendanceRecords.attendeeType, "student"))).orderBy(desc(attendanceRecords.attendanceDate)).limit(5000),
+  ]);
+  const importIds = imports.map(i => i.id);
+  const schemeRows = importIds.length
+    ? (await db.select().from(schemeOfWorkRows).where(and(eq(schemeOfWorkRows.schoolId, schoolId), inArray(schemeOfWorkRows.importId, importIds)))).sort((a, b) => a.weekNo - b.weekNo)
+    : [];
+  const assessmentIds = assessmentRows.map(a => a.id);
+  const scoreRows = assessmentIds.length
+    ? await db.select().from(scores).where(and(eq(scores.schoolId, schoolId), inArray(scores.assessmentId, assessmentIds))).limit(10000)
+    : [];
+  const maxById = new Map(assessmentRows.map(a => [a.id, a.maximumScore]));
+  const percents = scoreRows.flatMap(r => { const p = percent(Number(r.score), maxById.get(r.assessmentId) ?? 0); return p === null ? [] : [p]; });
+  const present = attendance.filter(a => a.status === "present" || a.status === "late").length;
+  return {
+    className: cls.name,
+    subjectName: subj!.name,
+    termName: term?.name ?? null,
+    pupilCount: enrolled.length,
+    schemeRows: schemeRows.map(r => ({ weekNo: r.weekNo, topic: r.topic, objectives: r.objectives, resources: r.resources, reviewStatus: r.reviewStatus })),
+    assessedPupils: new Set(scoreRows.map(r => r.studentId)).size,
+    assessmentCount: assessmentRows.length,
+    averagePercent: percents.length ? Math.round((percents.reduce((a, b) => a + b, 0) / percents.length) * 10) / 10 : null,
+    attendanceRate: attendance.length ? Math.round((present / attendance.length) * 1000) / 10 : null,
+    attendanceRecords: attendance.length,
+  };
+}
+export async function opsTeacherCopilotOverview(schoolId: number) {
+  const db = await database();
+  const [classList, subjectList, termList, teacherList, imports, saved] = await Promise.all([
+    db.select({ id: classes.id, name: classes.name, level: classes.level }).from(classes).where(and(eq(classes.schoolId, schoolId), eq(classes.status, "active"))).orderBy(classes.name).limit(200),
+    db.select({ id: subjects.id, name: subjects.name, code: subjects.code }).from(subjects).where(and(eq(subjects.schoolId, schoolId), eq(subjects.status, "active"))).orderBy(subjects.name).limit(200),
+    db.select({ id: academicTerms.id, name: academicTerms.name, isCurrent: academicTerms.isCurrent }).from(academicTerms).where(eq(academicTerms.schoolId, schoolId)).orderBy(desc(academicTerms.startsOn)).limit(50),
+    db.select({ id: staffProfiles.id, firstName: staffProfiles.firstName, lastName: staffProfiles.lastName, jobTitle: staffProfiles.jobTitle }).from(staffProfiles).where(and(eq(staffProfiles.schoolId, schoolId), eq(staffProfiles.employmentStatus, "active"))).limit(200),
+    db.select({ id: schemeOfWorkImports.id, classId: schemeOfWorkImports.classId, subjectId: schemeOfWorkImports.subjectId, termId: schemeOfWorkImports.termId, rowCount: schemeOfWorkImports.rowCount }).from(schemeOfWorkImports).where(eq(schemeOfWorkImports.schoolId, schoolId)).limit(500),
+    opsList(schoolId, "teacher_copilot"),
+  ]);
+  return {
+    classes: classList, subjects: subjectList, terms: termList,
+    teachers: teacherList.map(t => ({ id: t.id, name: `${t.firstName} ${t.lastName}`, jobTitle: t.jobTitle })),
+    schemeCombos: imports,
+    savedDrafts: saved.slice(0, 20).map(r => ({ recordId: r.recordId, kind: r.payload.kind, title: r.payload.title, status: r.payload.status, updatedAt: r.updatedAt })),
+    note: "Deterministic templates from your class data. No AI model, no cost, nothing saved until the teacher approves the edited draft.",
+  };
+}
+export async function opsTeacherCopilotLesson(input: { schoolId: number; classId: number; subjectId: number; termId?: number; weekNo: number; topic?: string; objectives?: string; resources?: string; durationMinutes?: number }) {
+  const snapshot = await copilotSnapshot(input.schoolId, input.classId, input.subjectId, input.termId);
+  return { snapshot, draft: buildLessonNote({ snapshot, weekNo: input.weekNo, topic: input.topic, objectives: input.objectives, resources: input.resources, durationMinutes: input.durationMinutes }) };
+}
+export async function opsTeacherCopilotScheme(input: { schoolId: number; classId: number; subjectId: number; termId?: number; topics: string[]; startWeek?: number }) {
+  const snapshot = await copilotSnapshot(input.schoolId, input.classId, input.subjectId, input.termId);
+  return { snapshot, draft: buildSchemeDraft({ snapshot, topics: input.topics, startWeek: input.startWeek }) };
+}
+export async function opsTeacherCopilotComments(input: { schoolId: number; classId: number; subjectId?: number; termId?: number }) {
+  const db = await database();
+  const { cls, subj, term } = await copilotClassSubjectTerm(input.schoolId, input.classId, input.subjectId, input.termId);
+  const enrolled = await db.select({ studentId: enrollments.studentId }).from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.classId, input.classId), eq(enrollments.status, "active"))).limit(500);
+  if (!enrolled.length) throw new Error("No active pupils are enrolled in this class yet. Import or enrol pupils first, then generate comments.");
+  const studentIds = enrolled.map(e => e.studentId);
+  const [pupils, assessmentRows, attendance, subjectList] = await Promise.all([
+    db.select({ id: studentProfiles.id, firstName: studentProfiles.firstName, lastName: studentProfiles.lastName }).from(studentProfiles).where(and(eq(studentProfiles.schoolId, input.schoolId), inArray(studentProfiles.id, studentIds))).limit(500),
+    db.select().from(assessments).where(and(eq(assessments.schoolId, input.schoolId), eq(assessments.classId, input.classId), ...(input.subjectId ? [eq(assessments.subjectId, input.subjectId)] : []), ...(input.termId ? [eq(assessments.termId, input.termId)] : []))).limit(500),
+    db.select({ studentId: attendanceRecords.studentId, status: attendanceRecords.status }).from(attendanceRecords).where(and(eq(attendanceRecords.schoolId, input.schoolId), eq(attendanceRecords.classId, input.classId), eq(attendanceRecords.attendeeType, "student"))).orderBy(desc(attendanceRecords.attendanceDate)).limit(10000),
+    db.select({ id: subjects.id, name: subjects.name }).from(subjects).where(eq(subjects.schoolId, input.schoolId)).limit(200),
+  ]);
+  const assessmentIds = assessmentRows.map(a => a.id);
+  const scoreRows = assessmentIds.length
+    ? await db.select().from(scores).where(and(eq(scores.schoolId, input.schoolId), inArray(scores.assessmentId, assessmentIds), inArray(scores.studentId, studentIds))).limit(20000)
+    : [];
+  const assessmentById = new Map(assessmentRows.map(a => [a.id, a]));
+  const subjectName = new Map(subjectList.map(s => [s.id, s.name]));
+  const inputs: PupilCommentInput[] = pupils.map(pupil => {
+    const mine = scoreRows.filter(r => r.studentId === pupil.id);
+    const percents = mine.flatMap(r => { const a = assessmentById.get(r.assessmentId); const p = a ? percent(Number(r.score), a.maximumScore) : null; return p === null ? [] : [p]; });
+    const bySubject = new Map<string, number[]>();
+    for (const r of mine) {
+      const a = assessmentById.get(r.assessmentId); if (!a) continue;
+      const p = percent(Number(r.score), a.maximumScore); if (p === null) continue;
+      const name = subjectName.get(a.subjectId) ?? "Subject";
+      bySubject.set(name, [...(bySubject.get(name) ?? []), p]);
+    }
+    const subjectAverages = Array.from(bySubject.entries()).map(([name, values]) => ({ name, average: values.reduce((a, b) => a + b, 0) / values.length })).sort((a, b) => b.average - a.average);
+    const myAttendance = attendance.filter(a => a.studentId === pupil.id);
+    const present = myAttendance.filter(a => a.status === "present" || a.status === "late").length;
+    return {
+      studentId: pupil.id, firstName: pupil.firstName, lastName: pupil.lastName,
+      averagePercent: percents.length ? Math.round((percents.reduce((a, b) => a + b, 0) / percents.length) * 10) / 10 : null,
+      assessedCount: percents.length,
+      attendanceRate: myAttendance.length ? Math.round((present / myAttendance.length) * 1000) / 10 : null,
+      attendanceRecords: myAttendance.length,
+      strongestSubject: subjectAverages[0]?.name ?? null,
+      weakestSubject: subjectAverages.length > 1 ? subjectAverages[subjectAverages.length - 1].name : null,
+    };
+  }).sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`));
+  return buildReportComments(inputs, { className: cls.name, termName: term?.name ?? null, subjectName: subj?.name ?? null });
+}
+export async function opsSaveTeacherCopilot(input: { schoolId: number; actorUserId: number; kind: "lesson" | "scheme" | "comments"; title: string; body: string; classId: number; subjectId?: number; termId?: number; weekNo?: number; teacherId?: number; topic?: string }) {
+  const { cls, subj, term } = await copilotClassSubjectTerm(input.schoolId, input.classId, input.subjectId, input.termId);
+  const body = input.body.trim();
+  if (body.length < 40) throw new Error("The approved draft is too short. Generate a draft, edit it, then approve.");
+  if (body.length > 20000) throw new Error("This draft is too long to save in one record. Split the class comments into smaller groups, or download the text file instead.");
+  let lessonPlanId: number | null = null;
+  if (input.kind === "lesson") {
+    if (!input.subjectId) throw new Error("Select a subject before saving a lesson note.");
+    if (input.teacherId) {
+      await requireStaff(input.schoolId, input.teacherId);
+      const inserted = await (await database()).insert(lessonPlans).values({
+        schoolId: input.schoolId, classId: input.classId, subjectId: input.subjectId, teacherId: input.teacherId,
+        termId: input.termId ?? null, weekNo: input.weekNo ?? 1,
+        topic: (input.topic || input.title).slice(0, 255),
+        objectives: body.slice(0, 8000),
+        resources: "Teacher Copilot approved draft. Full text is in the saved copilot record.",
+        status: "draft",
+      });
+      lessonPlanId = Number(inserted[0].insertId);
+    }
+  }
+  const recordId = randomUUID();
+  await opsPut({
+    schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "teacher_copilot", recordId,
+    payload: {
+      kind: input.kind, title: input.title.slice(0, 255), body, status: "teacher_approved",
+      classId: input.classId, className: cls.name, subjectId: input.subjectId ?? null, subjectName: subj?.name ?? null,
+      termId: input.termId ?? null, termName: term?.name ?? null, weekNo: input.weekNo ?? null,
+      teacherId: input.teacherId ?? null, lessonPlanId, deterministic: true, modelUsed: false,
+      published: false, sentToParents: false, approvedAt: new Date().toISOString(),
+    },
+  });
+  return {
+    recordId, lessonPlanId, status: "teacher_approved" as const,
+    note: lessonPlanId
+      ? "Approved draft saved, and a draft lesson plan record was created. Nothing was published or sent."
+      : "Approved draft saved in School OS. Nothing was published or sent. Select a teacher to also create a lesson plan record for lesson notes.",
+  };
 }
 
 // 5. Timetable clash-validated create on the existing table

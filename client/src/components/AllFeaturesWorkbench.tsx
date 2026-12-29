@@ -1,6 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { AdminControlWorkbench } from "@/components/AdminControlWorkbench";
 import { CbtBankWorkspace } from "@/components/CbtBankWorkspace";
+import { TeacherCopilotWorkspace } from "@/components/TeacherCopilotWorkspace";
 import { loadOfflineQueue, queueOfflineItem, saveOfflineQueue, type OfflineItem, type OfflineKind } from "@/lib/offlineQueue";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -54,7 +55,7 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
   return <div className="grid min-w-0 gap-5">
     <section className={card} aria-label="Operations plus overview">
       <h2 className="text-xl font-bold text-[#17382e]">Operations Plus</h2>
-      <p className={note}>Fees references, parent messaging queue, offline work, CBT mocks, timetable clashes, payroll preview, transport, campuses, pickup PIN, privacy workflow, report remarks, support and restore drill. Provider sending, live collection, payout and GPS stay gated and are labelled honestly.</p>
+      <p className={note}>Fees references, parent messaging queue, offline work, CBT mocks, teacher copilot drafts, timetable clashes, payroll preview, transport, campuses, pickup PIN, privacy workflow, report remarks, support and restore drill. Provider sending, live collection, payout and GPS stay gated and are labelled honestly.</p>
       {overview.data && <div className="mt-4 flex flex-wrap gap-2">{Object.entries(overview.data.byKind).map(([k, v]) => <span key={k} className="rounded-full bg-[#eef6f0] px-3 py-1 text-xs font-semibold text-[#24493a]">{k}: {v}</span>)}{!Object.keys(overview.data.byKind).length && <span className="text-sm text-[#68776e]">No operations records yet. Create the first one below.</span>}</div>}
       {group.data && <p className="mt-3 text-sm text-[#40554b]">Institution: {group.data.institution.students} pupils, collected NGN {group.data.institution.collected.toLocaleString()} of NGN {group.data.institution.invoiced.toLocaleString()} invoiced. Campuses: {group.data.campuses.length ? group.data.campuses.map(c => `${c.name} (${c.taggedRecords})`).join(", ") : "none added yet"}.</p>}
     </section>
@@ -85,6 +86,8 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
       </Section>
 
       <CbtBankWorkspace schoolId={schoolId} />
+
+      <TeacherCopilotWorkspace schoolId={schoolId} />
 
       <Section title="Timetable clash check" hint="Teacher, class and room clashes are checked before saving. A clashing lesson is refused with the reason.">
         <div className="grid gap-3 sm:grid-cols-3"><input aria-label="Timetable class ID" className={input} placeholder="Class ID" value={f.ttClass ?? ""} onChange={set("ttClass")} /><input aria-label="Timetable subject ID" className={input} placeholder="Subject ID" value={f.ttSubject ?? ""} onChange={set("ttSubject")} /><input aria-label="Timetable teacher ID" className={input} placeholder="Teacher staff ID" value={f.ttTeacher ?? ""} onChange={set("ttTeacher")} />
