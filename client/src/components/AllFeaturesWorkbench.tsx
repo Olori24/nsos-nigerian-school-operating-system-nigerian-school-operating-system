@@ -12,8 +12,8 @@ const btn = "min-h-11 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text
 const card = "min-w-0 rounded-[1.2rem] border border-[#e0e5df] bg-white p-5 shadow-sm sm:p-6";
 const note = "mt-1 text-xs leading-5 text-[#68776e]";
 
-function Section({ title, children, hint }: { title: string; hint: string; children: React.ReactNode }) {
-  return <section className={card}><h3 className="font-bold text-[#17382e]">{title}</h3><p className={note}>{hint}</p><div className="mt-4 grid gap-3">{children}</div></section>;
+function Section({ id, title, children, hint }: { id?: string; title: string; hint: string; children: React.ReactNode }) {
+  return <section id={id} className={`${card} scroll-mt-24`}><h3 className="font-bold text-[#17382e]">{title}</h3><p className={note}>{hint}</p><div className="mt-4 grid gap-3">{children}</div></section>;
 }
 const err = (e: { message: string }) => toast.error(e.message);
 
@@ -60,15 +60,15 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
       {group.data && <p className="mt-3 text-sm text-[#40554b]">Institution: {group.data.institution.students} pupils, collected NGN {group.data.institution.collected.toLocaleString()} of NGN {group.data.institution.invoiced.toLocaleString()} invoiced. Campuses: {group.data.campuses.length ? group.data.campuses.map(c => `${c.name} (${c.taggedRecords})`).join(", ") : "none added yet"}.</p>}
     </section>
 
-    {(role === "owner" || role === "admin") && <AdminControlWorkbench schoolId={schoolId} />}
+    {(role === "owner" || role === "admin") && <div id="feature-admin-control" className="scroll-mt-24"><AdminControlWorkbench schoolId={schoolId} /></div>}
 
     <div className="grid min-w-0 gap-5 xl:grid-cols-2">
-      <Section title="Fees reference and synthetic webhook" hint="Issue a pupil payment reference. Live virtual accounts and collection need an approved provider. Webhook events are synthetic, signature checked, replay safe, and never post to the ledger.">
+      <Section id="feature-payment-reference" title="Fees reference and synthetic webhook" hint="Issue a pupil payment reference. Live virtual accounts and collection need an approved provider. Webhook events are synthetic, signature checked, replay safe, and never post to the ledger.">
         <div className="grid gap-3 sm:grid-cols-2"><input aria-label="Fee pupil ID" className={input} placeholder="Pupil ID" inputMode="numeric" value={f.feeStudent ?? ""} onChange={set("feeStudent")} /><input aria-label="Fee invoice ID" className={input} placeholder="Invoice ID (optional)" inputMode="numeric" value={f.feeInvoice ?? ""} onChange={set("feeInvoice")} /></div>
         <button className={btn} disabled={!f.feeStudent} onClick={() => feeAccount.mutate({ schoolId, studentId: num("feeStudent"), invoiceId: f.feeInvoice ? num("feeInvoice") : undefined })}>Issue payment reference</button>
       </Section>
 
-      <Section title="WhatsApp and SMS queue with consent" hint="Record guardian consent or opt out first. Messages queue with an approved template. Sending is disabled without provider credentials, so nothing is ever faked as sent.">
+      <Section id="feature-message-queue" title="WhatsApp and SMS queue with consent" hint="Record guardian consent or opt out first. Messages queue with an approved template. Sending is disabled without provider credentials, so nothing is ever faked as sent.">
         <div className="grid gap-3 sm:grid-cols-2"><input aria-label="Guardian ID" className={input} placeholder="Guardian ID" inputMode="numeric" value={f.guardian ?? ""} onChange={set("guardian")} />
         <select aria-label="Message channel" className={input} value={f.channel ?? "whatsapp"} onChange={set("channel")}><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option></select></div>
         <div className="flex flex-wrap gap-2">
@@ -85,13 +85,13 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         {!!offline.length && <button className={btn} onClick={() => { setOffline([]); saveOfflineQueue([]); }}>Clear device queue after sync review</button>}
       </Section>
 
-      <CbtBankWorkspace schoolId={schoolId} />
+      <div id="feature-cbt" className="scroll-mt-24"><CbtBankWorkspace schoolId={schoolId} /></div>
 
-      <TeacherCopilotWorkspace schoolId={schoolId} />
+      <div id="feature-teacher-copilot" className="scroll-mt-24"><TeacherCopilotWorkspace schoolId={schoolId} /></div>
 
-      <HomeworkWorkspace schoolId={schoolId} />
+      <div id="feature-homework" className="scroll-mt-24"><HomeworkWorkspace schoolId={schoolId} /></div>
 
-      <Section title="Timetable clash check" hint="Teacher, class and room clashes are checked before saving. A clashing lesson is refused with the reason.">
+      <Section id="feature-timetable" title="Timetable clash check" hint="Teacher, class and room clashes are checked before saving. A clashing lesson is refused with the reason.">
         <div className="grid gap-3 sm:grid-cols-3"><input aria-label="Timetable class ID" className={input} placeholder="Class ID" value={f.ttClass ?? ""} onChange={set("ttClass")} /><input aria-label="Timetable subject ID" className={input} placeholder="Subject ID" value={f.ttSubject ?? ""} onChange={set("ttSubject")} /><input aria-label="Timetable teacher ID" className={input} placeholder="Teacher staff ID" value={f.ttTeacher ?? ""} onChange={set("ttTeacher")} />
         <select aria-label="Timetable day" className={input} value={f.ttDay ?? "monday"} onChange={set("ttDay")}><option value="monday">Monday</option><option value="tuesday">Tuesday</option><option value="wednesday">Wednesday</option><option value="thursday">Thursday</option><option value="friday">Friday</option></select>
         <input aria-label="Timetable start" type="time" className={input} value={f.ttStart ?? "08:00"} onChange={set("ttStart")} /><input aria-label="Timetable end" type="time" className={input} value={f.ttEnd ?? "09:00"} onChange={set("ttEnd")} /></div>
@@ -99,13 +99,13 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         <button className={btn} disabled={!f.ttClass || !f.ttSubject} onClick={() => timetable.mutate({ schoolId, classId: num("ttClass"), subjectId: num("ttSubject"), teacherId: f.ttTeacher ? num("ttTeacher") : undefined, dayOfWeek: (f.ttDay ?? "monday") as any, startsAt: f.ttStart ?? "08:00", endsAt: f.ttEnd ?? "09:00", room: f.ttRoom || undefined })}>Check clashes and save</button>
       </Section>
 
-      <Section title="Payroll payslip preview and approval" hint="PAYE and pension estimate with approval state. No payout, bank file, tax filing or pension remittance is made.">
+      <Section id="feature-payroll" title="Payroll payslip preview and approval" hint="PAYE and pension estimate with approval state. No payout, bank file, tax filing or pension remittance is made.">
         <div className="grid gap-3 sm:grid-cols-3"><input aria-label="Payroll staff ID" className={input} placeholder="Staff ID" value={f.payStaff ?? ""} onChange={set("payStaff")} /><input aria-label="Payroll period" className={input} placeholder="Period e.g. 2026-12" value={f.payPeriod ?? ""} onChange={set("payPeriod")} /><input aria-label="Gross monthly pay" className={input} placeholder="Gross monthly NGN" inputMode="numeric" value={f.payGross ?? ""} onChange={set("payGross")} /></div>
         <div className="flex flex-wrap gap-2"><button className={btn} disabled={!f.payStaff || !f.payGross} onClick={() => payroll.mutate({ schoolId, staffId: num("payStaff"), periodLabel: f.payPeriod || "2026-12", grossMonthly: num("payGross") })}>Preview payslip</button>
         <button className={btn} disabled={!f.payrollId} onClick={() => payrollApprove.mutate({ schoolId, recordId: f.payrollId })}>Approve payslip</button></div>
       </Section>
 
-      <Section title="Transport routes and pickup log" hint="Vehicle, driver, stops and pupil pickup or dropoff log. No GPS or ETA claim. A pupil not on the route is held and the guardian is called.">
+      <Section id="feature-transport" title="Transport routes and pickup log" hint="Vehicle, driver, stops and pupil pickup or dropoff log. No GPS or ETA claim. A pupil not on the route is held and the guardian is called.">
         <div className="grid gap-3 sm:grid-cols-2"><input aria-label="Route name" className={input} placeholder="Route name" value={f.routeName ?? ""} onChange={set("routeName")} /><input aria-label="Vehicle" className={input} placeholder="Vehicle" value={f.vehicle ?? ""} onChange={set("vehicle")} /><input aria-label="Driver" className={input} placeholder="Driver name" value={f.driver ?? ""} onChange={set("driver")} /><input aria-label="Transport pupil ID" className={input} placeholder="Pupil ID" value={f.transportStudent ?? ""} onChange={set("transportStudent")} /></div>
         <div className="flex flex-wrap gap-2">
           <button className={btn} disabled={!f.routeName || !f.transportStudent} onClick={() => route.mutate({ schoolId, name: f.routeName, vehicle: f.vehicle || "School bus", driverName: f.driver || "Driver", stops: ["School gate", "Main stop"], studentIds: [num("transportStudent")] })}>Create route</button>
@@ -114,12 +114,12 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         </div>
       </Section>
 
-      <Section title="Multi campus and group summary" hint="Campuses live inside this institution tenant with campus scoped operational records and a group summary above.">
+      <Section id="feature-campuses" title="Multi campus and group summary" hint="Campuses live inside this institution tenant with campus scoped operational records and a group summary above.">
         <div className="grid gap-3 sm:grid-cols-2"><input aria-label="Campus name" className={input} placeholder="Campus name" value={f.campusName ?? ""} onChange={set("campusName")} /><input aria-label="Campus location" className={input} placeholder="Location" value={f.campusLocation ?? ""} onChange={set("campusLocation")} /></div>
         <button className={btn} disabled={!f.campusName} onClick={() => campus.mutate({ schoolId, name: f.campusName, location: f.campusLocation || undefined })}>Add campus</button>
       </Section>
 
-      <Section title="Pickup PIN and photo custody" hint="Only a salted PIN hash is stored, never the raw PIN. Photo reference and consent are recorded as custody metadata. Every release or hold is audit logged.">
+      <Section id="feature-pickup-pin" title="Pickup PIN and photo custody" hint="Only a salted PIN hash is stored, never the raw PIN. Photo reference and consent are recorded as custody metadata. Every release or hold is audit logged.">
         <div className="grid gap-3 sm:grid-cols-2"><input aria-label="Pickup pupil ID" className={input} placeholder="Pupil ID" value={f.pickupStudent ?? ""} onChange={set("pickupStudent")} /><input aria-label="Approved person" className={input} placeholder="Approved person name" value={f.pickupPerson ?? ""} onChange={set("pickupPerson")} /><input aria-label="Pickup PIN" className={input} placeholder="PIN 4 to 8 digits" inputMode="numeric" type="password" value={f.pickupPin ?? ""} onChange={set("pickupPin")} /><input aria-label="Photo reference" className={input} placeholder="Photo reference (optional)" value={f.photoRef ?? ""} onChange={set("photoRef")} /></div>
         <div className="flex flex-wrap gap-2">
           <button className={btn} disabled={!f.pickupStudent || !f.pickupPerson || !f.pickupPin} onClick={() => setPin.mutate({ schoolId, studentId: num("pickupStudent"), personName: f.pickupPerson, pin: f.pickupPin, photoReference: f.photoRef || undefined, photoConsent: Boolean(f.photoRef) })}>Save PIN hash</button>
@@ -127,7 +127,7 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         </div>
       </Section>
 
-      <Section title="Privacy: consent, deletion and retention" hint="Deletion requests move request, approve, then synthetic anonymisation proof. Real deletion stays gated by legal review and owner confirmation. Nothing is auto deleted.">
+      <Section id="feature-privacy" title="Privacy: consent, deletion and retention" hint="Deletion requests move request, approve, then synthetic anonymisation proof. Real deletion stays gated by legal review and owner confirmation. Nothing is auto deleted.">
         <div className="grid gap-3 sm:grid-cols-2"><input aria-label="Deletion pupil ID" className={input} placeholder="Pupil ID" value={f.deletionStudent ?? ""} onChange={set("deletionStudent")} /><input aria-label="Deletion reason" className={input} placeholder="Reason" value={f.deletionReason ?? ""} onChange={set("deletionReason")} /></div>
         <button className={btn} disabled={!f.deletionStudent} onClick={() => deletion.mutate({ schoolId, subjectType: "student", subjectId: num("deletionStudent"), reason: f.deletionReason || "Guardian request recorded in school office" })}>Record deletion request</button>
         {f.deletionId && <p className="text-xs break-all">Request ID: {f.deletionId}. Approval and synthetic execution are available to authorised staff through the privacy workflow.</p>}
@@ -137,7 +137,7 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         <p className="text-sm text-[#43534c]">Open Results to rate traits. Sample trait values are never saved to a real pupil record.</p>
       </Section>
 
-      <Section title="In app support tickets" hint="Create, list, prioritise and update support tickets inside School OS instead of relying on email.">
+      <Section id="feature-support" title="In app support tickets" hint="Create, list, prioritise and update support tickets inside School OS instead of relying on email.">
         <input aria-label="Ticket title" className={input} placeholder="Ticket title" value={f.ticketTitle ?? ""} onChange={set("ticketTitle")} />
         <textarea aria-label="Ticket details" className={input} placeholder="What do you need help with?" value={f.ticketBody ?? ""} onChange={set("ticketBody")} />
         <select aria-label="Ticket priority" className={input} value={f.ticketPriority ?? "normal"} onChange={set("ticketPriority")}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select>
@@ -145,7 +145,7 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         <ul className="grid gap-2">{(tickets.data ?? []).slice(0, 8).map(t => <li key={t.recordId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f7faf7] p-3 text-sm"><span className="min-w-0 break-words">{String(t.payload.title)} · {String(t.payload.priority)} · {String(t.payload.status)}</span><button className={btn} onClick={() => ticketStatus.mutate({ schoolId, ticketId: t.recordId, status: t.payload.status === "resolved" ? "closed" : "resolved" })}>{t.payload.status === "resolved" ? "Close" : "Resolve"}</button></li>)}</ul>
       </Section>
 
-      <Section title="Restore drill proof" hint="Synthetic export, import, SHA-256 checksum, tamper rejection and rollback proof. Production restore still needs its scheduled infrastructure drill.">
+      <Section id="feature-restore" title="Restore drill proof" hint="Synthetic export, import, SHA-256 checksum, tamper rejection and rollback proof. Production restore still needs its scheduled infrastructure drill.">
         <button className={btn} onClick={() => drill.mutate({ schoolId, rows: [{ id: 1, name: "Synthetic Pupil One", className: "Primary 4" }, { id: 2, name: "Synthetic Pupil Two", className: "Primary 5" }] })}>Run synthetic restore drill</button>
       </Section>
     </div>
