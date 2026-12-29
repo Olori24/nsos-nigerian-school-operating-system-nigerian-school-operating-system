@@ -13,11 +13,9 @@ function visibleSource(directory: string): string[] {
 }
 
 describe("NSOS interface branding", () => {
-  it("uses the supplied NSOS Digital School Operations artwork in the app brand", () => {
+  it("uses the premium shield logo chosen by Bolaji in the app brand", () => {
     const homeSource = readFileSync(resolve(clientRoot, "pages/Home.tsx"), "utf8");
-    expect(homeSource).toContain(
-      'src="/icons/nsos-icon-192.png"',
-    );
+    expect(homeSource).toContain("<NsosLogo");
     expect(homeSource).toContain("Digital School Operations");
   });
 
