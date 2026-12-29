@@ -5,6 +5,7 @@ import { databaseConnectionOptions } from "./connectionOptions";
 import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, classPositions, cumulativeAverage, morningIntelligence, parentQueueEligibility, pickupDecision, reconcileTransfers, remarkFor, validateBulkScores, weightedSubjectResults, admissionsFunnel } from "../../shared/competitorCore";
 import { activeWindows, broadcastDelivery, errorInboxItem, mostUsedFeatures, refundDecision, refundStatusStep, supportViewDecision, type AdminFeature } from "../../shared/adminControlCore";
 import { buildFeeDebtorCentre } from "../../shared/feeDebtorCore";
+import { buildResultsReadiness } from "../../shared/resultsCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
 export { databaseConnectionOptions } from "./connectionOptions";
@@ -3763,12 +3764,53 @@ export async function approveResults(schoolId: number, termId: number, classId: 
   await db.insert(resultPublications).values({ schoolId, termId, classId, status: "approved", approvedBy, approvedAt: new Date() }).onDuplicateKeyUpdate({ set: { status: "approved", approvedBy, approvedAt: new Date() } });
   return { success: true };
 }
+export async function resultsReadiness(schoolId: number, termId: number, classId: number) {
+  const db = await database();
+  const term = (await db.select().from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1))[0];
+  const classRow = (await db.select().from(classes).where(and(eq(classes.id, classId), eq(classes.schoolId, schoolId))).limit(1))[0];
+  if (!term || !classRow) throw new Error("Term and class must belong to this school.");
+  const [enrolled, assessmentRows, subjectRows, publication] = await Promise.all([
+    db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.classId, classId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active"))),
+    db.select().from(assessments).where(and(eq(assessments.schoolId, schoolId), eq(assessments.termId, termId), eq(assessments.classId, classId))),
+    db.select().from(subjects).where(eq(subjects.schoolId, schoolId)),
+    db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, schoolId), eq(resultPublications.termId, termId), eq(resultPublications.classId, classId))).limit(1).then(rows => rows[0]),
+  ]);
+  const studentIds = enrolled.map(e => e.studentId);
+  const [studentRows, scoreRows] = await Promise.all([
+    studentIds.length ? db.select().from(studentProfiles).where(and(eq(studentProfiles.schoolId, schoolId), inArray(studentProfiles.id, studentIds))) : Promise.resolve([]),
+    assessmentRows.length ? db.select().from(scores).where(and(eq(scores.schoolId, schoolId), inArray(scores.assessmentId, assessmentRows.map(a => a.id)))) : Promise.resolve([]),
+  ]);
+  const studentMap = new Map(studentRows.map(st => [st.id, st]));
+  const subjectMap = new Map(subjectRows.map(item => [item.id, item.name]));
+  const readiness = buildResultsReadiness({
+    classId,
+    pupils: enrolled.flatMap(e => { const st = studentMap.get(e.studentId); return st ? [{ studentId: st.id, name: `${st.firstName} ${st.lastName}`, admissionNo: st.admissionNo }] : []; }),
+    assessments: assessmentRows.map(a => ({ id: a.id, classId: a.classId, subjectId: a.subjectId, subjectName: subjectMap.get(a.subjectId), title: a.title, maximumScore: a.maximumScore, weight: Number(a.weight), assessmentType: a.assessmentType })),
+    scores: scoreRows.filter(x => studentIds.includes(x.studentId)).map(x => ({ assessmentId: x.assessmentId, studentId: x.studentId, score: Number(x.score), comment: x.comment })),
+    publicationStatus: publication?.status ?? null,
+  });
+  return { termId, termName: term.name, classId, className: classRow.name, ...readiness };
+}
+
 export async function publishResults(schoolId: number, termId: number, classId: number, publishedBy: number) {
   const db = await database();
   const publication = (await db.select().from(resultPublications).where(and(eq(resultPublications.schoolId, schoolId), eq(resultPublications.termId, termId), eq(resultPublications.classId, classId))).limit(1))[0];
   if (!publication || publication.status !== "approved") throw new Error("Result approval is required before publication.");
-  await db.update(resultPublications).set({ status: "published", publishedBy, publishedAt: new Date() }).where(eq(resultPublications.id, publication.id));
-  return { success: true };
+  const readiness = await resultsReadiness(schoolId, termId, classId);
+  if (!readiness.ready) throw new Error(readiness.blockers.join(" "));
+  await db.update(resultPublications).set({ status: "published", publishedBy, publishedAt: new Date() }).where(and(eq(resultPublications.id, publication.id), eq(resultPublications.schoolId, schoolId)));
+  return { success: true, pupilCount: readiness.pupilCount, assessmentCount: readiness.assessmentCount };
+}
+
+/** One click: validate completeness, then approve and publish in a single action by the same authorised user. */
+export async function publishResultsOneClick(schoolId: number, termId: number, classId: number, actorUserId: number) {
+  const readiness = await resultsReadiness(schoolId, termId, classId);
+  if (!readiness.ready) throw new Error(readiness.blockers.join(" "));
+  const db = await database();
+  const now = new Date();
+  await db.insert(resultPublications).values({ schoolId, termId, classId, status: "published", approvedBy: actorUserId, approvedAt: now, publishedBy: actorUserId, publishedAt: now })
+    .onDuplicateKeyUpdate({ set: { status: "published", approvedBy: actorUserId, approvedAt: now, publishedBy: actorUserId, publishedAt: now } });
+  return { success: true, pupilCount: readiness.pupilCount, assessmentCount: readiness.assessmentCount, enteredScores: readiness.enteredScores, className: readiness.className, termName: readiness.termName };
 }
 
 export async function getStudentReportCard(schoolId: number, studentId: number, termId: number) {
@@ -3824,14 +3866,8 @@ export async function bulkEnterScores(input: { schoolId: number; assessmentId: n
 }
 
 export async function classBroadsheet(schoolId: number, termId: number, classId: number) {
-  const db = await database();
-  const term = (await db.select().from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1))[0];
-  const classRow = (await db.select().from(classes).where(and(eq(classes.id, classId), eq(classes.schoolId, schoolId))).limit(1))[0];
-  if (!term || !classRow) throw new Error("Term and class must belong to this school.");
-  const enrolled = await db.select().from(enrollments).where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.classId, classId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active")));
-  const rows = [];
-  for (const e of enrolled) { const card = await getStudentReportCard(schoolId, e.studentId, termId); rows.push({ studentId: e.studentId, name: `${card.student.firstName} ${card.student.lastName}`, admissionNo: card.student.admissionNo, average: card.average, position: card.position, subjects: card.subjects, remark: card.remark }); }
-  return { termId, classId, className: classRow.name, rows: rows.sort((a, b) => (a.position ?? 999) - (b.position ?? 999)) };
+  const readiness = await resultsReadiness(schoolId, termId, classId);
+  return { termId, classId, className: readiness.className, rows: readiness.rows };
 }
 
 export async function listFinanceData(schoolId: number) {
