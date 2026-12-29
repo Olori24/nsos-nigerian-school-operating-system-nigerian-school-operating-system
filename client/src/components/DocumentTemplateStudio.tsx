@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import { ADMISSION_TEMPLATE_FIELD_OPTIONS } from "../../../shared/admissionTemplateFields";
 import { ImageIcon, Plus, Save, School, ShieldCheck, Trash2, WalletCards } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -19,7 +20,7 @@ type TemplateDraft = {
   feeSchedule: FeeBand[];
 };
 
-const fieldOptions = [["middleName", "Applicant middle name"], ["dateOfBirth", "Date of birth"], ["placeOfBirth", "Place of birth"], ["nationality", "Nationality"], ["homeTown", "Home town"], ["stateOfOrigin", "State of origin"], ["localGovernmentOfOrigin", "Local Government Area of origin"], ["gender", "Gender"], ["residentialAddress", "Residential address"], ["postalAddress", "Postal address"], ["priorSchool", "Previous school"], ["currentClass", "Current class"], ["religion", "Religion"], ["medicalHistory", "Relevant medical history"], ["familyDoctor", "Family doctor or clinic"], ["guardianOccupation", "Guardian occupation"], ["guardianOfficeAddress", "Guardian office address"]] as const;
+const fieldOptions = ADMISSION_TEMPLATE_FIELD_OPTIONS;
 
 const sampleTemplate: TemplateDraft = {
   admissionTitle: "School admission form",

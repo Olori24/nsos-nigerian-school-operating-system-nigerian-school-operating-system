@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { AUTOMATION_REQUEST_MAX_CHARS, AUTOMATION_REQUEST_TOO_LONG_MSG } from "@shared/const";
+import { ADMISSION_TEMPLATE_FIELD_IDS, normaliseAdmissionTemplateFields } from "@shared/admissionTemplateFields";
 import { z } from "zod";
 import * as db from "../db";
 import {
@@ -326,22 +327,9 @@ const customDomainInput = z
   )
   .nullable()
   .optional();
-const admissionTemplateFieldInput = z.enum([
-  "middleName",
-  "dateOfBirth",
-  "placeOfBirth",
-  "nationality",
-  "homeTown",
-  "gender",
-  "residentialAddress",
-  "postalAddress",
-  "priorSchool",
-  "currentClass",
-  "religion",
-  "medicalHistory",
-  "familyDoctor",
-  "guardianOccupation",
-  "guardianOfficeAddress",
+const admissionTemplateFieldInput = z.union([
+  z.enum(ADMISSION_TEMPLATE_FIELD_IDS as [string, ...string[]]),
+  z.literal("localGovernmentArea"),
 ]);
 const feeScheduleInput = z.object({
   category: z.string().trim().min(2).max(120),
@@ -1159,7 +1147,7 @@ export const nsosRouter = router({
             .optional(),
           headerAddressLine: z.string().trim().max(500).optional(),
           headerContactLine: z.string().trim().max(500).optional(),
-          admissionFields: z.array(admissionTemplateFieldInput).max(15),
+          admissionFields: z.array(admissionTemplateFieldInput).max(ADMISSION_TEMPLATE_FIELD_IDS.length + 1).transform(fields => normaliseAdmissionTemplateFields(fields)),
           declarationText: z.string().trim().max(3000).optional(),
           requireDeclaration: z.boolean(),
           requirePassportPhoto: z.boolean(),

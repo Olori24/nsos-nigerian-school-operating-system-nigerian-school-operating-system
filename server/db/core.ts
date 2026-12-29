@@ -19,6 +19,7 @@ import { graduationApprovalGate, graduationCertificateReference, graduationFinal
 import { certificateBatchSummary, certificateClassification, certificatePrintGate, certificateVerification, certificateWording } from "../../shared/certificatePrintCore";
 import { alumniCompleteness, alumniEligibility, alumniSummary, normaliseAlumniProfile, validateAlumniProfile, type AlumniProfileInput } from "../../shared/alumniCore";
 import { reunionInviteEligible, reunionMilestone, reunionRsvpDecision, reunionSummary, validateReunionEvent, type ReunionEventInput, type RsvpStatus } from "../../shared/reunionCore";
+import { normaliseAdmissionTemplateFields, type AdmissionTemplateFieldId } from "../../shared/admissionTemplateFields";
 import { admissionsPipeline, findActiveDuplicate, normalizeGuardianPhone, parentStatusView, parseApplicationReference } from "../../shared/admissionsPortalCore";
 import { transcriptReference, transcriptSummary, transcriptTransition, validateTranscriptRequest, type TranscriptPayment, type TranscriptRequestInput, type TranscriptStatus } from "../../shared/transcriptCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
@@ -1827,8 +1828,6 @@ export async function getSchoolWebsite(schoolId: number) {
   return { school, website: { ...effectiveWebsite, ...(await publicSelectedWebsiteMedia(schoolId, effectiveWebsite)) }, media: await listSchoolWebsiteMedia(schoolId) };
 }
 
-const admissionTemplateFieldIds = ["middleName", "dateOfBirth", "placeOfBirth", "nationality", "homeTown", "stateOfOrigin", "localGovernmentOfOrigin", "gender", "residentialAddress", "postalAddress", "priorSchool", "currentClass", "religion", "medicalHistory", "familyDoctor", "guardianOccupation", "guardianOfficeAddress"] as const;
-type AdmissionTemplateFieldId = (typeof admissionTemplateFieldIds)[number];
 type FeeScheduleEntry = { category: string; tuitionFee: number };
 
 const defaultDocumentTemplate = {
@@ -1857,9 +1856,8 @@ const defaultDocumentTemplate = {
 
 function templateFields(value: unknown): AdmissionTemplateFieldId[] {
   if (!Array.isArray(value)) return defaultDocumentTemplate.admissionFields;
-  const selected = value.filter((item): item is AdmissionTemplateFieldId => typeof item === "string" && admissionTemplateFieldIds.includes(item as AdmissionTemplateFieldId));
-  const fields = selected.length ? Array.from(new Set(selected)) : defaultDocumentTemplate.admissionFields;
-  return fields.includes("localGovernmentOfOrigin") && !fields.includes("stateOfOrigin") ? [...fields, "stateOfOrigin"] : fields;
+  const fields = normaliseAdmissionTemplateFields(value);
+  return fields.length ? fields : defaultDocumentTemplate.admissionFields;
 }
 
 function templateFees(value: unknown): FeeScheduleEntry[] {
