@@ -1,0 +1,1 @@
+CREATE INDEX `automation_job_school_summary_idx` ON `automationJobs` (`schoolId`,`requestSummary`);

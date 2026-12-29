@@ -5489,10 +5489,11 @@ async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsK
 
 export async function opsList(schoolId: number, kind?: OpsKind): Promise<OpsRecord[]> {
   const db = await database();
-  const rows = await db.select().from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), like(automationJobs.requestSummary, "ops:%"))).orderBy(desc(automationJobs.id)).limit(800);
+  const summaryPattern = kind ? `ops:${kind}:%` : "ops:%";
+  const rows = await db.select({ record: automationJobs.input }).from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), like(automationJobs.requestSummary, summaryPattern))).orderBy(desc(automationJobs.id)).limit(800);
   const latest = new Map<string, OpsRecord>();
   for (const row of rows) {
-    const rec = row.input as unknown as OpsRecord | null;
+    const rec = row.record as unknown as OpsRecord | null;
     if (!rec || typeof rec.kind !== "string" || typeof rec.recordId !== "string") continue;
     if (kind && rec.kind !== kind) continue;
     const key = `${rec.kind}:${rec.recordId}`;
@@ -5501,7 +5502,12 @@ export async function opsList(schoolId: number, kind?: OpsKind): Promise<OpsReco
   return Array.from(latest.values());
 }
 async function opsGet(schoolId: number, kind: OpsKind, recordId: string) {
-  return (await opsList(schoolId, kind)).find(r => r.recordId === recordId) ?? null;
+  const db = await database();
+  const summary = `ops:${kind}:${recordId}`.slice(0, 280);
+  const rows = await db.select({ record: automationJobs.input }).from(automationJobs).where(and(eq(automationJobs.schoolId, schoolId), eq(automationJobs.requestSummary, summary))).orderBy(desc(automationJobs.id)).limit(1);
+  const rec = rows[0]?.record as unknown as OpsRecord | null | undefined;
+  if (!rec || rec.kind !== kind || rec.recordId !== recordId) return null;
+  return rec;
 }
 async function requireStudent(schoolId: number, studentId: number) {
   const row = (await (await database()).select().from(studentProfiles).where(and(eq(studentProfiles.id, studentId), eq(studentProfiles.schoolId, schoolId))).limit(1))[0];
@@ -5576,14 +5582,22 @@ export async function opsMessageDeliveryCallback(input: { schoolId: number; acto
 // 4. CBT
 export async function opsCreateCbtExam(input: { schoolId: number; actorUserId: number; title: string; subject: string; durationMinutes: number; questions: CbtQuestion[] }) {
   if (!input.questions.length) throw new Error("Add at least one question.");
-  for (const q of input.questions) if (q.correctIndex < 0 || q.correctIndex >= q.options.length) throw new Error(`Question ${q.id} has an invalid correct answer.`);
+  const seenQuestionIds = new Set<string>();
+  for (const q of input.questions) {
+    if (seenQuestionIds.has(q.id)) throw new Error(`Question ${q.id} is duplicated. Each question needs its own id.`);
+    seenQuestionIds.add(q.id);
+    if (!Array.isArray(q.options) || q.options.length < 2) throw new Error(`Question ${q.id} needs at least two options.`);
+    if (q.correctIndex < 0 || q.correctIndex >= q.options.length) throw new Error(`Question ${q.id} has an invalid correct answer.`);
+  }
   const examId = randomUUID();
   await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_exam", recordId: examId, payload: { title: input.title.slice(0, 200), subject: input.subject.slice(0, 120), durationMinutes: input.durationMinutes, questions: input.questions, status: "ready", internalMockOnly: true } });
   return { examId, questionCount: input.questions.length, note: "Internal school mock only. Not an official WAEC, NECO or JAMB platform." };
 }
 export async function opsStartCbtAttempt(input: { schoolId: number; actorUserId: number; examId: string; studentId: number }) {
-  await requireStudent(input.schoolId, input.studentId);
-  const exam = await opsGet(input.schoolId, "cbt_exam", input.examId);
+  const [, exam] = await Promise.all([
+    requireStudent(input.schoolId, input.studentId),
+    opsGet(input.schoolId, "cbt_exam", input.examId),
+  ]);
   if (!exam) throw new Error("CBT exam not found in this school.");
   const attemptId = randomUUID();
   const startedAt = new Date().toISOString();

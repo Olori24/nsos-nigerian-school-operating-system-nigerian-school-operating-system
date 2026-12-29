@@ -142,6 +142,7 @@ export const automationJobs = mysqlTable(
   table => ({
     schoolCreated: index("automation_job_school_created_idx").on(table.schoolId, table.createdAt),
     schoolStatus: index("automation_job_school_status_idx").on(table.schoolId, table.status),
+    schoolSummary: index("automation_job_school_summary_idx").on(table.schoolId, table.requestSummary),
     schoolActorKey: uniqueIndex("automation_job_school_actor_key_unique").on(table.schoolId, table.createdBy, table.idempotencyKey),
   }),
 );
