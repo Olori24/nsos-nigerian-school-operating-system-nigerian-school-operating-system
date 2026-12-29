@@ -12,6 +12,7 @@ import { PortalResults } from "@/components/PortalResults";
 import { OneClickResults } from "@/components/OneClickResults";
 import { WhatsAppDesk } from "@/components/WhatsAppDesk";
 import { AbsenceAlert } from "@/components/AbsenceAlert";
+import { TrustPack } from "@/components/TrustPack";
 import { ProviderConfigurationCenter } from "@/components/ProviderConfigurationCenter";
 import { PlatformRevenueConsole } from "@/components/PlatformRevenueConsole";
 import { SubscriptionStatusCard } from "@/components/SubscriptionStatusCard";
@@ -642,7 +643,7 @@ function Workspace({ view, schoolId, schoolName, operatingType, role, summary, a
   if (view === "ai-tutors") return role === "student" ? <StudentAiTutorHub schoolId={schoolId} /> : <AiTutorWorkspace schoolId={schoolId} />;
   if (view === "tutor-analytics") return <TeacherAiTutorAnalytics schoolId={schoolId} />;
   if (view === "portal") return <><FamilyPortalWithDetails schoolId={schoolId} role={role} guardian={guardianPortal} student={studentPortal} paymentEvidenceNotifications={paymentEvidenceNotifications} onRefresh={onRefresh} />{role === "student" && <LearnerProgramProgress schoolId={schoolId} items={studentPortal.data?.programProgress ?? []} onChanged={onRefresh} />}<PortalResults data={role === "parent" ? guardianPortal.data : studentPortal.data} /></>;
-  return <Reports schoolId={schoolId} summary={summary} applications={applications} finance={finance} attendance={attendance} />;
+  return <>{(role === "owner" || role === "admin") && <TrustPack schoolId={schoolId} />}<Reports schoolId={schoolId} summary={summary} applications={applications} finance={finance} attendance={attendance} /></>;
 }
 
 function AccountSecurity({ activeInstitutionId, onSwitchInstitution }: { activeInstitutionId?: number; onSwitchInstitution?: (institutionId: number) => void } = {}) {
