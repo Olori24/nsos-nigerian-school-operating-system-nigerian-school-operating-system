@@ -190,6 +190,51 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
         </p>
       ) : null}
 
+      <section style={{ marginTop: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+          <h3 style={{ margin: 0, fontSize: 12, letterSpacing: 1.2, textTransform: "uppercase", color: "#17382e" }}>Affective and psychomotor traits</h3>
+          <span style={{ fontSize: 10, color: "#68776e" }}>Scale: 5 Excellent · 4 Very good · 3 Good · 2 Fair · 1 Needs support</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 8 }}>
+          {[
+            { title: "Affective", rows: card.traits?.affective ?? [], average: card.traits?.affectiveAverage, remark: card.traits?.affectiveRemark },
+            { title: "Psychomotor", rows: card.traits?.psychomotor ?? [], average: card.traits?.psychomotorAverage, remark: card.traits?.psychomotorRemark },
+          ].map(group => (
+            <div key={group.title} style={{ border: "1px solid #dfe5df", borderRadius: 12, overflow: "hidden" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", background: colour, color: "#ffffff", padding: "7px 10px", fontSize: 11, fontWeight: 800, letterSpacing: 0.8, textTransform: "uppercase" }}>
+                <span>{group.title}</span>
+                <span>{group.average ? `${group.average} of 5` : "Not assessed"}</span>
+              </div>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <tbody>
+                  {group.rows.map((row: any, index: number) => (
+                    <tr key={row.key} style={{ background: index % 2 ? "#fbfcfa" : "#ffffff" }}>
+                      <td style={{ padding: "5px 10px", fontSize: 11, color: "#24372f", borderBottom: "1px solid #eef2ee" }}>{row.label}</td>
+                      <td style={{ padding: "5px 10px", fontSize: 11, fontWeight: 800, textAlign: "right", color: row.rating ? colour : "#68776e", borderBottom: "1px solid #eef2ee" }}>
+                        {row.rating ? `${row.rating} of 5` : "Not assessed"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p style={{ margin: 0, padding: "7px 10px", fontSize: 11, color: "#43534c", background: "#f7faf7" }}>
+                <strong>Remark:</strong> {group.remark ?? "Not yet assessed."}
+              </p>
+            </div>
+          ))}
+        </div>
+        {card.traits?.teacherNote ? (
+          <p style={{ margin: "8px 0 0", fontSize: 11, lineHeight: 1.5, color: "#43534c" }}>
+            <strong>Teacher note:</strong> {card.traits.teacherNote}
+          </p>
+        ) : null}
+        {!card.traits?.complete ? (
+          <p style={{ margin: "6px 0 0", fontSize: 10, color: "#68776e" }}>
+            Traits rated: {card.traits?.assessedCount ?? 0} of {card.traits?.totalTraits ?? 14}. Unrated traits are shown as not assessed.
+          </p>
+        ) : null}
+      </section>
+
       <section style={{ marginTop: 14, borderLeft: `4px solid ${colour}`, background: "#f7faf7", padding: "11px 14px" }}>
         <div style={{ fontSize: 9, letterSpacing: 1, color: "#68776e", fontWeight: 700, textTransform: "uppercase" }}>School remark</div>
         <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.5 }}>{card.remark}</p>

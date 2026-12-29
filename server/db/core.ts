@@ -12,6 +12,7 @@ import { absenceAlertKey, absenceAlertWindow, absenceDateLabel, absenceQueueDeci
 import { auditCategory, auditCategoryCounts, auditEventLabel, backupFileName, backupFreshness, backupManifestSummary, stripSensitiveBackupFields, TRUST_ROLE_ROWS } from "../../shared/trustPackCore";
 import { buildLessonNote, buildReportComments, buildSchemeDraft, percent, type ClassSnapshot, type PupilCommentInput } from "../../shared/teacherCopilotCore";
 import { isLateSubmission, summariseHomework, validateHomework, type Homework, type HomeworkSubmission } from "../../shared/homeworkCore";
+import { buildTraitsRecord, normaliseTraitsPayload, summariseTraitsClass, traitsForPrint, type TraitsRecord } from "../../shared/traitsCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -3848,6 +3849,13 @@ async function reportCardBranding(schoolId: number) {
   };
 }
 
+async function traitsRecordFor(schoolId: number, studentId: number, termId: number, termName: string): Promise<TraitsRecord | null> {
+  const current = await opsGet(schoolId, "report_remarks", `${studentId}:term:${termId}`);
+  if (current) return normaliseTraitsPayload(current.payload);
+  const legacy = await opsGet(schoolId, "report_remarks", `${studentId}:${termName}`);
+  return legacy ? normaliseTraitsPayload(legacy.payload) : null;
+}
+
 function buildPrintableCard(input: {
   branding: Awaited<ReturnType<typeof reportCardBranding>>;
   student: { id: number; firstName: string; middleName?: string | null; lastName: string; admissionNo: string; avatarUrl?: string | null; gender?: string | null };
@@ -3858,6 +3866,7 @@ function buildPrintableCard(input: {
   average: number | null; position: number | null; classSize: number;
   attendance: ReturnType<typeof attendanceSummary> extends Map<number, infer V> ? V | null : null;
   publicationStatus: string; nextTermStartsOn: string | null;
+  traits?: TraitsRecord | null;
 }) {
   const subjectRows = input.subjects.map(sub => reportSubjectRow(sub, input.gradeScales, input.subjectPositions.get(sub.subjectId) ?? null));
   const missingCount = subjectRows.reduce((sum, row) => sum + row.missing, 0);
@@ -3875,6 +3884,7 @@ function buildPrintableCard(input: {
     subjectRows, gradeScales: input.gradeScales, average: input.average, position: input.position, classSize: input.classSize,
     remark: remarkFor(input.average), attendance: input.attendance, publicationStatus: input.publicationStatus,
     missingCount, printGate: gate, verification, nextTermStartsOn: input.nextTermStartsOn,
+    traits: traitsForPrint(input.traits ?? null),
   };
 }
 
@@ -3926,6 +3936,7 @@ export async function getStudentReportCard(schoolId: number, studentId: number, 
     .filter(t => String(t.startsOn).slice(0, 10) > termEnd)
     .sort((a, b) => String(a.startsOn).localeCompare(String(b.startsOn)))[0];
   const entries = mine.subjects.flatMap(sub => (sub.entries as any[]).map(e => ({ ...e, assessment: e.title, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}`, subjectTotal: sub.total })));
+  const traits = await traitsRecordFor(schoolId, studentId, termId, term.name);
   const printable = buildPrintableCard({
     branding, student, termName: term.name, sessionName: session?.name ?? null,
     className: classRow?.name ?? `Class #${enrolment.classId}`,
@@ -3934,6 +3945,7 @@ export async function getStudentReportCard(schoolId: number, studentId: number, 
     subjectPositions, gradeScales, average: mine.average, position, classSize: classEnrolments.length,
     attendance, publicationStatus: publication?.status ?? "draft",
     nextTermStartsOn: nextTerm ? String(nextTerm.startsOn).slice(0, 10) : null,
+    traits,
   });
   return { student, termId, termName: term.name, sessionName: session?.name ?? null, classId: enrolment.classId, className: printable.className, entries, subjects: mine.subjects.map(sub => ({ ...sub, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}` })), average: mine.average, cumulativeAverage: cumulativeAverage([mine.average]), position, classSize: classEnrolments.length, remark: remarkFor(mine.average), attendance, publicationStatus: publication?.status ?? "draft", locked: publication?.status === "published", printable };
 }
@@ -3977,6 +3989,15 @@ export async function getClassReportCards(schoolId: number, termId: number, clas
       subjectPositionsByPupil.set(row.studentId, map);
     }
   }
+  const traitsRows = await opsList(schoolId, "report_remarks");
+  const traitsByPupil = new Map<number, TraitsRecord>();
+  for (const rec of traitsRows) {
+    const record = normaliseTraitsPayload(rec.payload);
+    if (!record || !pupilIds.includes(record.studentId)) continue;
+    if (record.termId === termId || (!record.termId && record.termLabel === term.name)) {
+      if (!traitsByPupil.has(record.studentId) || record.termId === termId) traitsByPupil.set(record.studentId, record);
+    }
+  }
   const cards = readiness.rows.flatMap(row => {
     const student = studentMap.get(row.studentId);
     if (!student) return [];
@@ -3988,6 +4009,7 @@ export async function getClassReportCards(schoolId: number, termId: number, clas
       average: row.average, position: row.position, classSize: readiness.pupilCount,
       attendance: attendanceByPupil.get(row.studentId) ?? null, publicationStatus: readiness.publicationStatus,
       nextTermStartsOn: nextTerm ? String(nextTerm.startsOn).slice(0, 10) : null,
+      traits: traitsByPupil.get(row.studentId) ?? null,
     })];
   });
   return {
@@ -6925,13 +6947,72 @@ export async function opsRetentionReport(schoolId: number) {
 // 11. Affective/psychomotor remarks + absent/exempt handling
 export async function opsReportRemarks(input: { schoolId: number; actorUserId: number; studentId: number; termLabel: string; affective: Record<string, number>; psychomotor: Record<string, number>; scores: { score: number | null; maximumScore: number; status: "present" | "absent" | "exempt" }[] }) {
   await requireStudent(input.schoolId, input.studentId);
-  const avg = (obj: Record<string, number>) => { const vals = Object.values(obj).filter(v => v >= 1 && v <= 5); return vals.length ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2)) : null; };
-  const affectiveAverage = avg(input.affective); const psychomotorAverage = avg(input.psychomotor);
   const totals = scoreStatusTotals(input.scores);
   const recordId = `${input.studentId}:${input.termLabel}`;
-  const payload = { studentId: input.studentId, termLabel: input.termLabel, affective: input.affective, psychomotor: input.psychomotor, affectiveAverage, psychomotorAverage, affectiveRemark: traitRemark(affectiveAverage), psychomotorRemark: traitRemark(psychomotorAverage), scoreTotals: totals, status: "recorded" };
+  const record = buildTraitsRecord({ studentId: input.studentId, termLabel: input.termLabel, affective: input.affective, psychomotor: input.psychomotor, updatedAt: new Date().toISOString() });
+  const payload = { ...record, scoreTotals: totals };
   await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "report_remarks", recordId, payload });
   return { recordId, ...payload };
+}
+
+export async function opsTraitsOverview(schoolId: number, termId: number, classId?: number) {
+  const db = await database();
+  const term = (await db.select().from(academicTerms).where(and(eq(academicTerms.id, termId), eq(academicTerms.schoolId, schoolId))).limit(1))[0];
+  if (!term) throw new Error("Term not found in this school.");
+  const enrolmentRows = await db.select({ studentId: enrollments.studentId, classId: enrollments.classId })
+    .from(enrollments)
+    .where(and(eq(enrollments.schoolId, schoolId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active"), classId ? eq(enrollments.classId, classId) : undefined))
+    .limit(5000);
+  const pupilIds = enrolmentRows.map(r => r.studentId);
+  const [studentRows, classRows, stored] = await Promise.all([
+    pupilIds.length ? db.select({ id: studentProfiles.id, firstName: studentProfiles.firstName, lastName: studentProfiles.lastName, admissionNo: studentProfiles.admissionNo }).from(studentProfiles).where(and(eq(studentProfiles.schoolId, schoolId), inArray(studentProfiles.id, pupilIds))) : Promise.resolve([]),
+    db.select({ id: classes.id, name: classes.name }).from(classes).where(and(eq(classes.schoolId, schoolId), eq(classes.status, "active"))).orderBy(classes.name).limit(200),
+    opsList(schoolId, "report_remarks"),
+  ]);
+  const className = new Map(classRows.map(c => [c.id, c.name]));
+  const enrolmentByPupil = new Map(enrolmentRows.map(r => [r.studentId, r.classId]));
+  const records: TraitsRecord[] = [];
+  for (const rec of stored) {
+    const record = normaliseTraitsPayload(rec.payload);
+    if (!record || !pupilIds.includes(record.studentId)) continue;
+    if (record.termId === termId || (!record.termId && record.termLabel === term.name)) records.push(record);
+  }
+  const latestByPupil = new Map<number, TraitsRecord>();
+  for (const record of records) {
+    const existing = latestByPupil.get(record.studentId);
+    if (!existing || record.termId === termId) latestByPupil.set(record.studentId, record);
+  }
+  const finalRecords = Array.from(latestByPupil.values());
+  return {
+    term: { id: term.id, name: term.name, sessionId: term.sessionId },
+    classes: classRows,
+    pupils: studentRows
+      .map(s => ({ ...s, name: `${s.firstName} ${s.lastName}`, classId: enrolmentByPupil.get(s.id) ?? null, className: className.get(enrolmentByPupil.get(s.id) ?? -1) ?? null }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    records: finalRecords,
+    summary: summariseTraitsClass(pupilIds, finalRecords),
+    note: "Rate each trait from 1 to 5. Saved traits print on the report card. Unrated traits print as not assessed, never guessed.",
+  };
+}
+
+export async function opsSaveTraits(input: { schoolId: number; actorUserId: number; studentId: number; termId: number; affective: Record<string, number>; psychomotor: Record<string, number>; teacherNote?: string }) {
+  const db = await database();
+  await requireStudent(input.schoolId, input.studentId);
+  const term = (await db.select().from(academicTerms).where(and(eq(academicTerms.id, input.termId), eq(academicTerms.schoolId, input.schoolId))).limit(1))[0];
+  if (!term) throw new Error("Term not found in this school.");
+  const enrolment = (await db.select().from(enrollments).where(and(eq(enrollments.schoolId, input.schoolId), eq(enrollments.studentId, input.studentId), eq(enrollments.sessionId, term.sessionId), eq(enrollments.status, "active"))).limit(1))[0];
+  if (!enrolment) throw new Error("Pupil is not enrolled for this term session.");
+  const classRow = (await db.select({ name: classes.name }).from(classes).where(and(eq(classes.id, enrolment.classId), eq(classes.schoolId, input.schoolId))).limit(1))[0];
+  const record = buildTraitsRecord({
+    studentId: input.studentId, termId: input.termId, termLabel: term.name,
+    classId: enrolment.classId, className: classRow?.name ?? null,
+    affective: input.affective, psychomotor: input.psychomotor,
+    teacherNote: input.teacherNote ?? null, updatedAt: new Date().toISOString(),
+  });
+  if (record.assessedCount === 0) throw new Error("Rate at least one trait before saving.");
+  const recordId = `${input.studentId}:term:${input.termId}`;
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "report_remarks", recordId, payload: { ...record } });
+  return { recordId, ...record, note: record.status === "complete" ? "Traits complete and ready for the report card." : `${record.assessedCount} of ${record.totalTraits} traits rated. Finish the rest before printing official cards.` };
 }
 
 // 12. Support tickets
