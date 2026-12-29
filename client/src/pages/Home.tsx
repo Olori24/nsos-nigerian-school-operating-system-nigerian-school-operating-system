@@ -567,7 +567,7 @@ function MobileTabBar({ activeView, role, onSelect, onMore }: { activeView: View
       ? [
           { id: "overview", label: "Home", icon: LayoutDashboard },
           { id: "students", label: "Students", icon: UsersRound },
-          { id: "search", label: "Features", icon: Search },
+          { id: "search", label: "Search", icon: Search },
           { id: "finance", label: "Fees", icon: WalletCards },
           { id: "more", label: "More", icon: MoreHorizontal },
         ]
@@ -575,7 +575,7 @@ function MobileTabBar({ activeView, role, onSelect, onMore }: { activeView: View
         ? [
             { id: "overview", label: "Home", icon: LayoutDashboard },
             { id: "students", label: "Students", icon: UsersRound },
-            { id: "search", label: "Features", icon: Search },
+            { id: "search", label: "Search", icon: Search },
             { id: "attendance", label: "Register", icon: ClipboardCheck },
             { id: "more", label: "More", icon: MoreHorizontal },
           ]
@@ -583,7 +583,7 @@ function MobileTabBar({ activeView, role, onSelect, onMore }: { activeView: View
           ? [
               { id: "overview", label: "Home", icon: LayoutDashboard },
               { id: "students", label: "Students", icon: UsersRound },
-              { id: "search", label: "Features", icon: Search },
+              { id: "search", label: "Search", icon: Search },
               { id: "results", label: "Results", icon: GraduationCap },
               { id: "more", label: "More", icon: MoreHorizontal },
             ]
