@@ -19,6 +19,7 @@ import { graduationApprovalGate, graduationCertificateReference, graduationFinal
 import { certificateBatchSummary, certificateClassification, certificatePrintGate, certificateVerification, certificateWording } from "../../shared/certificatePrintCore";
 import { alumniCompleteness, alumniEligibility, alumniSummary, normaliseAlumniProfile, validateAlumniProfile, type AlumniProfileInput } from "../../shared/alumniCore";
 import { reunionInviteEligible, reunionMilestone, reunionRsvpDecision, reunionSummary, validateReunionEvent, type ReunionEventInput, type RsvpStatus } from "../../shared/reunionCore";
+import { admissionsPipeline, findActiveDuplicate, normalizeGuardianPhone, parentStatusView, parseApplicationReference } from "../../shared/admissionsPortalCore";
 import { transcriptReference, transcriptSummary, transcriptTransition, validateTranscriptRequest, type TranscriptPayment, type TranscriptRequestInput, type TranscriptStatus } from "../../shared/transcriptCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
@@ -1032,7 +1033,8 @@ export async function getSchoolByCode(shortCode: string) {
   const website = (await db.select({ admissionsEnabled: schoolWebsites.admissionsEnabled }).from(schoolWebsites).where(eq(schoolWebsites.schoolId, school.id)).limit(1))[0];
   if (!isPublicAdmissionsOpen(website)) return undefined;
   const template = await getSchoolDocumentTemplate(school.id);
-  return { ...school, admissionTemplate: publicAdmissionTemplate(template) };
+  const admissionClasses = await db.select({ id: classes.id, name: classes.name, level: classes.level }).from(classes).where(and(eq(classes.schoolId, school.id), eq(classes.status, "active"))).orderBy(classes.name).limit(100);
+  return { ...school, admissionTemplate: publicAdmissionTemplate(template), admissionClasses };
 }
 
 const RESERVED_SHORT_CODES = new Set(["WWW","API","ADMIN","NSOS","OAE","CLINIC","KIROS","APP","AUTH","MAIL","SUPPORT","HELP","BILLING","PLATFORM","SYSTEM","ROOT"]);
@@ -3065,8 +3067,9 @@ export async function listApplications(schoolId: number, status?: "submitted" | 
 export async function createApplication(input: Record<string, unknown>) {
   const db = await database();
   const { schoolId, ...application } = input as { schoolId: number } & Record<string, unknown>;
-  const created = await db.insert(admissionsApplications).values({ ...application, schoolId, applicationNo: makeNumber("APP") } as typeof admissionsApplications.$inferInsert);
-  return { applicationId: Number(created[0].insertId) };
+  const applicationNo = makeNumber("APP");
+  const created = await db.insert(admissionsApplications).values({ ...application, schoolId, applicationNo } as typeof admissionsApplications.$inferInsert);
+  return { applicationId: Number(created[0].insertId), applicationNo, duplicate: false };
 }
 
 export async function reviewApplication(input: { schoolId: number; applicationId: number; status: "under_review" | "accepted" | "declined"; decisionNote?: string; reviewerId: number }) {
@@ -3123,6 +3126,14 @@ export async function uploadAdmissionDocument(input: { schoolId: number; applica
 
 export async function createPublicApplicationWithDocuments(input: Record<string, unknown> & { schoolId: number; documents: PublicAdmissionUpload[] }) {
   const { documents, ...application } = input;
+  const db = await database();
+  if (typeof application.applyingForClassId === "number") {
+    const classRow = (await db.select({ id: classes.id }).from(classes).where(and(eq(classes.id, application.applyingForClassId), eq(classes.schoolId, input.schoolId), eq(classes.status, "active"))).limit(1))[0];
+    if (!classRow) throw new Error("Choose a class that belongs to this school, or leave the class blank.");
+  }
+  const existing = await db.select().from(admissionsApplications).where(eq(admissionsApplications.schoolId, input.schoolId)).orderBy(desc(admissionsApplications.submittedAt)).limit(500);
+  const duplicate = findActiveDuplicate(existing, { firstName: String(application.firstName ?? ""), lastName: String(application.lastName ?? ""), guardianPhone: String(application.guardianPhone ?? "") });
+  if (duplicate) return { applicationId: duplicate.id, applicationNo: duplicate.applicationNo, duplicate: true };
   const created = await createApplication(application);
   try {
     for (const document of documents) {
@@ -3130,11 +3141,34 @@ export async function createPublicApplicationWithDocuments(input: Record<string,
     }
     return created;
   } catch (error) {
-    const db = await database();
     await db.delete(admissionDocuments).where(eq(admissionDocuments.applicationId, created.applicationId));
     await db.delete(admissionsApplications).where(and(eq(admissionsApplications.id, created.applicationId), eq(admissionsApplications.schoolId, input.schoolId)));
     throw error;
   }
+}
+
+
+export async function getPublicApplicationStatus(input: { schoolId: number; reference: string; guardianPhone: string }) {
+  const parsed = parseApplicationReference(input.reference);
+  if (!parsed.applicationNo && !parsed.applicationId) return null;
+  const db = await database();
+  const application = (await db.select().from(admissionsApplications).where(and(eq(admissionsApplications.schoolId, input.schoolId), parsed.applicationNo ? eq(admissionsApplications.applicationNo, parsed.applicationNo) : eq(admissionsApplications.id, parsed.applicationId!))).limit(1))[0];
+  if (!application) return null;
+  if (normalizeGuardianPhone(application.guardianPhone) !== normalizeGuardianPhone(input.guardianPhone)) return null;
+  const classRow = application.applyingForClassId ? (await db.select({ name: classes.name }).from(classes).where(and(eq(classes.id, application.applyingForClassId), eq(classes.schoolId, input.schoolId))).limit(1))[0] : undefined;
+  const view = parentStatusView(application.status);
+  return { applicationNo: application.applicationNo, applicant: `${application.firstName} ${application.lastName}`, applyingFor: classRow?.name ?? null, status: application.status, label: view.label, nextStep: view.nextStep, step: view.step, submittedAt: application.submittedAt, decidedAt: application.decidedAt };
+}
+
+export async function getAdmissionsPipeline(schoolId: number) {
+  const db = await database();
+  const [applications, classRows] = await Promise.all([
+    db.select().from(admissionsApplications).where(eq(admissionsApplications.schoolId, schoolId)).orderBy(desc(admissionsApplications.submittedAt)).limit(1000),
+    db.select({ id: classes.id, name: classes.name }).from(classes).where(eq(classes.schoolId, schoolId)).limit(200),
+  ]);
+  const classNameById = new Map(classRows.map(row => [row.id, row.name]));
+  const pipeline = admissionsPipeline(applications);
+  return { ...pipeline, classDemand: pipeline.classDemand.map(item => ({ ...item, className: item.classId ? (classNameById.get(item.classId) ?? "Class on file") : "Not chosen" })) };
 }
 
 export async function reviewAdmissionDocument(input: { schoolId: number; documentId: number; status: "verified" | "rejected"; reviewNote?: string; reviewerId: number }) {
