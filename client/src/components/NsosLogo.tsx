@@ -1,4 +1,4 @@
-import { useId } from "react";
+import React, { useId } from "react";
 
 /**
  * NSOS School OS brand mark, chosen by Bolaji on 29 Dec 2026.
