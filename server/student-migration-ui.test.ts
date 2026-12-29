@@ -12,14 +12,19 @@ describe("Student migration interface", () => {
     expect(parseStudentMigrationText("admissionNo\tfirstName\tlastName\nGFA-002\tMusa\tBello").rows[0]).toMatchObject({ admissionNo: "GFA-002", firstName: "Musa", lastName: "Bello" });
   });
 
+  it("parses class and opening balance columns for the one hour import", () => {
+    const parsed = parseStudentMigrationText("admissionNo,firstName,lastName,className,openingFeeBalance\nGFA-010,Ada,Okafor,Primary 4A,25000");
+    expect(parsed.rows[0]).toMatchObject({ className: "Primary 4A", openingFeeBalance: "25000" });
+  });
+
   it("requires headers and visibly preserves review-first confirmation controls", () => {
     expect(parseStudentMigrationText("firstName,lastName\nAda,Okafor").error).toContain("admissionNo");
     expect(panel).toContain("source data is not sent to an AI or stored as a raw file");
     expect(panel).toContain("Validate migration rows");
     expect(panel).toContain("Confirm and import records");
     expect(panel).toContain("I confirm these are school-approved records.");
-    expect(panel).toContain("Choose local CSV or TSV");
+    expect(panel).toContain("Choose Excel, CSV or TSV");
     expect(panel).toContain("It has not been uploaded or stored.");
-    expect(panel).toContain("Excel workbooks should first be saved as CSV.");
+    expect(panel).toContain("openingFeeBalance becomes an issued invoice, never a payment");
   });
 });

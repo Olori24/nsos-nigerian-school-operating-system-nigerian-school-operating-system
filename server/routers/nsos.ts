@@ -521,6 +521,8 @@ const studentMigrationRowInput = z.object({
   guardianRelationship: z.string().max(80).optional(),
   guardianEmail: z.string().max(320).optional(),
   guardianPhone: z.string().max(48).optional(),
+  className: z.string().max(160).optional(),
+  openingFeeBalance: z.union([z.string().max(24), z.number().min(0).max(10_000_000)]).optional(),
 });
 const staffMigrationRowInput = z.object({
   sourceRow: z.number().int().positive(),
@@ -4759,6 +4761,9 @@ export const nsosRouter = router({
           metadata: {
             studentCount: result.studentCount,
             guardianCount: result.guardianCount,
+            classCount: result.classCount,
+            invoiceCount: result.invoiceCount,
+            openingBalanceTotal: result.openingBalanceTotal,
             idempotent: result.idempotent,
             confirmationRequired: true,
           },
