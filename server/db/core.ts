@@ -9,6 +9,7 @@ import { buildResultsReadiness } from "../../shared/resultsCore";
 import { canMarkQueueItem, consentState, deskSummary, normalizeWhatsappPhone, queueDecision, renderWhatsappTemplate, whatsappLink, type ConsentState, type WhatsappDeskTemplateKey } from "../../shared/whatsappDeskCore";
 import { absenceAlertKey, absenceAlertWindow, absenceDateLabel, absenceQueueDecision, classRegisterGaps, registerSummary, renderAbsenceAlert } from "../../shared/absenceAlertCore";
 import { auditCategory, auditCategoryCounts, auditEventLabel, backupFileName, backupFreshness, backupManifestSummary, stripSensitiveBackupFields, TRUST_ROLE_ROWS } from "../../shared/trustPackCore";
+import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
 export { databaseConnectionOptions } from "./connectionOptions";
@@ -5828,7 +5829,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
@@ -6151,7 +6152,43 @@ export async function queueAbsenceAlerts(input: { schoolId: number; actorUserId:
   return { date: overview.date, queued, skipped, sent: false as const, note: "Queued into the parent WhatsApp desk in Communications. Open each link, send, then mark sent. Nothing was sent automatically." };
 }
 
-// 4. CBT
+// 4. CBT question bank (Phase 2). Bank questions are immutable records:
+// archive instead of edit, so an exam that references them never changes.
+async function cbtBankRecords(schoolId: number): Promise<BankQuestion[]> {
+  const rows = await opsList(schoolId, "cbt_question");
+  return rows.map(r => ({ ...(r.payload as BankQuestion), id: r.recordId }));
+}
+export async function opsImportCbtQuestions(input: { schoolId: number; actorUserId: number; questions: Partial<BankQuestion>[] }) {
+  if (!input.questions.length) throw new Error("Add at least one question.");
+  if (input.questions.length > 200) throw new Error("Import at most 200 questions at a time.");
+  const existing = new Set((await cbtBankRecords(input.schoolId)).filter(q => q.status === "active").map(bankFingerprint));
+  const imported: string[] = []; const skipped: { prompt: string; error: string }[] = [];
+  for (const raw of input.questions) {
+    const result = validateBankQuestion(raw);
+    if (!result.ok) { skipped.push({ prompt: String(raw.prompt ?? "").slice(0, 80), error: result.error }); continue; }
+    const fp = bankFingerprint(result.question);
+    if (existing.has(fp)) { skipped.push({ prompt: result.question.prompt.slice(0, 80), error: "Already in the bank for this subject and class." }); continue; }
+    existing.add(fp);
+    const id = randomUUID();
+    await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_question", recordId: id, payload: { ...result.question, id, status: "active" } });
+    imported.push(id);
+  }
+  return { imported: imported.length, skipped, note: "Questions are stored per school. Archive a question instead of editing it, so past exams never change." };
+}
+export async function opsCbtBank(schoolId: number, filter: { subject?: string; className?: string } = {}) {
+  const all = await cbtBankRecords(schoolId);
+  const rows = all.filter(q => (!filter.subject || q.subject.toLowerCase() === filter.subject.toLowerCase()) && (!filter.className || q.className.toLowerCase() === filter.className.toLowerCase()));
+  const groups = new Map<string, { subject: string; className: string; active: number; archived: number }>();
+  for (const q of all) { const key = `${q.subject}|${q.className}`; const g = groups.get(key) ?? { subject: q.subject, className: q.className, active: 0, archived: 0 }; if (q.status === "active") g.active++; else g.archived++; groups.set(key, g); }
+  // Teacher bank view shows the correct letter for checking; pupil screens never receive it.
+  return { total: all.length, active: all.filter(q => q.status === "active").length, groups: Array.from(groups.values()).sort((a, b) => b.active - a.active), questions: rows.slice(0, 300).map(q => ({ id: q.id, subject: q.subject, className: q.className, topic: q.topic ?? null, difficulty: q.difficulty, prompt: q.prompt, options: q.options, correctLetter: String.fromCharCode(65 + q.correctIndex), status: q.status })) };
+}
+export async function opsArchiveCbtQuestion(input: { schoolId: number; actorUserId: number; questionId: string }) {
+  const rec = await opsGet(input.schoolId, "cbt_question", input.questionId);
+  if (!rec) throw new Error("Question not found in this school.");
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_question", recordId: input.questionId, payload: { ...rec.payload, status: "archived" } });
+  return { archived: true };
+}
 export async function opsCreateCbtExam(input: { schoolId: number; actorUserId: number; title: string; subject: string; durationMinutes: number; questions: CbtQuestion[] }) {
   if (!input.questions.length) throw new Error("Add at least one question.");
   const seenQuestionIds = new Set<string>();
@@ -6165,16 +6202,55 @@ export async function opsCreateCbtExam(input: { schoolId: number; actorUserId: n
   await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_exam", recordId: examId, payload: { title: input.title.slice(0, 200), subject: input.subject.slice(0, 120), durationMinutes: input.durationMinutes, questions: input.questions, status: "ready", internalMockOnly: true } });
   return { examId, questionCount: input.questions.length, note: "Internal school mock only. Not an official WAEC, NECO or JAMB platform." };
 }
+export async function opsCreateCbtExamFromBank(input: { schoolId: number; actorUserId: number; title: string; subject: string; className: string; topic?: string; difficulty?: string; count: number; durationMinutes: number; shuffle: boolean }) {
+  const bank = await cbtBankRecords(input.schoolId);
+  const { poolSize, selected } = selectBankQuestions(bank, { ...input, seed: randomUUID() });
+  if (!selected.length) throw new Error(`No active bank questions for ${input.subject} in ${input.className}. Import questions first.`);
+  if (selected.length < input.count) throw new Error(`Only ${poolSize} active questions match. Lower the count or import more.`);
+  const examId = randomUUID();
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_exam", recordId: examId, payload: { title: input.title.slice(0, 200), subject: input.subject.slice(0, 120), className: input.className.slice(0, 80), durationMinutes: input.durationMinutes, questionIds: selected.map(q => q.id), shuffle: input.shuffle, status: "ready", internalMockOnly: true, source: "question_bank" } });
+  return { examId, questionCount: selected.length, poolSize, note: "Internal school mock only. Each pupil gets shuffled questions and options." };
+}
+async function cbtExamQuestions(schoolId: number, exam: OpsRecord): Promise<CbtQuestion[]> {
+  if (Array.isArray(exam.payload.questions)) return exam.payload.questions as CbtQuestion[];
+  const ids = (exam.payload.questionIds ?? []) as string[];
+  const records = await Promise.all(ids.map(id => opsGet(schoolId, "cbt_question", id)));
+  const questions = records.flatMap(r => r ? [{ ...(r.payload as BankQuestion), id: r.recordId }] : []);
+  if (questions.length !== ids.length) throw new Error("Some exam questions are missing from this school bank.");
+  return questions;
+}
+function cbtAttemptView(attemptId: string, payload: Record<string, any>, questions: CbtQuestion[]) {
+  const presentation = payload.presentation as Presentation;
+  return { attemptId, examId: payload.examId, studentId: payload.studentId, startedAt: payload.startedAt, durationMinutes: payload.durationMinutes, remainingSeconds: remainingSeconds(payload.startedAt, payload.durationMinutes), status: payload.status, answers: payload.answers ?? {}, questions: presentQuestions(questions, presentation), result: payload.result ?? null };
+}
 export async function opsStartCbtAttempt(input: { schoolId: number; actorUserId: number; examId: string; studentId: number }) {
-  const [, exam] = await Promise.all([
-    requireStudent(input.schoolId, input.studentId),
-    opsGet(input.schoolId, "cbt_exam", input.examId),
-  ]);
+  const [, exam] = await Promise.all([requireStudent(input.schoolId, input.studentId), opsGet(input.schoolId, "cbt_exam", input.examId)]);
   if (!exam) throw new Error("CBT exam not found in this school.");
+  const questions = await cbtExamQuestions(input.schoolId, exam);
   const attemptId = randomUUID();
-  const startedAt = new Date().toISOString();
-  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_attempt", recordId: attemptId, payload: { examId: input.examId, studentId: input.studentId, startedAt, status: "in_progress" } });
-  return { attemptId, startedAt, durationMinutes: exam.payload.durationMinutes, questions: publicCbtQuestions(exam.payload.questions as CbtQuestion[]) };
+  const payload = { examId: input.examId, studentId: input.studentId, startedAt: new Date().toISOString(), durationMinutes: Number(exam.payload.durationMinutes), status: "in_progress", answers: {}, presentation: buildPresentation(questions, attemptId, exam.payload.shuffle !== false) };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_attempt", recordId: attemptId, payload });
+  return cbtAttemptView(attemptId, payload, questions);
+}
+export async function opsResumeCbtAttempt(input: { schoolId: number; attemptId: string }) {
+  const attempt = await opsGet(input.schoolId, "cbt_attempt", input.attemptId);
+  if (!attempt) throw new Error("CBT attempt not found in this school.");
+  const exam = await opsGet(input.schoolId, "cbt_exam", String(attempt.payload.examId));
+  if (!exam) throw new Error("CBT exam not found in this school.");
+  const questions = await cbtExamQuestions(input.schoolId, exam);
+  if (!attempt.payload.presentation) attempt.payload.presentation = buildPresentation(questions, input.attemptId, false);
+  if (!attempt.payload.durationMinutes) attempt.payload.durationMinutes = Number(exam.payload.durationMinutes);
+  return cbtAttemptView(input.attemptId, attempt.payload, questions);
+}
+export async function opsSaveCbtAnswers(input: { schoolId: number; actorUserId: number; attemptId: string; answers: Record<string, number> }) {
+  const attempt = await opsGet(input.schoolId, "cbt_attempt", input.attemptId);
+  if (!attempt) throw new Error("CBT attempt not found in this school.");
+  if (attempt.payload.status === "submitted") throw new Error("This attempt was already submitted.");
+  const presentation = attempt.payload.presentation as Presentation | undefined;
+  const answers = presentation ? Object.fromEntries(Object.entries(input.answers).filter(([id, v]) => presentation.optionOrder[id] && v >= 0 && v < presentation.optionOrder[id].length)) : input.answers;
+  const payload: Record<string, any> = { ...attempt.payload, answers, savedAt: new Date().toISOString() };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_attempt", recordId: input.attemptId, payload });
+  return { attemptId: input.attemptId, saved: Object.keys(answers).length, savedAt: payload.savedAt, remainingSeconds: remainingSeconds(payload.startedAt, payload.durationMinutes ?? 0) };
 }
 export async function opsSubmitCbtAttempt(input: { schoolId: number; actorUserId: number; attemptId: string; answers: Record<string, number> }) {
   const attempt = await opsGet(input.schoolId, "cbt_attempt", input.attemptId);
@@ -6182,9 +6258,20 @@ export async function opsSubmitCbtAttempt(input: { schoolId: number; actorUserId
   if (attempt.payload.status === "submitted") throw new Error("This attempt was already submitted.");
   const exam = await opsGet(input.schoolId, "cbt_exam", String(attempt.payload.examId));
   if (!exam) throw new Error("CBT exam not found in this school.");
-  const result = markCbtAttempt({ questions: exam.payload.questions as CbtQuestion[], answers: input.answers, startedAt: String(attempt.payload.startedAt), submittedAt: new Date().toISOString(), durationMinutes: Number(exam.payload.durationMinutes) });
-  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_attempt", recordId: input.attemptId, payload: { ...attempt.payload, status: "submitted", submittedAt: new Date().toISOString(), result } });
+  const questions = await cbtExamQuestions(input.schoolId, exam);
+  const screenAnswers = { ...(attempt.payload.answers ?? {}), ...input.answers };
+  const answers = attempt.payload.presentation ? unshuffleAnswers(screenAnswers, attempt.payload.presentation as Presentation) : screenAnswers;
+  const submittedAt = new Date().toISOString();
+  const result = markCbtAttempt({ questions, answers, startedAt: String(attempt.payload.startedAt), submittedAt, durationMinutes: Number(exam.payload.durationMinutes) });
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "cbt_attempt", recordId: input.attemptId, payload: { ...attempt.payload, answers: screenAnswers, status: "submitted", submittedAt, result } });
   return { attemptId: input.attemptId, ...result };
+}
+export async function opsCbtItemAnalysis(input: { schoolId: number; examId: string }) {
+  const exam = await opsGet(input.schoolId, "cbt_exam", input.examId);
+  if (!exam) throw new Error("CBT exam not found in this school.");
+  const [questions, attempts] = await Promise.all([cbtExamQuestions(input.schoolId, exam), opsList(input.schoolId, "cbt_attempt")]);
+  const mine = attempts.filter(a => a.payload.examId === input.examId && a.payload.status === "submitted").map(a => ({ result: a.payload.result }));
+  return { examId: input.examId, title: exam.payload.title, ...itemAnalysis(questions, mine) };
 }
 
 // 5. Timetable clash-validated create on the existing table
