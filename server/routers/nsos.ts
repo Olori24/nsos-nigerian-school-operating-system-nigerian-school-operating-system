@@ -4407,6 +4407,7 @@ export const nsosRouter = router({
             gender: z
               .enum(["female", "male", "other", "prefer_not_to_say"])
               .optional(),
+            applyingForClassId: z.number().int().positive().optional(),
             priorSchool: z.string().max(255).optional(),
             notes: z.string().max(5000).optional(),
             supplementalData: z
@@ -4533,6 +4534,26 @@ export const nsosRouter = router({
           documents: documents ?? [],
         });
       }),
+    publicStatus: publicProcedure
+      .input(
+        z.object({
+          shortCode: z.string().min(2).max(32),
+          reference: z.string().trim().min(1).max(64),
+          guardianPhone: z.string().trim().min(5).max(48),
+        })
+      )
+      .mutation(async ({ input }) => {
+        const school = await db.getSchoolByCode(input.shortCode);
+        if (!school) return null;
+        return db.getPublicApplicationStatus({
+          schoolId: school.id,
+          reference: input.reference,
+          guardianPhone: input.guardianPhone,
+        });
+      }),
+    pipeline: managementProcedure("students.read")
+      .input(schoolInput)
+      .query(({ input }) => db.getAdmissionsPipeline(input.schoolId)),
     list: managementProcedure("students.read")
       .input(
         schoolInput.extend({
