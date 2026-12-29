@@ -18,6 +18,7 @@ import { normalisePromotionRules, parentVisiblePromotion, promotionApprovalGate,
 import { graduationApprovalGate, graduationCertificateReference, graduationFinalDecision, graduationRecommendation, normaliseGraduationRules, parentVisibleGraduation, type GraduationDecision, type GraduationRules } from "../../shared/graduationCore";
 import { certificateBatchSummary, certificateClassification, certificatePrintGate, certificateVerification, certificateWording } from "../../shared/certificatePrintCore";
 import { alumniCompleteness, alumniEligibility, alumniSummary, normaliseAlumniProfile, validateAlumniProfile, type AlumniProfileInput } from "../../shared/alumniCore";
+import { reunionInviteEligible, reunionMilestone, reunionRsvpDecision, reunionSummary, validateReunionEvent, type ReunionEventInput, type RsvpStatus } from "../../shared/reunionCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -6195,7 +6196,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion" | "graduation" | "alumni";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion" | "graduation" | "alumni" | "reunion";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {
@@ -8056,6 +8057,119 @@ export async function opsSaveAlumniProfile(input: {
     metadata: { consentContact: validation.profile.consentContact, consentDirectory: validation.profile.consentDirectory },
   });
   return { studentId: input.studentId, profile: validation.profile, updatedAt, note: "Alumni profile saved. Consent controls outreach and directory listing. Nothing was sent." };
+}
+
+// 11e. Reunion manager. Events and RSVPs persist as tenant-scoped ops
+// records, owner and admin only at the router. Invites are consent gated
+// through the alumni register, capacity overflow becomes waitlist, ticket
+// prices are planning records only and nothing sends or posts payment.
+const lagosToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+
+async function reunionRecords(schoolId: number) {
+  const records = await opsList(schoolId, "reunion");
+  const events: Record<string, any>[] = records.filter(rec => rec.recordId.startsWith("event:"))
+    .map(rec => ({ eventId: rec.recordId.slice(6), ...(rec.payload as Record<string, any>) }));
+  const rsvps = records.filter(rec => rec.recordId.startsWith("rsvp:"))
+    .map(rec => ({ ...(rec.payload as Record<string, any>) }));
+  return { events, rsvps };
+}
+
+export async function opsReunionOverview(schoolId: number) {
+  const [{ events, rsvps }, alumni] = await Promise.all([reunionRecords(schoolId), opsAlumniOverview(schoolId)]);
+  const today = lagosToday();
+  const enriched: Record<string, any>[] = events.map(event => {
+    const eventRsvps = rsvps.filter(rsvp => rsvp.eventId === event.eventId);
+    const inviteRows = alumni.rows.map(row => ({
+      studentId: row.studentId, name: row.name, admissionNo: row.admissionNo,
+      graduationYear: row.graduationYear, email: row.profile.email, phone: row.profile.phone,
+      whatsapp: row.profile.whatsapp, completeness: row.completeness,
+      ...reunionInviteEligible(event as any, row as any),
+      rsvp: eventRsvps.find(rsvp => Number(rsvp.studentId) === row.studentId) ?? null,
+    }));
+    return {
+      ...event,
+      milestone: reunionMilestone(event.cohortYear ?? null, String(event.date ?? "")),
+      cohortAlumni: inviteRows.filter(row => row.cohortMatch).length,
+      inviteReady: inviteRows.filter(row => row.inviteReady).length,
+      inviteRows,
+      rsvps: eventRsvps,
+      counts: {
+        invited: eventRsvps.filter(rsvp => rsvp.status === "invited").length,
+        attending: eventRsvps.filter(rsvp => rsvp.status === "attending").length,
+        maybe: eventRsvps.filter(rsvp => rsvp.status === "maybe").length,
+        declined: eventRsvps.filter(rsvp => rsvp.status === "declined").length,
+        waitlist: eventRsvps.filter(rsvp => rsvp.status === "waitlist").length,
+        checkedIn: eventRsvps.filter(rsvp => rsvp.status === "checked_in").length,
+      },
+    };
+  }).sort((a: Record<string, any>, b: Record<string, any>) => String(a.date).localeCompare(String(b.date)));
+  return {
+    events: enriched,
+    summary: reunionSummary(enriched as any, rsvps as any, today),
+    alumniTotal: alumni.rows.length,
+    cohorts: alumni.summary.cohorts,
+    today,
+  };
+}
+
+export async function opsSaveReunionEvent(input: {
+  schoolId: number; actorUserId: number; eventId?: string; event: ReunionEventInput;
+}) {
+  const validation = validateReunionEvent(input.event);
+  if (!validation.ok) throw new Error(validation.errors[0]);
+  const eventId = input.eventId && /^[a-zA-Z0-9-]{3,80}$/.test(input.eventId) ? input.eventId : randomUUID();
+  const existing = input.eventId ? await opsGet(input.schoolId, "reunion", `event:${eventId}`) : null;
+  if (input.eventId && !existing) throw new Error("Reunion not found in this school.");
+  const updatedAt = new Date().toISOString();
+  await opsPut({
+    schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "reunion",
+    recordId: `event:${eventId}`,
+    payload: { ...validation.event, createdAt: existing?.payload.createdAt ?? updatedAt, updatedAt },
+  });
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId, actorUserId: input.actorUserId,
+    eventType: existing ? "reunion_event_updated" : "reunion_event_created",
+    targetType: "reunion", targetId: eventId,
+    metadata: { status: validation.event.status, cohortYear: validation.event.cohortYear },
+  });
+  return { eventId, event: validation.event, note: "Reunion saved. Invites stay manual and consent gated. Nothing was sent." };
+}
+
+export async function opsSaveReunionRsvp(input: {
+  schoolId: number; actorUserId: number; eventId: string; studentId: number;
+  status: RsvpStatus; guests?: number; note?: string;
+}) {
+  const eventRec = await opsGet(input.schoolId, "reunion", `event:${input.eventId}`);
+  if (!eventRec) throw new Error("Reunion not found in this school.");
+  const event = eventRec.payload as Record<string, any>;
+  const alumni = await opsAlumniOverview(input.schoolId);
+  const alumnus = alumni.rows.find(row => row.studentId === input.studentId);
+  if (!alumnus) throw new Error("Only alumni in the register can RSVP. Approve the graduation batch first.");
+  const eligibility = reunionInviteEligible(event as any, alumnus as any);
+  if (!eligibility.cohortMatch) throw new Error(eligibility.note);
+  if (input.status === "invited" && !eligibility.inviteReady) throw new Error(eligibility.note);
+  const { rsvps } = await reunionRecords(input.schoolId);
+  const others = rsvps.filter(rsvp => rsvp.eventId === input.eventId && Number(rsvp.studentId) !== input.studentId);
+  const decision = reunionRsvpDecision({
+    event: event as any, requested: input.status, guests: input.guests,
+    otherRsvps: others as any, today: lagosToday(),
+  });
+  if (!decision.ok) throw new Error(decision.note);
+  const updatedAt = new Date().toISOString();
+  await opsPut({
+    schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "reunion",
+    recordId: `rsvp:${input.eventId}:${input.studentId}`,
+    payload: {
+      eventId: input.eventId, studentId: input.studentId, status: decision.status,
+      guests: decision.guests, note: String(input.note ?? "").slice(0, 500) || null, updatedAt,
+    },
+  });
+  await recordSecurityAuditEvent({
+    schoolId: input.schoolId, actorUserId: input.actorUserId,
+    eventType: "reunion_rsvp_saved", targetType: "reunion", targetId: input.eventId,
+    metadata: { studentId: input.studentId, status: decision.status, guests: decision.guests },
+  });
+  return { eventId: input.eventId, studentId: input.studentId, status: decision.status, guests: decision.guests, note: decision.note };
 }
 
 // 12. Support tickets
