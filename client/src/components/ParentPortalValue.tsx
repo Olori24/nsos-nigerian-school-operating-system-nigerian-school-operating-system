@@ -82,7 +82,7 @@ export function ParentPortalValue({ data }: { data?: any }) {
         <div className="rounded-2xl border border-[#e2e9e3] bg-[#fbfcfa] p-4">
           <Award className="h-5 w-5 text-[#644b8a]" aria-hidden="true" />
           <p className="mt-3 text-2xl font-bold tracking-[-.03em] text-[#203c31]">{child.latestResult?.average !== null && child.latestResult?.average !== undefined ? `${child.latestResult.average}%` : "Not published"}</p>
-          <p className="mt-1 text-[11px] leading-5 text-[#718178]">{child.latestResult ? `${child.latestResult.position ? `Position ${child.latestResult.position}. ` : ""}${child.latestResult.strongestSubject ? `Strongest: ${child.latestResult.strongestSubject}. ` : ""}${child.latestResult.weakestSubject ? `Support: ${child.latestResult.weakestSubject}.` : ""}` : "Published results will appear here."}</p>
+          <p className="mt-1 text-[11px] leading-5 text-[#718178]">{child.latestResult ? `${child.latestResult.cumulativeAverage !== null && child.latestResult.cumulativeAverage !== undefined ? `Cumulative ${child.latestResult.cumulativeAverage}% from ${child.latestResult.cumulativeTerms} term${child.latestResult.cumulativeTerms === 1 ? "" : "s"}${child.latestResult.cumulativePosition ? `, cumulative position ${child.latestResult.cumulativePosition}` : ""}. ` : ""}${child.latestResult.position ? `Term position ${child.latestResult.position}. ` : ""}${child.latestResult.strongestSubject ? `Strongest: ${child.latestResult.strongestSubject}. ` : ""}${child.latestResult.weakestSubject ? `Support: ${child.latestResult.weakestSubject}.` : ""}` : "Published results will appear here."}</p>
         </div>
       </div>
 

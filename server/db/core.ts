@@ -2,7 +2,7 @@ import { and, desc, eq, gt, inArray, isNull, like, ne, or, sql } from "drizzle-o
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2";
 import { databaseConnectionOptions } from "./connectionOptions";
-import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, classPositions, cumulativeAverage, morningIntelligence, parentQueueEligibility, pickupDecision, reconcileTransfers, remarkFor, validateBulkScores, weightedSubjectResults, admissionsFunnel } from "../../shared/competitorCore";
+import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, classPositions, morningIntelligence, parentQueueEligibility, pickupDecision, reconcileTransfers, remarkFor, validateBulkScores, weightedSubjectResults, admissionsFunnel } from "../../shared/competitorCore";
 import { activeWindows, broadcastDelivery, errorInboxItem, mostUsedFeatures, refundDecision, refundStatusStep, supportViewDecision, type AdminFeature } from "../../shared/adminControlCore";
 import { buildFeeDebtorCentre } from "../../shared/feeDebtorCore";
 import { buildResultsReadiness } from "../../shared/resultsCore";
@@ -13,6 +13,7 @@ import { auditCategory, auditCategoryCounts, auditEventLabel, backupFileName, ba
 import { buildLessonNote, buildReportComments, buildSchemeDraft, percent, type ClassSnapshot, type PupilCommentInput } from "../../shared/teacherCopilotCore";
 import { isLateSubmission, summariseHomework, validateHomework, type Homework, type HomeworkSubmission } from "../../shared/homeworkCore";
 import { buildTraitsRecord, normaliseTraitsPayload, summariseTraitsClass, traitsForPrint, type TraitsRecord } from "../../shared/traitsCore";
+import { cumulativePositions, cumulativeSummary, type CumulativeSummary } from "../../shared/cumulativeAverageCore";
 import { bankFingerprint, buildPresentation, itemAnalysis, presentQuestions, remainingSeconds, selectBankQuestions, unshuffleAnswers, validateBankQuestion, type BankQuestion, type Presentation } from "../../shared/cbtBankCore";
 import { anonymiseRecord, canonicalJson, campusSummary, deletionWorkflowStep, markCbtAttempt, messageEligibility, payrollEstimate, publicCbtQuestions, renderTemplate, restoreDrill, retentionDue, scoreStatusTotals, ticketPrioritySla, timetableClashes, traitRemark, transportLogDecision, virtualAccountReference, webhookDecision, type CbtQuestion, type MessageTemplateKey } from "../../shared/allFeaturesCore";
 
@@ -3856,6 +3857,113 @@ async function traitsRecordFor(schoolId: number, studentId: number, termId: numb
   return legacy ? normaliseTraitsPayload(legacy.payload) : null;
 }
 
+
+type CumulativeForPupil = CumulativeSummary & { position: number | null };
+
+/**
+ * Cumulative averages for every pupil in one class and session.
+ * The selected term is counted for draft preview. Earlier terms count only
+ * when their results were published for this class, so unpublished work does
+ * not enter an official cumulative average.
+ */
+async function cumulativeForClass(input: {
+  schoolId: number;
+  sessionId: number;
+  classId: number;
+  currentTermId: number;
+  pupilIds: number[];
+  subjectMap: Map<number, string>;
+}): Promise<Map<number, CumulativeForPupil>> {
+  const db = await database();
+  const [sessionTerms, publications] = await Promise.all([
+    db.select().from(academicTerms).where(and(
+      eq(academicTerms.schoolId, input.schoolId),
+      eq(academicTerms.sessionId, input.sessionId),
+    )),
+    db.select().from(resultPublications).where(and(
+      eq(resultPublications.schoolId, input.schoolId),
+      eq(resultPublications.classId, input.classId),
+    )),
+  ]);
+  const sortedTerms = [...sessionTerms].sort(
+    (a, b) => String(a.startsOn).localeCompare(String(b.startsOn)) || a.id - b.id,
+  );
+  const currentIndex = sortedTerms.findIndex(term => term.id === input.currentTermId);
+  const relevantTerms = currentIndex >= 0 ? sortedTerms.slice(0, currentIndex + 1) : sortedTerms;
+  const termIds = relevantTerms.map(term => term.id);
+  const assessmentRows = termIds.length
+    ? await db.select().from(assessments).where(and(
+        eq(assessments.schoolId, input.schoolId),
+        eq(assessments.classId, input.classId),
+        inArray(assessments.termId, termIds),
+      ))
+    : [];
+  const scoreRows = assessmentRows.length && input.pupilIds.length
+    ? await db.select().from(scores).where(and(
+        eq(scores.schoolId, input.schoolId),
+        inArray(scores.assessmentId, assessmentRows.map(row => row.id)),
+        inArray(scores.studentId, input.pupilIds),
+      ))
+    : [];
+  const publicationByTerm = new Map(publications.map(row => [row.termId, row.status]));
+  const mappedScores = scoreRows.map(row => ({
+    assessmentId: row.assessmentId,
+    studentId: row.studentId,
+    score: Number(row.score),
+    comment: row.comment,
+  }));
+
+  const summaries = new Map<number, CumulativeSummary>();
+  for (const studentId of input.pupilIds) {
+    const termInputs = relevantTerms.map(term => {
+      const termAssessments = assessmentRows
+        .filter(row => row.termId === term.id)
+        .map(row => ({
+          id: row.id,
+          classId: row.classId,
+          subjectId: row.subjectId,
+          title: row.title,
+          maximumScore: row.maximumScore,
+          weight: Number(row.weight),
+          assessmentType: row.assessmentType,
+        }));
+      const result = weightedSubjectResults({
+        classId: input.classId,
+        assessments: termAssessments,
+        scores: mappedScores,
+        studentId,
+      });
+      return {
+        termId: term.id,
+        termName: term.name,
+        startsOn: String(term.startsOn).slice(0, 10),
+        average: result.average,
+        publicationStatus: publicationByTerm.get(term.id) ?? "draft",
+        isCurrent: term.id === input.currentTermId,
+        subjects: result.subjects.map(subject => ({
+          subjectId: subject.subjectId,
+          subject: input.subjectMap.get(subject.subjectId) ?? `Subject #${subject.subjectId}`,
+          total: subject.total,
+        })),
+      };
+    });
+    summaries.set(studentId, cumulativeSummary(termInputs));
+  }
+
+  const positions = cumulativePositions(
+    input.pupilIds.map(studentId => ({
+      studentId,
+      average: summaries.get(studentId)?.average ?? null,
+    })),
+  );
+  return new Map(
+    input.pupilIds.map(studentId => [
+      studentId,
+      { ...(summaries.get(studentId) ?? cumulativeSummary([])), position: positions.get(studentId) ?? null },
+    ]),
+  );
+}
+
 function buildPrintableCard(input: {
   branding: Awaited<ReturnType<typeof reportCardBranding>>;
   student: { id: number; firstName: string; middleName?: string | null; lastName: string; admissionNo: string; avatarUrl?: string | null; gender?: string | null };
@@ -3867,6 +3975,7 @@ function buildPrintableCard(input: {
   attendance: ReturnType<typeof attendanceSummary> extends Map<number, infer V> ? V | null : null;
   publicationStatus: string; nextTermStartsOn: string | null;
   traits?: TraitsRecord | null;
+  cumulative?: CumulativeForPupil | null;
 }) {
   const subjectRows = input.subjects.map(sub => reportSubjectRow(sub, input.gradeScales, input.subjectPositions.get(sub.subjectId) ?? null));
   const missingCount = subjectRows.reduce((sum, row) => sum + row.missing, 0);
@@ -3875,7 +3984,7 @@ function buildPrintableCard(input: {
   const verification = reportVerification({
     schoolCode: input.branding.schoolCode, schoolName: input.branding.schoolName, pupilName,
     admissionNo: input.student.admissionNo, className: input.className, termName: input.termName,
-    sessionName: input.sessionName, average: input.average, position: input.position, publicationStatus: input.publicationStatus,
+    sessionName: input.sessionName, average: input.average, cumulativeAverage: input.cumulative?.average ?? null, position: input.position, publicationStatus: input.publicationStatus,
   });
   return {
     branding: input.branding,
@@ -3885,6 +3994,7 @@ function buildPrintableCard(input: {
     remark: remarkFor(input.average), attendance: input.attendance, publicationStatus: input.publicationStatus,
     missingCount, printGate: gate, verification, nextTermStartsOn: input.nextTermStartsOn,
     traits: traitsForPrint(input.traits ?? null),
+    cumulative: input.cumulative ?? null,
   };
 }
 
@@ -3937,6 +4047,11 @@ export async function getStudentReportCard(schoolId: number, studentId: number, 
     .sort((a, b) => String(a.startsOn).localeCompare(String(b.startsOn)))[0];
   const entries = mine.subjects.flatMap(sub => (sub.entries as any[]).map(e => ({ ...e, assessment: e.title, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}`, subjectTotal: sub.total })));
   const traits = await traitsRecordFor(schoolId, studentId, termId, term.name);
+  const cumulativeByPupil = await cumulativeForClass({
+    schoolId, sessionId: term.sessionId, classId: enrolment.classId, currentTermId: termId,
+    pupilIds: classEnrolments.map(row => row.studentId), subjectMap,
+  });
+  const cumulative = cumulativeByPupil.get(studentId) ?? null;
   const printable = buildPrintableCard({
     branding, student, termName: term.name, sessionName: session?.name ?? null,
     className: classRow?.name ?? `Class #${enrolment.classId}`,
@@ -3945,9 +4060,9 @@ export async function getStudentReportCard(schoolId: number, studentId: number, 
     subjectPositions, gradeScales, average: mine.average, position, classSize: classEnrolments.length,
     attendance, publicationStatus: publication?.status ?? "draft",
     nextTermStartsOn: nextTerm ? String(nextTerm.startsOn).slice(0, 10) : null,
-    traits,
+    traits, cumulative,
   });
-  return { student, termId, termName: term.name, sessionName: session?.name ?? null, classId: enrolment.classId, className: printable.className, entries, subjects: mine.subjects.map(sub => ({ ...sub, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}` })), average: mine.average, cumulativeAverage: cumulativeAverage([mine.average]), position, classSize: classEnrolments.length, remark: remarkFor(mine.average), attendance, publicationStatus: publication?.status ?? "draft", locked: publication?.status === "published", printable };
+  return { student, termId, termName: term.name, sessionName: session?.name ?? null, classId: enrolment.classId, className: printable.className, entries, subjects: mine.subjects.map(sub => ({ ...sub, subject: subjectMap.get(sub.subjectId) ?? `Subject #${sub.subjectId}` })), average: mine.average, cumulativeAverage: cumulative?.average ?? null, cumulative, cumulativePosition: cumulative?.position ?? null, position, classSize: classEnrolments.length, remark: remarkFor(mine.average), attendance, publicationStatus: publication?.status ?? "draft", locked: publication?.status === "published", printable };
 }
 
 /** Whole-class printable cards from the same readiness computation as one-click publishing. */
@@ -3998,6 +4113,10 @@ export async function getClassReportCards(schoolId: number, termId: number, clas
       if (!traitsByPupil.has(record.studentId) || record.termId === termId) traitsByPupil.set(record.studentId, record);
     }
   }
+  const cumulativeByPupil = await cumulativeForClass({
+    schoolId, sessionId: term.sessionId, classId, currentTermId: termId,
+    pupilIds, subjectMap,
+  });
   const cards = readiness.rows.flatMap(row => {
     const student = studentMap.get(row.studentId);
     if (!student) return [];
@@ -4010,6 +4129,7 @@ export async function getClassReportCards(schoolId: number, termId: number, clas
       attendance: attendanceByPupil.get(row.studentId) ?? null, publicationStatus: readiness.publicationStatus,
       nextTermStartsOn: nextTerm ? String(nextTerm.startsOn).slice(0, 10) : null,
       traits: traitsByPupil.get(row.studentId) ?? null,
+      cumulative: cumulativeByPupil.get(row.studentId) ?? null,
     })];
   });
   return {
@@ -5543,7 +5663,7 @@ async function getPublishedReportCards(schoolId: number, studentIds: number[]) {
       try {
         const card = await getStudentReportCard(schoolId, studentId, publication.termId);
         if (card.classId !== publication.classId) continue;
-        cards.push({ studentId, termId: publication.termId, classId: publication.classId, publishedAt: publication.publishedAt, average: card.average, position: card.position, entries: card.entries });
+        cards.push({ studentId, termId: publication.termId, classId: publication.classId, publishedAt: publication.publishedAt, average: card.average, cumulativeAverage: card.cumulativeAverage, cumulative: card.cumulative, cumulativePosition: card.cumulativePosition, position: card.position, entries: card.entries });
       } catch { continue; }
     }
   }

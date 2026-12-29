@@ -183,6 +183,72 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
         ))}
       </section>
 
+
+      <section style={{ marginTop: 14, border: `1px solid ${colour}`, borderRadius: 14, overflow: "hidden" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, background: colour, color: "#ffffff", padding: "10px 14px" }}>
+          <div>
+            <div style={{ fontSize: 9, letterSpacing: 1.2, fontWeight: 800, textTransform: "uppercase", opacity: 0.85 }}>Cumulative average{card.sessionName ? ` · ${card.sessionName} session` : ""}</div>
+            <div style={{ marginTop: 2, fontSize: 11, opacity: 0.92 }}>
+              {card.cumulative?.note ?? "Cumulative average is not available yet."}
+            </div>
+          </div>
+          <div style={{ textAlign: "right", flexShrink: 0 }}>
+            <div style={{ fontSize: 28, lineHeight: 1, fontWeight: 900 }}>{fmt(card.cumulative?.average)}</div>
+            <div style={{ marginTop: 4, fontSize: 10, opacity: 0.92 }}>
+              {card.cumulative?.termsCounted ?? 0} term{(card.cumulative?.termsCounted ?? 0) === 1 ? "" : "s"} counted
+              {settings.showPosition && card.cumulative?.position ? ` · Position ${ordinal(card.cumulative.position)} of ${card.classSize}` : ""}
+            </div>
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: 0 }}>
+          <div style={{ padding: "10px 14px", borderRight: "1px solid #e0e5df" }}>
+            <div style={{ fontSize: 9, letterSpacing: 1, color: "#68776e", fontWeight: 800, textTransform: "uppercase" }}>Term breakdown</div>
+            {(card.cumulative?.breakdown ?? []).length ? (
+              <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 6 }}>
+                <tbody>
+                  {card.cumulative.breakdown.map((term: any) => (
+                    <tr key={term.termId} style={{ borderBottom: "1px solid #eef2ee" }}>
+                      <td style={{ padding: "5px 0", fontSize: 11, fontWeight: term.isCurrent ? 800 : 600, color: "#24372f" }}>
+                        {term.termName}{term.isCurrent ? " (this term)" : ""}
+                      </td>
+                      <td style={{ padding: "5px 0", fontSize: 11, fontWeight: 800, textAlign: "right", color: term.counted ? colour : "#68776e" }}>
+                        {fmt(term.average)}
+                      </td>
+                      <td style={{ padding: "5px 0 5px 10px", fontSize: 10, textAlign: "right", color: "#68776e" }}>
+                        {term.counted ? "Counted" : term.reason === "not_published" ? "Not published, excluded" : term.reason === "no_scores" ? "No scores, excluded" : "Future term"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <p style={{ margin: "6px 0 0", fontSize: 11, color: "#68776e" }}>No term breakdown yet.</p>}
+            {card.cumulative?.trendPoints !== null && card.cumulative?.trendPoints !== undefined ? (
+              <p style={{ margin: "8px 0 0", fontSize: 11, color: "#43534c" }}>
+                Trend: <strong style={{ color: card.cumulative.trendPoints >= 0 ? colour : "#a13e38" }}>
+                  {card.cumulative.trendPoints > 0 ? "+" : ""}{card.cumulative.trendPoints} points
+                </strong> against the previous counted term.
+              </p>
+            ) : null}
+          </div>
+          <div style={{ padding: "10px 14px" }}>
+            <div style={{ fontSize: 9, letterSpacing: 1, color: "#68776e", fontWeight: 800, textTransform: "uppercase" }}>Subject cumulative</div>
+            {(card.cumulative?.subjects ?? []).length ? (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5px 14px", marginTop: 7 }}>
+                {card.cumulative.subjects.map((subject: any) => (
+                  <div key={subject.subjectId} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11, borderBottom: "1px solid #eef2ee", paddingBottom: 4 }}>
+                    <span style={{ color: "#24372f" }}>{subject.subject}</span>
+                    <strong style={{ color: colour }}>{fmt(subject.average)}</strong>
+                  </div>
+                ))}
+              </div>
+            ) : <p style={{ margin: "6px 0 0", fontSize: 11, color: "#68776e" }}>No subject cumulative average yet.</p>}
+            <p style={{ margin: "8px 0 0", fontSize: 10, lineHeight: 1.5, color: "#68776e" }}>
+              Earlier terms count only after publication. Missing scores are excluded, never counted as zero.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {card.gradeScales?.length ? (
         <p style={{ margin: "12px 0 0", fontSize: 10, color: "#43534c" }}>
           <strong>Grade scale: </strong>
@@ -344,7 +410,7 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
         <div>
           <h3 className="font-bold text-[#17382e]">Report card print</h3>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-[#68776e]">
-            Premium A4 cards with school logo, principal signature, class teacher line and QR verification.
+            Premium A4 cards with cumulative average, school logo, principal signature, class teacher line and QR verification.
             Official copies print only after results are published with complete scores. Anything else is marked draft.
           </p>
         </div>
