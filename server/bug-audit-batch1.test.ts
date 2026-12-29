@@ -11,8 +11,8 @@ describe("bug audit batch 1 safety", () => {
     expect(routes).toContain('whatsappDesk: managementProcedure("communications.desk")');
   });
   it("announcements filtered by role", () => {
-    expect(core).toContain('if (role === "parent") return listFamilyPortalAnnouncements');
-    expect(routes).toContain("db.listAnnouncements(input.schoolId, ctx.schoolRole)");
+    expect(core).toContain('if (role === "parent" || role === "student")');
+    expect(routes).toContain("db.listAnnouncements(input.schoolId, ctx.schoolRole, ctx.user.id)");
   });
   it("published results lock single score and new assessment", () => {
     expect(core).toContain("Student is not enrolled in this assessment class.");
