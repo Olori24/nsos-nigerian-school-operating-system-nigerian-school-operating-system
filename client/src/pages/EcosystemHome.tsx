@@ -129,7 +129,7 @@ export default function EcosystemHome() {
             src={schoolHeroImage}
             alt="A Nigerian school proprietress standing calmly in her school office while staff welcome students and parents"
             className="sl-hero-img h-full w-full object-cover object-[68%_center]"
-            loading="eager"
+            loading="eager" fetchPriority="high" decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#05100b] via-[#05100b]/82 to-[#05100b]/18" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#05100b] via-transparent to-[#05100b]/55" />
@@ -139,7 +139,7 @@ export default function EcosystemHome() {
         <header className="relative z-10">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-1.5 px-3 py-4 min-[400px]:gap-2 min-[400px]:px-5 sm:gap-4 sm:px-8 sm:py-5 lg:px-10">
             <a href="/" aria-label="NSOS School OS home" className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <img src="/icons/nsos-icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-xl ring-1 ring-white/25 sm:h-10 sm:w-10" />
+              <img loading="lazy" decoding="async" src="/icons/nsos-icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-xl ring-1 ring-white/25 sm:h-10 sm:w-10" />
               <span className="shrink-0">
                 <span data-testid="brand-name" className="block whitespace-nowrap text-sm font-black tracking-[0.14em] sm:text-base sm:tracking-[0.18em]">NSOS</span>
                 <span className="hidden whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.2em] text-[#b7e2c8] min-[760px]:block sm:text-[9px] sm:tracking-[0.28em]">School Operating System</span>
@@ -402,7 +402,7 @@ export default function EcosystemHome() {
 
       {/* Final call */}
       <section id="start" className="relative scroll-mt-10 overflow-hidden px-5 py-28 sm:px-8 lg:px-10 lg:py-40">
-        <img src={schoolHeroImage} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-[70%_center] opacity-35" loading="lazy" />
+        <img src={schoolHeroImage} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-[70%_center] opacity-35" decoding="async" loading="lazy" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#05100b] via-[#05100b]/78 to-[#05100b]" />
         <div className="sl-grain pointer-events-none absolute inset-0" />
         <div className="sl-reveal relative mx-auto max-w-4xl text-center">

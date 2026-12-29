@@ -25,7 +25,7 @@ function SchoolEmblem({ school, logoUrl, brand, size = "md" }: { school: { name:
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [logoUrl]);
   const box = size === "lg" ? "h-24 w-24 rounded-[1.75rem] text-3xl" : "h-12 w-12 rounded-2xl text-base";
-  if (logoUrl && !failed) return <img src={logoUrl} alt={`${school.name} logo`} onError={() => setFailed(true)} className={`${box} shrink-0 border-2 border-white bg-white object-contain p-1.5 shadow-lg`} />;
+  if (logoUrl && !failed) return <img loading="lazy" decoding="async" src={logoUrl} alt={`${school.name} logo`} onError={() => setFailed(true)} className={`${box} shrink-0 border-2 border-white bg-white object-contain p-1.5 shadow-lg`} />;
   return <span aria-label={`${school.name} emblem`} role="img" className={`relative grid ${box} shrink-0 place-items-center overflow-hidden font-black tracking-tight text-white shadow-lg ring-2 ring-white/70`} style={{ background: `linear-gradient(135deg, ${brand} 0%, #0ea5e9 55%, #8b5cf6 100%)` }}>
     <span className="absolute -right-3 -top-3 h-10 w-10 rounded-full bg-[#f59e0b]/70" aria-hidden />
     <span className="absolute -bottom-4 -left-2 h-10 w-10 rounded-full bg-[#ec4899]/50" aria-hidden />
@@ -111,7 +111,7 @@ export function SchoolWebsiteLayout({ site, preview = false, highlightedSection 
           </div>
         </div>
         <div className="relative">
-          {website.heroUrl && <div className="relative"><img src={website.heroUrl} alt="School-provided website hero" className="aspect-[4/3] w-full rounded-[2rem] border-8 border-white object-cover shadow-2xl" /><div className="absolute -bottom-5 left-5"><SchoolEmblem school={school} logoUrl={website.logoUrl} brand={brand} size="lg" /></div></div>}
+          {website.heroUrl && <div className="relative"><img loading="lazy" decoding="async" src={website.heroUrl} alt="School-provided website hero" className="aspect-[4/3] w-full rounded-[2rem] border-8 border-white object-cover shadow-2xl" /><div className="absolute -bottom-5 left-5"><SchoolEmblem school={school} logoUrl={website.logoUrl} brand={brand} size="lg" /></div></div>}
           {!website.heroUrl && <div className="relative min-h-[380px] overflow-hidden rounded-[2rem] border-4 border-white/70 p-8 text-white shadow-2xl" style={{ background: "linear-gradient(150deg, rgba(255,255,255,.22), rgba(255,255,255,.06))" }}>
             <div aria-hidden className="absolute -right-14 -top-14 h-56 w-56 rounded-full bg-[#f59e0b]/70" />
             <div aria-hidden className="absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-[#ec4899]/50" />

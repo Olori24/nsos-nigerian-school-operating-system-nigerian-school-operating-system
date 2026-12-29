@@ -394,7 +394,7 @@ function LoginScreen() {
 
 function MiniStat({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) { return <div className={cn("rounded-xl border border-white/8 bg-black/10 p-4", wide && "col-span-1")}><p className="mono text-[10px] uppercase tracking-[0.12em] text-white/40">{label}</p><p className="mt-2 text-2xl font-semibold tracking-[-0.05em]">{value}</p></div>; }
 
-function Brand({ inverse = false }: { inverse?: boolean }) { return <div className="flex items-center gap-3"><img src="/icons/nsos-icon-192.png" alt="NSOS — Digital School Operations" className="h-9 w-9 rounded-xl object-cover shadow-[0_4px_10px_rgba(7,42,33,0.16)]" /><div><p className={cn("text-sm font-bold leading-none tracking-[-0.04em]", inverse && "text-white")}>NSOS</p><p className={cn("mt-1 text-[9px] font-semibold uppercase tracking-[0.15em]", inverse ? "text-white/48" : "text-[#7a847e]")}>Digital School Operations</p></div></div>; }
+function Brand({ inverse = false }: { inverse?: boolean }) { return <div className="flex items-center gap-3"><img loading="lazy" decoding="async" src="/icons/nsos-icon-192.png" alt="NSOS — Digital School Operations" className="h-9 w-9 rounded-xl object-cover shadow-[0_4px_10px_rgba(7,42,33,0.16)]" /><div><p className={cn("text-sm font-bold leading-none tracking-[-0.04em]", inverse && "text-white")}>NSOS</p><p className={cn("mt-1 text-[9px] font-semibold uppercase tracking-[0.15em]", inverse ? "text-white/48" : "text-[#7a847e]")}>Digital School Operations</p></div></div>; }
 
 function SetupSchool({ onCreated }: { onCreated: () => void }) {
   const [name, setName] = useState("");
@@ -433,7 +433,7 @@ export default function Home() {
     const firstName = user.name?.trim().split(/\s+/)[0] || "there";
     toast.success(`Welcome, ${firstName}!`, {
       description: "Signed in with Google. Your secure NSOS session is ready.",
-      icon: user.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full border border-[#c9ddd0] object-cover" /> : <span className="grid h-8 w-8 place-items-center rounded-full bg-[#dceee3] text-[10px] font-bold text-[#0f5c4f]">{initials(firstName)}</span>,
+      icon: user.avatarUrl ? <img loading="lazy" decoding="async" src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full border border-[#c9ddd0] object-cover" /> : <span className="grid h-8 w-8 place-items-center rounded-full bg-[#dceee3] text-[10px] font-bold text-[#0f5c4f]">{initials(firstName)}</span>,
       duration: SUCCESS_TOAST_DURATION_MS,
       className: SUCCESS_TOAST_CLASS,
     });
