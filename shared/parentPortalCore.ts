@@ -34,6 +34,9 @@ export type ParentPortalChild = {
   latestReceipt: { receiptNo: string; amount: number; paidOn: string; method: string } | null;
   latestResult: {
     average: number | null;
+    cumulativeAverage: number | null;
+    cumulativePosition: number | null;
+    cumulativeTerms: number;
     position: number | null;
     publishedAt: string | null;
     strongestSubject: string | null;
@@ -194,6 +197,9 @@ export function buildParentPortalValue(data: any, now = new Date()): ParentPorta
       const ranked = Array.from(subjectTotals.entries()).sort((a, b) => b[1] - a[1]);
       latestResult = {
         average: latestCard.average === null || latestCard.average === undefined ? null : Number(latestCard.average),
+        cumulativeAverage: latestCard.cumulativeAverage === null || latestCard.cumulativeAverage === undefined ? null : Number(latestCard.cumulativeAverage),
+        cumulativePosition: latestCard.cumulativePosition ?? latestCard.cumulative?.position ?? null,
+        cumulativeTerms: Number(latestCard.cumulative?.termsCounted ?? 0),
         position: latestCard.position ?? null,
         publishedAt: dateKey(latestCard.publishedAt),
         strongestSubject: ranked[0]?.[0] ?? null,
@@ -237,7 +243,7 @@ export function buildParentPortalValue(data: any, now = new Date()): ParentPorta
       attendanceRate30 !== null ? `Attendance last 30 days: ${attendanceRate30}% from ${recent.length} records.` : "Attendance: no records in the last 30 days.",
       lessonsToday.length ? `Lessons today: ${lessonsToday.map((item: ParentPortalLesson) => `${item.startsAt} ${item.subjectName}`).join(", ")}.` : "Lessons today: none shared for today.",
       feeBalance > 0 ? `Fee balance: ${money(feeBalance)}${overdueAmount > 0 ? `, overdue ${money(overdueAmount)}` : ""}.` : "Fee balance: clear on issued invoices.",
-      latestResult ? `Latest published result: ${latestResult.average !== null ? `${latestResult.average}% average` : "average not recorded"}${latestResult.strongestSubject ? `, strongest ${latestResult.strongestSubject}` : ""}${latestResult.weakestSubject ? `, needs support in ${latestResult.weakestSubject}` : ""}.` : "Latest published result: none yet.",
+      latestResult ? `Latest published result: ${latestResult.average !== null ? `${latestResult.average}% term average` : "average not recorded"}${latestResult.cumulativeAverage !== null ? `, ${latestResult.cumulativeAverage}% cumulative average from ${latestResult.cumulativeTerms} term${latestResult.cumulativeTerms === 1 ? "" : "s"}` : ""}${latestResult.strongestSubject ? `, strongest ${latestResult.strongestSubject}` : ""}${latestResult.weakestSubject ? `, needs support in ${latestResult.weakestSubject}` : ""}.` : "Latest published result: none yet.",
     ];
 
     return {

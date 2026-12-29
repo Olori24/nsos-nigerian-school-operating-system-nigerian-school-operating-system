@@ -129,6 +129,7 @@ export type VerificationInput = {
   termName?: string | null;
   sessionName?: string | null;
   average?: number | null;
+  cumulativeAverage?: number | null;
   position?: number | null;
   publicationStatus?: string | null;
 };
@@ -138,6 +139,9 @@ export function reportVerification(input: VerificationInput) {
     input.schoolCode ?? "", input.schoolName, input.pupilName, input.admissionNo,
     input.className ?? "", input.termName ?? "", input.sessionName ?? "",
     input.average ?? "", input.position ?? "", input.publicationStatus ?? "",
+    ...(input.cumulativeAverage !== null && input.cumulativeAverage !== undefined
+      ? [`cumulative:${input.cumulativeAverage}`]
+      : []),
   ].join("|").trim().toLowerCase();
   const raw = checksum(canonical, 29).toUpperCase();
   const code = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}`;
@@ -150,6 +154,7 @@ export function reportVerification(input: VerificationInput) {
     input.termName ? `Term: ${input.termName}` : "",
     input.sessionName ? `Session: ${input.sessionName}` : "",
     input.average !== null && input.average !== undefined ? `Average: ${input.average}%` : "",
+    input.cumulativeAverage !== null && input.cumulativeAverage !== undefined ? `Cumulative average: ${input.cumulativeAverage}%` : "",
     input.position ? `Position: ${ordinal(input.position)}` : "",
     `Status: ${input.publicationStatus === "published" ? "Published" : "Draft, not official"}`,
     `Verification code: ${code}`,
