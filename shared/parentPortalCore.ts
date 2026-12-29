@@ -50,6 +50,16 @@ export type ParentPortalChild = {
     targetClassName: string | null;
     approvedAt: string | null;
   } | null;
+  graduationOutcome: {
+    finalDecision: string;
+    sessionName: string | null;
+    nextSessionName: string | null;
+    className: string | null;
+    certificateReference: string | null;
+    certificateReady: boolean;
+    graduationYear: number | null;
+    approvedAt: string | null;
+  } | null;
   actions: ParentPortalAction[];
   summaryText: string;
 };
@@ -130,6 +140,7 @@ export function buildParentPortalValue(data: any, now = new Date()): ParentPorta
   const payments = data?.payments ?? [];
   const reportCards = data?.reportCards ?? [];
   const promotions = data?.promotions ?? [];
+  const graduations = data?.graduations ?? [];
   const tomorrowWeekday = WEEKDAYS[(WEEKDAYS.indexOf(lagos.weekday) + 1) % 7];
   const thirtyDaysAgo = addDays(lagos.date, -29);
 
@@ -225,6 +236,19 @@ export function buildParentPortalValue(data: any, now = new Date()): ParentPorta
       targetClassName: promotionRow.targetClassName ?? null,
       approvedAt: dateKey(promotionRow.approvedAt),
     } : null;
+    const graduationRow = graduations
+      .filter((item: any) => item.studentId === student.id && item.status === "approved")
+      .sort((a: any, b: any) => String(b.approvedAt ?? "").localeCompare(String(a.approvedAt ?? "")))[0];
+    const graduationOutcome = graduationRow ? {
+      finalDecision: String(graduationRow.finalDecision ?? ""),
+      sessionName: graduationRow.sessionName ?? null,
+      nextSessionName: graduationRow.nextSessionName ?? null,
+      className: graduationRow.className ?? null,
+      certificateReference: graduationRow.certificateReference ?? null,
+      certificateReady: Boolean(graduationRow.certificateReady),
+      graduationYear: graduationRow.graduationYear ?? null,
+      approvedAt: dateKey(graduationRow.approvedAt),
+    } : null;
 
     const actions: ParentPortalAction[] = [];
     if (today?.status === "absent") {
@@ -260,6 +284,7 @@ export function buildParentPortalValue(data: any, now = new Date()): ParentPorta
       attendanceRate30 !== null ? `Attendance last 30 days: ${attendanceRate30}% from ${recent.length} records.` : "Attendance: no records in the last 30 days.",
       lessonsToday.length ? `Lessons today: ${lessonsToday.map((item: ParentPortalLesson) => `${item.startsAt} ${item.subjectName}`).join(", ")}.` : "Lessons today: none shared for today.",
       feeBalance > 0 ? `Fee balance: ${money(feeBalance)}${overdueAmount > 0 ? `, overdue ${money(overdueAmount)}` : ""}.` : "Fee balance: clear on issued invoices.",
+      graduationOutcome ? `Approved graduation outcome: ${graduationOutcome.finalDecision === "graduate" ? `graduated from ${graduationOutcome.className ?? className ?? "the final year class"}${graduationOutcome.graduationYear ? ` in ${graduationOutcome.graduationYear}` : ""}, certificate ${graduationOutcome.certificateReady ? `ready, reference ${graduationOutcome.certificateReference ?? "recorded by the school"}` : "withheld until fee clearance"}` : `repeating ${graduationOutcome.className ?? className ?? "the final year class"}${graduationOutcome.nextSessionName ? ` in ${graduationOutcome.nextSessionName}` : ""}`}.` : "Approved graduation outcome: not shared yet.",
       promotionOutcome ? `Approved promotion outcome: ${promotionOutcome.finalDecision === "promote" ? `promoted to ${promotionOutcome.targetClassName ?? "the next class"}` : `repeating ${promotionOutcome.targetClassName ?? className ?? "the current class"}`}${promotionOutcome.nextSessionName ? ` in ${promotionOutcome.nextSessionName}` : ""}.` : "Approved promotion outcome: not shared yet.",
       latestResult ? `Latest published result: ${latestResult.average !== null ? `${latestResult.average}% term average` : "average not recorded"}${latestResult.cumulativeAverage !== null ? `, ${latestResult.cumulativeAverage}% cumulative average from ${latestResult.cumulativeTerms} term${latestResult.cumulativeTerms === 1 ? "" : "s"}` : ""}${latestResult.strongestSubject ? `, strongest ${latestResult.strongestSubject}` : ""}${latestResult.weakestSubject ? `, needs support in ${latestResult.weakestSubject}` : ""}.` : "Latest published result: none yet.",
     ];
@@ -284,6 +309,7 @@ export function buildParentPortalValue(data: any, now = new Date()): ParentPorta
       latestReceipt: latestPayment ? { receiptNo: String(latestPayment.receiptNo), amount: Number(latestPayment.amount ?? 0), paidOn: dateKey(latestPayment.paidOn) ?? "", method: String(latestPayment.method ?? "").replaceAll("_", " ") } : null,
       latestResult,
       promotionOutcome,
+      graduationOutcome,
       actions,
       summaryText: summaryLines.join("\n"),
     };
