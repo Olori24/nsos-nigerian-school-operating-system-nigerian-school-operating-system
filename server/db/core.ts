@@ -5,6 +5,7 @@ import { databaseConnectionOptions } from "./connectionOptions";
 import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, classPositions, morningIntelligence, parentQueueEligibility, pickupDecision, reconcileTransfers, remarkFor, validateBulkScores, weightedSubjectResults, admissionsFunnel } from "../../shared/competitorCore";
 import { activeWindows, broadcastDelivery, errorInboxItem, mostUsedFeatures, refundDecision, refundStatusStep, supportViewDecision, type AdminFeature } from "../../shared/adminControlCore";
 import { buildFeeDebtorCentre } from "../../shared/feeDebtorCore";
+import { calculatePayrollLine, payrollTotals, payrollTransition, validPayrollMonth, type PayrollLineInput, type PayrollRates, type PayrollStatus } from "../../shared/payrollCore";
 import { buildInstalmentSchedule, isInstalmentPromise, type InstalmentCadence } from "../../shared/instalmentPlanCore";
 import { buildResultsReadiness } from "../../shared/resultsCore";
 import { reportPrintGate, reportSubjectRow, reportVerification, safeHttpsImageUrl, safePrintColour } from "../../shared/reportCardPrintCore";
@@ -7219,6 +7220,79 @@ export async function opsPayrollApprove(input: { schoolId: number; actorUserId: 
   if (existing.payload.status === "approved") return { recordId: input.recordId, status: "approved" as const, alreadyApproved: true };
   await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "payroll_run", recordId: input.recordId, payload: { ...existing.payload, status: "approved", approvedBy: input.actorUserId, approvedAt: new Date().toISOString(), payout: "not_paid_no_bank_file" } });
   return { recordId: input.recordId, status: "approved" as const, payout: "not_paid_no_bank_file" as const, note: "Approved for records only. No bank file, transfer, tax filing or pension remittance was made." };
+}
+
+
+// Monthly payroll runs. Planning records only in the tenant scoped ops
+// store: no bank payment, tax filing or pension remittance is made.
+export async function opsPayrollRuns(schoolId: number) {
+  const rows = await opsList(schoolId, "payroll_run");
+  return rows
+    .filter(row => row.recordId.startsWith("run:"))
+    .map(row => ({ recordId: row.recordId, updatedAt: row.updatedAt, ...row.payload }))
+    .sort((a: any, b: any) => String(b.month).localeCompare(String(a.month)));
+}
+export async function opsSavePayrollRun(input: { schoolId: number; actorUserId: number; month: string; rates: PayrollRates; lines: PayrollLineInput[] }) {
+  if (!validPayrollMonth(input.month)) throw new Error("Choose a payroll month like 2026-12.");
+  if (!input.lines.length) throw new Error("Add at least one staff member with a salary entered by the school.");
+  if (input.lines.length > 120) throw new Error("Split payroll into runs of 120 staff or fewer.");
+  const seen = new Set<number>();
+  for (const line of input.lines) {
+    if (seen.has(line.staffId)) throw new Error("Each staff member can appear once in a monthly payroll run.");
+    seen.add(line.staffId);
+    if (!(line.basicSalary > 0)) throw new Error("Enter a basic salary above zero for every staff member. School OS never invents salary.");
+  }
+  const recordId = `run:${input.month}`;
+  const existing = await opsGet(input.schoolId, "payroll_run", recordId);
+  if (existing && existing.payload.status !== "draft") throw new Error(`This payroll is ${existing.payload.status} and locked. Return it to draft before editing, or use another month.`);
+  const lines = [];
+  for (const line of input.lines) {
+    const staff = await requireStaff(input.schoolId, line.staffId);
+    if (staff.employmentStatus === "exited") throw new Error(`${staff.firstName} ${staff.lastName} has exited and cannot be added to payroll.`);
+    lines.push(calculatePayrollLine({
+      staffId: staff.id,
+      staffName: `${staff.firstName} ${staff.lastName}`,
+      employeeNo: staff.employeeNo,
+      jobTitle: staff.jobTitle,
+      basicSalary: line.basicSalary,
+      allowances: line.allowances,
+      otherDeductions: line.otherDeductions,
+      bankName: line.bankName?.slice(0, 120) ?? "",
+      accountName: line.accountName?.slice(0, 160) ?? "",
+      accountNumber: line.accountNumber?.replace(/\s+/g, "").slice(0, 24) ?? "",
+    }, input.rates));
+  }
+  const payload = {
+    month: input.month,
+    status: "draft" as PayrollStatus,
+    rates: input.rates,
+    lines,
+    totals: payrollTotals(lines),
+    note: "Planning record only. No bank payment was sent and no tax filing was made. Ask your accountant to review rates before paying.",
+    updatedBy: input.actorUserId,
+    updatedAt: new Date().toISOString(),
+  };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "payroll_run", recordId, payload });
+  return { recordId, ...payload };
+}
+export async function opsSetPayrollStatus(input: { schoolId: number; actorUserId: number; month: string; status: PayrollStatus; paidOn?: string }) {
+  if (!validPayrollMonth(input.month)) throw new Error("Choose a payroll month like 2026-12.");
+  const recordId = `run:${input.month}`;
+  const existing = await opsGet(input.schoolId, "payroll_run", recordId);
+  if (!existing) throw new Error("Payroll run not found in this school. Save a draft first.");
+  const current = existing.payload.status as PayrollStatus;
+  const move = payrollTransition(current, input.status);
+  if (!move.ok) throw new Error(move.reason);
+  const now = new Date().toISOString();
+  const payload = {
+    ...existing.payload,
+    status: input.status,
+    ...(input.status === "approved" ? { approvedBy: input.actorUserId, approvedAt: now } : {}),
+    ...(input.status === "paid" ? { paidBy: input.actorUserId, paidAt: now, paidOn: input.paidOn ?? now.slice(0, 10), payout: "recorded_paid_by_school_no_bank_payment_sent_by_school_os" } : {}),
+    ...(input.status === "draft" ? { returnedToDraftBy: input.actorUserId, returnedToDraftAt: now } : {}),
+  };
+  await opsPut({ schoolId: input.schoolId, actorUserId: input.actorUserId, kind: "payroll_run", recordId, payload });
+  return { recordId, ...payload };
 }
 
 // 7. Transport (no GPS claim)

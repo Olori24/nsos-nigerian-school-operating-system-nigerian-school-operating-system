@@ -79,7 +79,7 @@ export const featureCatalog: FeatureEntry[] = [
 
   { id: "staff-records", name: "Staff records and HR", plain: "Profiles, leave, departments and performance continuity.", category: "Staff", view: "staff", anchor: "feature-staff", roles: office, keywords: "staff hr leave department payroll records" },
   { id: "staff-assignments", name: "Staff assignments", plain: "Who teaches what, class teachers and duties.", category: "Staff", view: "staff", anchor: "feature-staff-assignments", roles: office, keywords: "assignments class teacher duties subjects" },
-  { id: "payroll-preview", name: "Payslip preview", plain: "PAYE and pension estimate. No payout is made.", category: "Staff", view: "operations-plus", anchor: "feature-payroll", roles: operationsTeam, keywords: "payroll payslip paye pension salary" },
+  { id: "payroll", name: "Payroll and payslips", plain: "Monthly salary runs, allowances, deductions, PAYE, pension, approval, payslip print and bank schedule CSV. No bank payment is sent.", category: "Money", view: "finance", anchor: "feature-payroll", roles: moneyTeam, keywords: "payroll payslip paye pension salary allowances deductions bank schedule approve paid month staff pay" },
   { id: "import-staff", name: "Import staff", plain: "Bring existing staff records in from a spreadsheet.", category: "Staff", view: "staff", anchor: "feature-staff", roles: management, keywords: "import staff migration excel" },
 
   { id: "announcements", name: "Announcements and notices", plain: "Speak once and reach the right people.", category: "Communication", view: "communications", anchor: "feature-announcements", roles: everyone, keywords: "announcement noticeboard message history" },
