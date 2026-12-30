@@ -158,3 +158,16 @@ export const Wrench = make('<path d="M14.5 6.5a4.2 4.2 0 0 1 5.6-4L17.5 5l1 2.8 
 export const X = make('<path d="M6 6l12 12M18 6L6 18"/>', "X");
 export const XIcon = make('<path d="M6 6l12 12M18 6L6 18"/>', "XIcon");
 export const Zap = make('<path d="M13 2.5L4.5 13.5H11L9.5 21.5 19 10h-6.5Z"/>', "Zap");
+export const CalendarCheck2 = make('<path d="M5 6h14v14H5Z"/><path d="M5 10h14M8.5 3.5V7M15.5 3.5V7"/><path d="M8.5 12.5l2.4 2.4L15.7 9.6"/>', "CalendarCheck2");
+export const CalendarIcon = make('<path d="M5 6h14v14H5Z"/><path d="M5 10h14M8.5 3.5V7M15.5 3.5V7"/>', "CalendarIcon");
+export const ChevronLeftIcon = make('<path d="M14.5 6l-6 6 6 6"/>', "ChevronLeftIcon");
+export const Clock = make('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', "Clock");
+export const Compass = make('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5Z"/>', "Compass");
+export const Keyboard = make('<path d="M3.5 7h17v10h-17Z"/><path d="M7 10.5h.5M11 10.5h.5M15 10.5h.5M7 14.5h10"/>', "Keyboard");
+export const Laptop = make('<path d="M5 5.5h14V16H5Z"/><path d="M3 19h18l-1.5-3h-15Z"/>', "Laptop");
+export const Menu = make('<path d="M4 7h16M4 12h16M4 17h10"/>', "Menu");
+export const MoreHorizontalIcon = make('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', "MoreHorizontalIcon");
+export const Settings2 = make('<path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>', "Settings2");
+export const SlidersHorizontal = make('<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>', "SlidersHorizontal");
+export const Smartphone = make('<path d="M8 3.5h8V20.5H8Z"/><path d="M11 17.5h2"/>', "Smartphone");
+export const Tablet = make('<path d="M6 3.5h12V20.5H6Z"/><path d="M11 17.5h2"/>', "Tablet");
