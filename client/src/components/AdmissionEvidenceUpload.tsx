@@ -47,9 +47,9 @@ export function AdmissionEvidenceUpload({ type, required, value, onChange }: { t
     reader.readAsDataURL(file);
   };
 
-  return <section className="rounded-xl border border-[#dce8dd] bg-[#f8fbf7] p-4" aria-labelledby={`${type}-heading`}>
+  return <section className="rounded-md border border-[#dce8dd] bg-[#f8fbf7] p-4" aria-labelledby={`${type}-heading`}>
     <div className="flex gap-3">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#e1f0e4] text-[#176145]"><UploadCloud className="h-4 w-4" aria-hidden="true" /></span>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[#e1f0e4] text-[#176145]"><UploadCloud className="h-4 w-4" aria-hidden="true" /></span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2"><h2 id={`${type}-heading`} className="text-sm font-semibold text-[#294239]">{title}</h2>{required && <span className="rounded-full bg-[#f8e8e5] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.08em] text-[#a13e38]">Required</span>}</div>
         <p className="mt-1 text-xs leading-5 text-[#68786e]">{isPassport ? "Upload a clear recent photograph in JPEG, PNG, or WebP format (maximum 3 MB)." : "Upload payment evidence in JPEG, PNG, WebP, or PDF format (maximum 4 MB). This is reviewed by the school and does not approve a payment automatically."}</p>

@@ -4,24 +4,24 @@ import { renderToStaticMarkup } from "react-dom/server";
 import EcosystemHome from "./EcosystemHome";
 
 describe("School OS landing", () => {
-  it("leads with school pain, solution and a clear buying step", () => {
+  it("leads with plain words and a clear next step", () => {
     const html = renderToStaticMarkup(createElement(EcosystemHome));
-    expect(html).toContain("Your school should");
-    expect(html).toContain("not run on memory,");
-    expect(html).toContain("paper and");
+    expect(html).toContain("School records, fees and");
+    expect(html).toContain("results in one place.");
+    expect(html).toContain("It is free to use.");
     expect(html).toContain("Fees are owing");
     expect(html).toContain("Attendance registers arrive late");
     expect(html).toContain("Result week becomes nights");
     expect(html).toContain("Open one screen.");
     expect(html).toContain("Know your school.");
-    expect(html).toContain("Book my walkthrough");
+    expect(html).toContain("Book a walkthrough");
     expect(html).toContain('href="/start"');
     expect(html).toContain('href="/app"');
     expect(html).toContain("data:image/webp;base64,");
-    expect(html).toContain("Monday, 7:04 am");
+    expect(html).toContain("Owner view");
     expect(html).toContain("Illustrative owner view");
-    expect(html).toContain("sl-hero-img");
-    expect(html).toContain("prefers-reduced-motion");
+    expect(html).toContain("Set up your school");
+    expect(html).toContain("See what it does");
     expect(html).not.toContain("—");
     expect(html).not.toContain("–");
   });
@@ -38,7 +38,7 @@ describe("School OS landing performance contract", () => {
     expect(app).toContain('lazy(() => import("./pages/Home"))');
     expect(app).not.toContain('import Home from "./pages/Home"');
     expect(html).toContain("Loading NSOS School OS.");
-    expect(html).not.toContain("Your school should not run on memory");
+    expect(html).not.toContain("School records, fees and not run on memory");
     expect(html).not.toContain("%VITE_ANALYTICS_ENDPOINT%");
   });
 });

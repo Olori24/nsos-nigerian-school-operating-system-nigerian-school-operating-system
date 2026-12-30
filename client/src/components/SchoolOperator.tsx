@@ -156,7 +156,7 @@ export function SchoolOperator({
 
   if (workspace.isLoading)
     return (
-      <div className="grid min-h-80 place-items-center rounded-[1.5rem] border border-[#dce8e0] bg-white">
+      <div className="grid min-h-80 place-items-center rounded-lg border border-[#dce8e0] bg-white">
         <Loader2 className="h-6 w-6 animate-spin text-[#087158] motion-reduce:animate-none" />
       </div>
     );
@@ -167,7 +167,7 @@ export function SchoolOperator({
         workspace.error?.message ?? ""
       );
     return (
-      <div className="rounded-[1.5rem] border border-[#efd2cb] bg-[#fff7f5] p-6 text-sm text-[#84463d]">
+      <div className="rounded-lg border border-[#efd2cb] bg-[#fff7f5] p-6 text-sm text-[#84463d]">
         <p className="font-semibold">
           {forbidden
             ? "School Operator is available to school owners and administrators for this school."
@@ -182,7 +182,7 @@ export function SchoolOperator({
           type="button"
           onClick={() => void workspace.refetch()}
           disabled={workspace.isFetching}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0c4e43] disabled:opacity-60"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0c4e43] disabled:opacity-60"
         >
           <RefreshCw
             className={`h-4 w-4 ${workspace.isFetching ? "animate-spin" : ""}`}
@@ -292,13 +292,13 @@ export function SchoolOperator({
   return (
     <div className="grid gap-6">
       <SchoolSuccessLoop data={data} onNavigate={onNavigate} />
-      <section className="rounded-[1.6rem] border border-[#d9e8df] bg-white p-5 shadow-[0_14px_36px_rgba(20,58,42,.05)] sm:p-6">
+      <section className="rounded-lg border border-[#d9e8df] bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#167457]">
+            <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#167457]">
               Owner Morning Brief
             </p>
-            <h2 className="mt-2 text-2xl font-black tracking-[-.04em] text-[#203d31]">
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-.04em] text-[#203d31]">
               Start with what matters today.
             </h2>
             <p className="mt-2 max-w-2xl text-xs leading-5 text-[#718279]">
@@ -306,7 +306,7 @@ export function SchoolOperator({
               does not guess, predict, or execute anything from this brief.
             </p>
           </div>
-          <span className="rounded-full border border-[#d9e8df] bg-[#f5faf7] px-3 py-1.5 text-[10px] font-extrabold text-[#286148]">
+          <span className="rounded-full border border-[#d9e8df] bg-[#f5faf7] px-3 py-1.5 text-[10px] font-semibold text-[#286148]">
             {morningActions.length} action
             {morningActions.length === 1 ? "" : "s"} surfaced
           </span>
@@ -318,26 +318,26 @@ export function SchoolOperator({
                 key={action.label}
                 type="button"
                 onClick={() => onNavigate(action.destination)}
-                className="group rounded-2xl border border-[#dce9e1] bg-[#fbfdfb] p-4 text-left transition hover:-translate-y-0.5 hover:border-[#9bd4bb] hover:shadow-[0_10px_24px_rgba(20,58,42,.06)]"
+                className="group rounded-lg border border-[#dce9e1] bg-[#fbfdfb] p-4 text-left transition hover:border-[#9bd4bb] hover:"
               >
-                <p className="text-[9px] font-extrabold uppercase tracking-[.1em] text-[#718279]">
+                <p className="text-[9px] font-semibold uppercase tracking-[.1em] text-[#718279]">
                   {action.label}
                 </p>
-                <p className="mt-2 truncate text-xl font-black tracking-[-.035em] text-[#244b39]">
+                <p className="mt-2 truncate text-xl font-semibold tracking-[-.035em] text-[#244b39]">
                   {action.value}
                 </p>
                 <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#66776e]">
                   {action.detail}
                 </p>
-                <span className="mt-3 inline-flex items-center text-[9px] font-extrabold text-[#176b4d]">
+                <span className="mt-3 inline-flex items-center text-[9px] font-semibold text-[#176b4d]">
                   Review{" "}
                   <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </button>
             ))
           ) : (
-            <div className="rounded-2xl border border-[#c7e4d1] bg-[#f2fbf5] p-5 sm:col-span-2 xl:col-span-4">
-              <p className="text-sm font-extrabold text-[#216044]">
+            <div className="rounded-lg border border-[#c7e4d1] bg-[#f2fbf5] p-5 sm:col-span-2 xl:col-span-4">
+              <p className="text-sm font-semibold text-[#216044]">
                 No immediate exception surfaced.
               </p>
               <p className="mt-1 text-[10px] leading-5 text-[#5f7569]">
@@ -348,18 +348,18 @@ export function SchoolOperator({
           )}
         </div>
       </section>
-      <section className="overflow-hidden rounded-[1.6rem] border border-[#9bd4bb] bg-[radial-gradient(circle_at_94%_6%,rgba(191,255,217,.25),transparent_30%),linear-gradient(135deg,#062d28_0%,#075e4c_60%,#0a8062_100%)] p-5 text-white shadow-[0_20px_50px_rgba(5,67,52,.15)] sm:p-7">
+      <section className="overflow-hidden rounded-lg border border-[#9bd4bb] bg-[#0b2350] p-5 text-white sm:p-7">
         <div className="grid gap-5 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
           <div>
             <div className="flex items-center gap-2">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#d8fae8] text-[#075541]">
+              <span className="grid h-10 w-10 place-items-center rounded-md bg-[#d8fae8] text-[#075541]">
                 <BrainCircuit className="h-5 w-5" />
               </span>
-              <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#c9f0dc]">
+              <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#c9f0dc]">
                 AI School Operator
               </p>
             </div>
-            <h2 className="mt-4 text-3xl font-black tracking-[-.045em] sm:text-4xl">
+            <h2 className="mt-4 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">
               What needs your attention?
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cce9da]">
@@ -369,8 +369,8 @@ export function SchoolOperator({
               action without the right protected workflow and your approval.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/15 bg-black/10 p-4 text-xs leading-5 text-[#e6faef]">
-            <div className="flex items-center gap-2 font-extrabold">
+          <div className="rounded-lg border border-white/15 bg-black/10 p-4 text-xs leading-5 text-[#e6faef]">
+            <div className="flex items-center gap-2 font-semibold">
               <ShieldCheck className="h-4 w-4" />
               Approval-first intelligence
             </div>
@@ -382,7 +382,7 @@ export function SchoolOperator({
             </p>
           </div>
         </div>
-        <label className="mt-5 flex gap-2 rounded-xl border border-white/15 bg-black/10 p-3 text-[11px] font-semibold leading-4 text-white/90">
+        <label className="mt-5 flex gap-2 rounded-md border border-white/15 bg-black/10 p-3 text-[11px] font-semibold leading-4 text-white/90">
           <input
             type="checkbox"
             checked={refreshConfirmed}
@@ -396,7 +396,7 @@ export function SchoolOperator({
           type="button"
           disabled={!refreshConfirmed || pending}
           onClick={() => refresh.mutate({ schoolId, confirmed: true })}
-          className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-xs font-extrabold text-[#075541] disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-white px-4 text-xs font-semibold text-[#075541] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             className={`h-4 w-4 ${refresh.isPending ? "animate-spin motion-reduce:animate-none" : ""}`}
@@ -404,10 +404,10 @@ export function SchoolOperator({
           Refresh private insights
         </button>
       </section>
-      <section className="rounded-[1.4rem] border border-[#b9dccc] bg-white p-5 shadow-[0_10px_28px_rgba(25,58,42,.05)]">
+      <section className="rounded-lg border border-[#b9dccc] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-base font-extrabold text-[#284c3d]">
+            <p className="text-base font-semibold text-[#284c3d]">
               Ask My School
             </p>
             <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
@@ -416,7 +416,7 @@ export function SchoolOperator({
               data.
             </p>
           </div>
-          <span className="rounded-full bg-[#edf8f1] px-3 py-1 text-[10px] font-extrabold text-[#1f704f]">
+          <span className="rounded-full bg-[#edf8f1] px-3 py-1 text-[10px] font-semibold text-[#1f704f]">
             Evidence-first
           </span>
         </div>
@@ -426,22 +426,22 @@ export function SchoolOperator({
             onChange={event => setQuestion(event.target.value)}
             maxLength={500}
             placeholder="e.g. What needs my attention right now?"
-            className="min-h-11 flex-1 rounded-xl border border-[#d9e7df] bg-[#fbfdfb] px-3 text-xs text-[#244236] outline-none focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
+            className="min-h-11 flex-1 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 text-xs text-[#244236] outline-none focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
           />
           <button
             type="button"
             disabled={question.trim().length < 2 || ask.isPending}
             onClick={() => ask.mutate({ schoolId, question: question.trim() })}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#087158] px-5 text-xs font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#087158] px-5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             <BrainCircuit className="h-4 w-4" />
             {ask.isPending ? "Checking…" : "Ask"}
           </button>
         </div>
         {ask.data && question.trim().length >= 2 && (
-          <article className="mt-4 rounded-xl border border-[#dce9e1] bg-[#f7fcf8] p-4">
+          <article className="mt-4 rounded-md border border-[#dce9e1] bg-[#f7fcf8] p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-white px-2 py-1 text-[9px] font-extrabold uppercase tracking-[.08em] text-[#286148]">
+              <span className="rounded-full bg-white px-2 py-1 text-[9px] font-semibold uppercase tracking-[.08em] text-[#286148]">
                 {ask.data.confidence} confidence
               </span>
               <span className="text-[9px] font-semibold text-[#718279]">
@@ -459,10 +459,10 @@ export function SchoolOperator({
                     key={item.metric}
                     className="rounded-lg border border-[#dce9e1] bg-white p-3"
                   >
-                    <p className="text-[9px] font-extrabold uppercase tracking-[.08em] text-[#718279]">
+                    <p className="text-[9px] font-semibold uppercase tracking-[.08em] text-[#718279]">
                       {item.metric.replaceAll("_", " ")}
                     </p>
-                    <p className="mt-1 text-xs font-black text-[#284c3d]">
+                    <p className="mt-1 text-xs font-semibold text-[#284c3d]">
                       {String(item.value)}
                     </p>
                     <p className="mt-1 text-[9px] text-[#718279]">
@@ -478,7 +478,7 @@ export function SchoolOperator({
                 onClick={() =>
                   onNavigate(ask.data.suggestedDestination as Destination)
                 }
-                className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#176b4d] underline-offset-2 hover:underline"
+                className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#176b4d] underline-offset-2 hover:underline"
               >
                 Review protected workspace{" "}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -496,10 +496,10 @@ export function SchoolOperator({
         {metrics.map(metric => (
           <div
             key={metric.label}
-            className="rounded-2xl border border-[#dce9e1] bg-white p-4 shadow-[0_8px_20px_rgba(20,58,42,.04)]"
+            className="rounded-lg border border-[#dce9e1] bg-white p-4"
           >
             <metric.icon className="h-4 w-4 text-[#167457]" />
-            <p className="mt-3 text-2xl font-black tracking-[-.04em] text-[#244b39]">
+            <p className="mt-3 text-2xl font-semibold tracking-[-.04em] text-[#244b39]">
               {metric.value}
             </p>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-[.08em] text-[#718279]">
@@ -509,10 +509,10 @@ export function SchoolOperator({
         ))}
       </section>
       <section className="grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
-        <section className="rounded-[1.4rem] border border-[#dce9e1] bg-white p-5 shadow-[0_10px_28px_rgba(25,58,42,.04)]">
+        <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-base font-extrabold text-[#284c3d]">
+              <p className="text-base font-semibold text-[#284c3d]">
                 School Health
               </p>
               <p className="mt-1 text-[11px] leading-5 text-[#6b8075]">
@@ -520,7 +520,7 @@ export function SchoolOperator({
                 records. These are review cues, not ratings or forecasts.
               </p>
             </div>
-            <span className="rounded-full bg-[#edf8f1] px-3 py-1 text-[10px] font-extrabold text-[#1f704f]">
+            <span className="rounded-full bg-[#edf8f1] px-3 py-1 text-[10px] font-semibold text-[#1f704f]">
               {
                 data.healthSignals.filter(
                   (signal: any) => signal.status === "healthy"
@@ -539,16 +539,16 @@ export function SchoolOperator({
             ))}
           </div>
         </section>
-        <section className="rounded-[1.4rem] border border-[#dce9e1] bg-[#102a24] p-5 text-white shadow-[0_10px_28px_rgba(25,58,42,.08)]">
+        <section className="rounded-lg border border-[#dce9e1] bg-[#102a24] p-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-base font-extrabold">Attention queue</p>
+              <p className="text-base font-semibold">Attention queue</p>
               <p className="mt-1 text-[11px] leading-5 text-white/65">
                 The next protected reviews are surfaced from open insights.
                 Nothing is executed from this queue.
               </p>
             </div>
-            <span className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-extrabold">
+            <span className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-semibold">
               {data.reviewSummary.attention + data.reviewSummary.review} review
             </span>
           </div>
@@ -561,13 +561,13 @@ export function SchoolOperator({
                   item.actionDestination &&
                   onNavigate(item.actionDestination as Destination)
                 }
-                className="flex w-full items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:bg-white/10"
+                className="flex w-full items-start gap-3 rounded-md border border-white/10 bg-white/5 p-3 text-left hover:bg-white/10"
               >
-                <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-[10px] font-black">
+                <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-[10px] font-semibold">
                   {item.priority}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-extrabold">
+                  <span className="block text-[11px] font-semibold">
                     {item.title}
                   </span>
                   <span className="mt-1 block text-[10px] leading-4 text-white/60">
@@ -578,18 +578,18 @@ export function SchoolOperator({
               </button>
             ))}
             {!data.attentionQueue.length && (
-              <p className="rounded-xl border border-white/10 bg-white/5 p-4 text-[10px] leading-5 text-white/65">
+              <p className="rounded-md border border-white/10 bg-white/5 p-4 text-[10px] leading-5 text-white/65">
                 No open insight is currently queued for review.
               </p>
             )}
           </div>
         </section>
       </section>
-      <section className={`rounded-2xl border p-4 ${health.className}`}>
+      <section className={`rounded-lg border p-4 ${health.className}`}>
         <div className="flex items-start gap-3">
           <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
-            <p className="text-xs font-extrabold">
+            <p className="text-xs font-semibold">
               System health: {health.label}
             </p>
             <p className="mt-1 text-[11px] leading-5 opacity-90">
@@ -598,7 +598,7 @@ export function SchoolOperator({
             <button
               type="button"
               onClick={() => onNavigate("communications")}
-              className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-extrabold underline-offset-2 hover:underline"
+              className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-semibold underline-offset-2 hover:underline"
             >
               Review delivery configuration{" "}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -610,11 +610,11 @@ export function SchoolOperator({
         readiness={data.launchReadiness}
         onNavigate={onNavigate}
       />
-      <section className="rounded-2xl border border-[#d4e4da] bg-[#f7fcf8] p-4">
+      <section className="rounded-lg border border-[#d4e4da] bg-[#f7fcf8] p-4">
         <div className="flex items-start gap-3">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#176b4d]" />
           <div>
-            <p className="text-xs font-extrabold text-[#315946]">
+            <p className="text-xs font-semibold text-[#315946]">
               Owner authority stays on
             </p>
             <p className="mt-1 text-[11px] leading-5 text-[#587165]">
@@ -643,9 +643,9 @@ export function SchoolOperator({
           </div>
         </div>
       </section>
-      <section className="rounded-[1.4rem] border border-[#dce9e1] bg-white p-5 shadow-[0_10px_28px_rgba(25,58,42,.04)]">
+      <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
         <div>
-          <p className="text-base font-extrabold text-[#284c3d]">
+          <p className="text-base font-semibold text-[#284c3d]">
             Approval-first workflow preferences
           </p>
           <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
@@ -707,7 +707,7 @@ export function SchoolOperator({
               { value: "concise", label: "Concise source label" },
             ]}
           />
-          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-[#d9e7df] bg-[#fbfdfb] px-3 text-[11px] font-semibold text-[#52695d]">
+          <label className="flex min-h-11 items-center gap-2 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 text-[11px] font-semibold text-[#52695d]">
             <input
               type="checkbox"
               checked={workflowPreferences.showDismissedInsights}
@@ -722,12 +722,12 @@ export function SchoolOperator({
             Also show locally dismissed insights
           </label>
         </div>
-        <p className="mt-3 rounded-xl border border-[#d8e8df] bg-[#f5fbf7] p-3 text-[10px] leading-5 text-[#547166]">
+        <p className="mt-3 rounded-md border border-[#d8e8df] bg-[#f5fbf7] p-3 text-[10px] leading-5 text-[#547166]">
           A review cue is a planning preference only. NSOS does not schedule,
           monitor, refresh, message, retry, or execute work in the background
           from this setting.
         </p>
-        <label className="mt-3 flex gap-2 rounded-xl border border-[#ead9a6] bg-[#fffaf0] p-3 text-[10px] font-semibold leading-4 text-[#745b2b]">
+        <label className="mt-3 flex gap-2 rounded-md border border-[#ead9a6] bg-[#fffaf0] p-3 text-[10px] font-semibold leading-4 text-[#745b2b]">
           <input
             type="checkbox"
             checked={workflowPreferencesConfirmed}
@@ -750,16 +750,16 @@ export function SchoolOperator({
               confirmed: true,
             })
           }
-          className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#175e49] px-4 text-xs font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#175e49] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           <SlidersHorizontal className="h-4 w-4" />
           Save workflow preferences
         </button>
       </section>
-      <section className="rounded-[1.4rem] border border-[#dce9e1] bg-white p-5 shadow-[0_10px_28px_rgba(25,58,42,.05)]">
+      <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-base font-extrabold text-[#284c3d]">
+            <p className="text-base font-semibold text-[#284c3d]">
               Private recommendations
             </p>
             <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
@@ -769,7 +769,7 @@ export function SchoolOperator({
               labels.
             </p>
           </div>
-          <span className="rounded-full bg-[#edf8f1] px-3 py-1 text-[10px] font-extrabold text-[#1f704f]">
+          <span className="rounded-full bg-[#edf8f1] px-3 py-1 text-[10px] font-semibold text-[#1f704f]">
             {data.insights.filter((item: any) => item.status === "open").length}{" "}
             open
           </span>
@@ -778,7 +778,7 @@ export function SchoolOperator({
           {visibleInsights.map((insight: any) => (
             <article
               key={insight.id}
-              className={`rounded-xl border p-4 ${tone[insight.severity] ?? tone.info} ${focusTypeSet.has(insight.insightType) ? "ring-1 ring-current/20" : ""}`}
+              className={`rounded-md border p-4 ${tone[insight.severity] ?? tone.info} ${focusTypeSet.has(insight.insightType) ? "ring-1 ring-current/20" : ""}`}
             >
               <div className="flex gap-3">
                 <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
@@ -786,16 +786,16 @@ export function SchoolOperator({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-xs font-extrabold">
+                        <p className="text-xs font-semibold">
                           {insight.title}
                         </p>
                         {focusTypeSet.has(insight.insightType) && (
-                          <span className="rounded-full bg-white/60 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[.08em]">
+                          <span className="rounded-full bg-white/60 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.08em]">
                             Review focus
                           </span>
                         )}
                         {insight.status === "dismissed" && (
-                          <span className="rounded-full bg-white/60 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[.08em]">
+                          <span className="rounded-full bg-white/60 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[.08em]">
                             Dismissed locally
                           </span>
                         )}
@@ -834,7 +834,7 @@ export function SchoolOperator({
                       onClick={() =>
                         onNavigate(insight.actionDestination as Destination)
                       }
-                      className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-extrabold underline-offset-2 hover:underline"
+                      className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-semibold underline-offset-2 hover:underline"
                     >
                       Review in the protected workspace{" "}
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -845,7 +845,7 @@ export function SchoolOperator({
             </article>
           ))}
           {!visibleInsights.length && (
-            <p className="rounded-xl border border-dashed border-[#d9e7de] bg-[#fbfdfb] p-5 text-xs leading-5 text-[#6d8277]">
+            <p className="rounded-md border border-dashed border-[#d9e7de] bg-[#fbfdfb] p-5 text-xs leading-5 text-[#6d8277]">
               No refreshed insights yet. Use the explicit refresh above to
               assess the current tenant-scoped operational state. It will not
               change any institution record.
@@ -853,9 +853,9 @@ export function SchoolOperator({
           )}
         </div>
       </section>
-      <section className="rounded-[1.4rem] border border-[#dce9e1] bg-white p-5 shadow-[0_10px_28px_rgba(25,58,42,.04)]">
+      <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
         <div>
-          <p className="text-base font-extrabold text-[#284c3d]">
+          <p className="text-base font-semibold text-[#284c3d]">
             Institution operating memory
           </p>
           <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
@@ -926,7 +926,7 @@ export function SchoolOperator({
             multiline
           />
         </div>
-        <label className="mt-4 flex gap-2 rounded-xl border border-[#ead9a6] bg-[#fffaf0] p-3 text-[10px] font-semibold leading-4 text-[#745b2b]">
+        <label className="mt-4 flex gap-2 rounded-md border border-[#ead9a6] bg-[#fffaf0] p-3 text-[10px] font-semibold leading-4 text-[#745b2b]">
           <input
             type="checkbox"
             checked={profileConfirmed}
@@ -943,14 +943,14 @@ export function SchoolOperator({
           onClick={() =>
             saveProfile.mutate({ schoolId, profile, confirmed: true })
           }
-          className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#087158] px-4 text-xs font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#087158] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ShieldCheck className="h-4 w-4" />
           Save private operating memory
         </button>
       </section>
-      <section className="rounded-xl border border-[#dce9e1] bg-[#f7fcf8] p-4 text-[10px] leading-5 text-[#587165]">
-        <p className="font-extrabold text-[#315946]">Current limits</p>
+      <section className="rounded-md border border-[#dce9e1] bg-[#f7fcf8] p-4 text-[10px] leading-5 text-[#587165]">
+        <p className="font-semibold text-[#315946]">Current limits</p>
         <ul className="mt-2 grid gap-1.5">
           {data.limitations.map((limit: string) => (
             <li key={limit}>• {limit}</li>
@@ -985,22 +985,22 @@ function HealthSignal({
         : String(signal.value);
   return (
     <article
-      className={`rounded-xl border p-3 ${style[signal.status] ?? style.watch}`}
+      className={`rounded-md border p-3 ${style[signal.status] ?? style.watch}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-extrabold uppercase tracking-[.08em]">
+        <p className="text-[10px] font-semibold uppercase tracking-[.08em]">
           {signal.label}
         </p>
-        <span className="rounded-full bg-white/70 px-2 py-0.5 text-[9px] font-extrabold uppercase">
+        <span className="rounded-full bg-white/70 px-2 py-0.5 text-[9px] font-semibold uppercase">
           {signal.status}
         </span>
       </div>
-      <p className="mt-2 text-lg font-black tracking-[-.03em]">{value}</p>
+      <p className="mt-2 text-lg font-semibold tracking-[-.03em]">{value}</p>
       <p className="mt-1 text-[10px] leading-4 opacity-80">{signal.detail}</p>
       <button
         type="button"
         onClick={() => onNavigate(signal.actionDestination as Destination)}
-        className="mt-2 text-[10px] font-extrabold underline-offset-2 hover:underline"
+        className="mt-2 text-[10px] font-semibold underline-offset-2 hover:underline"
       >
         Review source <ArrowRight className="inline h-3 w-3" />
       </button>
@@ -1020,21 +1020,21 @@ function Field({
   multiline?: boolean;
 }) {
   return (
-    <label className="grid gap-1.5 text-[10px] font-extrabold text-[#52695d]">
+    <label className="grid gap-1.5 text-[10px] font-semibold text-[#52695d]">
       <span>{label}</span>
       {multiline ? (
         <textarea
           value={value}
           onChange={event => onChange(event.target.value)}
           maxLength={1600}
-          className="min-h-24 rounded-xl border border-[#d9e7df] bg-[#fbfdfb] px-3 py-2 text-xs font-normal leading-5 text-[#244236] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
+          className="min-h-24 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 py-2 text-xs font-normal leading-5 text-[#244236] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
         />
       ) : (
         <input
           value={value}
           onChange={event => onChange(event.target.value)}
           maxLength={180}
-          className="min-h-10 rounded-xl border border-[#d9e7df] bg-[#fbfdfb] px-3 text-xs font-normal text-[#244236] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
+          className="min-h-10 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 text-xs font-normal text-[#244236] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
         />
       )}
     </label>
@@ -1042,8 +1042,8 @@ function Field({
 }
 function PolicyItem({ title, detail }: { title: string; detail: string }) {
   return (
-    <div className="rounded-xl border border-[#d9e8df] bg-white p-3">
-      <p className="text-[10px] font-extrabold text-[#345a48]">{title}</p>
+    <div className="rounded-md border border-[#d9e8df] bg-white p-3">
+      <p className="text-[10px] font-semibold text-[#345a48]">{title}</p>
       <p className="mt-1 text-[10px] leading-4 text-[#627b6e]">{detail}</p>
     </div>
   );
@@ -1066,10 +1066,10 @@ function AcademyLaunchReadiness({
     blocked: "BLOCKED",
   };
   return (
-    <section className="rounded-[1.4rem] border border-[#dce9e1] bg-white p-5 shadow-[0_10px_28px_rgba(25,58,42,.04)]">
+    <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-base font-extrabold text-[#284c3d]">
+          <p className="text-base font-semibold text-[#284c3d]">
             Academy Launch Readiness
           </p>
           <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
@@ -1079,7 +1079,7 @@ function AcademyLaunchReadiness({
           </p>
         </div>
         <span
-          className={`rounded-full border px-3 py-1 text-[10px] font-extrabold ${statusStyle[readiness.status] ?? statusStyle.warning}`}
+          className={`rounded-full border px-3 py-1 text-[10px] font-semibold ${statusStyle[readiness.status] ?? statusStyle.warning}`}
         >
           {statusLabel[readiness.status] ?? "WARNING"}
         </span>
@@ -1105,13 +1105,13 @@ function AcademyLaunchReadiness({
         {readiness.checks.map((check: any) => (
           <article
             key={check.id}
-            className={`rounded-xl border p-3 ${statusStyle[check.status] ?? statusStyle.warning}`}
+            className={`rounded-md border p-3 ${statusStyle[check.status] ?? statusStyle.warning}`}
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[11px] font-extrabold">{check.label}</p>
-                  <span className="rounded-full bg-white/70 px-2 py-0.5 text-[9px] font-extrabold">
+                  <p className="text-[11px] font-semibold">{check.label}</p>
+                  <span className="rounded-full bg-white/70 px-2 py-0.5 text-[9px] font-semibold">
                     {statusLabel[check.status] ?? "WARNING"}
                   </span>
                 </div>
@@ -1122,7 +1122,7 @@ function AcademyLaunchReadiness({
               <button
                 type="button"
                 onClick={() => onNavigate(check.destination)}
-                className="shrink-0 text-[10px] font-extrabold underline-offset-2 hover:underline"
+                className="shrink-0 text-[10px] font-semibold underline-offset-2 hover:underline"
               >
                 Review <ArrowRight className="inline h-3 w-3" />
               </button>
@@ -1130,7 +1130,7 @@ function AcademyLaunchReadiness({
           </article>
         ))}
       </div>
-      <p className="mt-4 rounded-xl border border-[#d7e7dc] bg-[#f7fcf8] p-3 text-[10px] leading-5 text-[#527366]">
+      <p className="mt-4 rounded-md border border-[#d7e7dc] bg-[#f7fcf8] p-3 text-[10px] leading-5 text-[#527366]">
         A status of READY means only that the named configuration evidence is
         present. It is not a declaration that the academy, payments,
         communications, certificates, legal policies, or capacity are
@@ -1154,11 +1154,11 @@ function ReadinessMetric({
     blocked: "text-[#8d4137]",
   };
   return (
-    <div className="rounded-xl border border-[#dce9e1] bg-[#fbfdfb] p-3">
-      <p className={`text-xl font-black ${colour[tone] ?? colour.warning}`}>
+    <div className="rounded-md border border-[#dce9e1] bg-[#fbfdfb] p-3">
+      <p className={`text-xl font-semibold ${colour[tone] ?? colour.warning}`}>
         {value}
       </p>
-      <p className="mt-1 text-[9px] font-extrabold uppercase tracking-[.08em] text-[#718279]">
+      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[.08em] text-[#718279]">
         {label}
       </p>
     </div>
@@ -1176,12 +1176,12 @@ function SelectField({
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <label className="grid gap-1.5 text-[10px] font-extrabold text-[#52695d]">
+    <label className="grid gap-1.5 text-[10px] font-semibold text-[#52695d]">
       <span>{label}</span>
       <select
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="min-h-11 rounded-xl border border-[#d9e7df] bg-[#fbfdfb] px-3 text-xs font-semibold text-[#244236] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
+        className="min-h-11 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 text-xs font-semibold text-[#244236] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
       >
         {options.map(option => (
           <option key={option.value} value={option.value}>

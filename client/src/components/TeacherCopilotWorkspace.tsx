@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const btn = "min-h-11 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const ghost = "min-h-11 rounded-xl border border-[#cfdcd2] bg-white px-4 py-2.5 text-sm font-bold text-[#17382e] disabled:opacity-50";
+const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
+const ghost = "min-h-11 rounded-md border border-[#cfdcd2] bg-white px-4 py-2.5 text-sm font-bold text-[#17382e] disabled:opacity-50";
 const note = "mt-1 text-xs leading-5 text-[#68776e]";
 const err = (e: { message: string }) => toast.error(e.message);
 type Tab = "lesson" | "scheme" | "comments";
@@ -93,17 +93,17 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
     URL.revokeObjectURL(url);
   };
 
-  return <section className="min-w-0 overflow-hidden rounded-[1.2rem] border border-[#e0e5df] bg-white shadow-sm" aria-label="Teacher Copilot">
+  return <section className="min-w-0 overflow-hidden rounded-lg border border-[#e0e5df] bg-white" aria-label="Teacher Copilot">
     <div className="bg-[#10231d] p-5 text-white sm:p-6">
-      <p className="text-xs font-black uppercase tracking-[0.18em] text-[#d8b45a]">Phase 2 Teacher Copilot</p>
-      <h3 className="mt-1 text-2xl font-black">Lesson notes, scheme and report comments in minutes</h3>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#d8b45a]">Phase 2 Teacher Copilot</p>
+      <h3 className="mt-1 text-2xl font-semibold">Lesson notes, scheme and report comments in minutes</h3>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-white/75">
         Built from your scheme of work, class scores and attendance already in School OS. Deterministic templates, no AI model and no cost.
         It invents no pupil facts, and nothing is saved, published or sent until the teacher edits and approves the draft.
       </p>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
         {[["Classes", overview.data?.classes.length ?? 0], ["Subjects", overview.data?.subjects.length ?? 0], ["Scheme rows here", schemeWeeks]].map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-white/10 p-3"><p className="text-xl font-black">{value}</p><p className="text-[11px] font-bold uppercase tracking-wide text-white/65">{label}</p></div>
+          <div key={label} className="rounded-md bg-white/10 p-3"><p className="text-xl font-semibold">{value}</p><p className="text-[11px] font-bold uppercase tracking-wide text-white/65">{label}</p></div>
         ))}
       </div>
     </div>
@@ -111,7 +111,7 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
     <div className="grid gap-5 p-5 sm:p-6">
       {overview.isLoading && <p className="text-sm text-[#68776e]">Loading your classes and subjects...</p>}
       {overview.data && (!overview.data.classes.length || !overview.data.subjects.length) && (
-        <p className="rounded-xl bg-[#fff8e6] p-4 text-sm text-[#7a5b00]">Add at least one class and one subject in Academics first. The copilot then uses your real scheme, scores and attendance.</p>
+        <p className="rounded-md bg-[#fff8e6] p-4 text-sm text-[#7a5b00]">Add at least one class and one subject in Academics first. The copilot then uses your real scheme, scores and attendance.</p>
       )}
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Copilot draft type">
@@ -147,7 +147,7 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
         </label>
       </div>
 
-      {tab === "lesson" && <div className="grid gap-3 rounded-2xl bg-[#f7faf7] p-4">
+      {tab === "lesson" && <div className="grid gap-3 rounded-lg bg-[#f7faf7] p-4">
         <p className="text-sm font-bold text-[#17382e]">Pick the week. If your scheme has that week, the topic, objectives and materials come from it.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="grid gap-1 text-xs font-bold">Week<input aria-label="Copilot week" type="number" min={1} max={20} className={input} value={weekNo} onChange={e => setWeekNo(Number(e.target.value))} /></label>
@@ -156,13 +156,13 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
         </div>
       </div>}
 
-      {tab === "scheme" && <div className="grid gap-3 rounded-2xl bg-[#f7faf7] p-4">
+      {tab === "scheme" && <div className="grid gap-3 rounded-lg bg-[#f7faf7] p-4">
         <p className="text-sm font-bold text-[#17382e]">Type your topics, one per line, in teaching order. Leave blank to clean up the scheme already in School OS. The copilot will not invent your curriculum.</p>
         <textarea aria-label="Copilot scheme topics" className={`${input} min-h-32 py-3`} value={topics} onChange={e => setTopics(e.target.value)} placeholder={"Fractions\nDecimals\nPercentages\nRatio and proportion"} />
         <label className="grid max-w-40 gap-1 text-xs font-bold">Start week<input aria-label="Copilot start week" type="number" min={1} max={20} className={input} value={weekNo} onChange={e => setWeekNo(Number(e.target.value))} /></label>
       </div>}
 
-      {tab === "comments" && <p className="rounded-2xl bg-[#f7faf7] p-4 text-sm leading-6 text-[#40554b]">
+      {tab === "comments" && <p className="rounded-lg bg-[#f7faf7] p-4 text-sm leading-6 text-[#40554b]">
         One comment per enrolled pupil, from assessed scores and attendance only. Pupils with no scores get a plain no-scores comment, never an invented remark.
         Choose a subject for subject comments, or leave All subjects for a general class comment with strongest and weakest subject.
       </p>}
@@ -171,8 +171,8 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
         {generating ? "Building draft from class data..." : tab === "lesson" ? "Build lesson note draft" : tab === "scheme" ? "Build scheme draft" : "Build report comments"}
       </button>
 
-      {!!evidence.length && <div className="rounded-2xl bg-[#eef6f0] p-4 text-sm">
-        <p className="font-black text-[#17382e]">Evidence used</p>
+      {!!evidence.length && <div className="rounded-lg bg-[#eef6f0] p-4 text-sm">
+        <p className="font-semibold text-[#17382e]">Evidence used</p>
         {evidence.map(e => <p key={e} className="mt-1 text-[#40554b]">- {e}</p>)}
         {warnings.map(w => <p key={w} className="mt-1 font-semibold text-[#9a3412]">Gap: {w}</p>)}
       </div>}
@@ -183,7 +183,7 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
           <textarea aria-label="Copilot draft body" className={`${input} min-h-96 py-3 font-mono text-[13px] leading-6`} value={body} onChange={e => { setBody(e.target.value); setReviewed(false); }} />
         </label>
         <p className={note}>{body.length.toLocaleString()} characters. Save limit is 20,000 characters per record. For a very large class, download the text or split the comments.</p>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-[#f7faf7] px-4 text-sm font-bold text-[#17382e]">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md bg-[#f7faf7] px-4 text-sm font-bold text-[#17382e]">
           <input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} />
           I am the teacher. I have read and edited this draft and I approve it.
         </label>
@@ -197,7 +197,7 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
           <button className={ghost} onClick={() => void navigator.clipboard.writeText(body).then(() => toast.success("Draft copied."))}>Copy draft</button>
           <button className={ghost} onClick={download}>Download text</button>
         </div>
-        {savedNote && <p className="rounded-xl bg-[#eef6f0] p-4 text-sm font-semibold text-[#17382e]" role="status">{savedNote}</p>}
+        {savedNote && <p className="rounded-md bg-[#eef6f0] p-4 text-sm font-semibold text-[#17382e]" role="status">{savedNote}</p>}
       </div>}
 
       {!!overview.data?.savedDrafts.length && <details>

@@ -69,7 +69,7 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
   };
 
   return (
-    <section className="rounded-2xl border border-[#dfe5df] bg-white p-4 sm:p-6">
+    <section className="rounded-lg border border-[#dfe5df] bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-[#17382e]">Alumni register</h2>
@@ -116,7 +116,7 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
               ["Outreach ready", data.summary.outreachReady],
               ["Missing contact", data.summary.missingContact],
             ].map(([title, value]) => (
-              <div key={String(title)} className="rounded-xl bg-[#f4f7f4] p-3">
+              <div key={String(title)} className="rounded-md bg-[#f4f7f4] p-3">
                 <p className="text-2xl font-bold text-[#17382e]">{value}</p>
                 <p className="text-xs font-semibold text-[#62726a]">{title}</p>
               </div>
@@ -168,7 +168,7 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
           ) : (
             <div className="mt-4 grid gap-3">
               {rows.map((row: any) => (
-                <article key={row.studentId} className="rounded-xl border border-[#e3eae4] p-4">
+                <article key={row.studentId} className="rounded-md border border-[#e3eae4] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="font-bold text-[#17382e]">{row.name}</h3>
@@ -218,7 +218,7 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
 
           {selected ? (
             <form
-              className="mt-5 rounded-xl bg-[#f4f7f4] p-4"
+              className="mt-5 rounded-md bg-[#f4f7f4] p-4"
               onSubmit={event => {
                 event.preventDefault();
                 save.mutate({ schoolId, studentId: selected.studentId, profile: draft });

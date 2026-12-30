@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { queueAttendanceBatch } from "@/lib/offlineQueue";
 
 const input = "min-h-11 w-full rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const btn = "min-h-11 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const card = "rounded-[1.2rem] border border-[#e0e5df] bg-white p-5 shadow-sm sm:p-6";
+const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
+const card = "rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6";
 
 export function MorningIntelligence({ schoolId }: { schoolId: number }) {
   const q = trpc.nsos.trust.morning.useQuery({ schoolId });
@@ -14,7 +14,7 @@ export function MorningIntelligence({ schoolId }: { schoolId: number }) {
   return <section className={card} aria-label="Proprietor morning intelligence">
     <h3 className="text-base font-bold text-[#17382e]">Morning decision list</h3>
     <p className="mt-1 text-xs text-[#68776e]">Collection {q.data.collectionRate}% of invoiced. Absent today {q.data.absentToday}. Parent queue {q.data.parentQueueOpen}. Admissions conversion {q.data.funnel.conversionToEnrolled}%.</p>
-    <ul className="mt-4 grid gap-2">{q.data.decisions.length ? q.data.decisions.map((d, i) => <li key={i} className={`rounded-xl p-3 text-sm ${d.priority === "high" ? "bg-[#fff1e8] text-[#7a3b12]" : "bg-[#eef6f0] text-[#24493a]"}`}>{d.text}</li>) : <li className="text-sm text-[#68776e]">No urgent decision from current records.</li>}</ul>
+    <ul className="mt-4 grid gap-2">{q.data.decisions.length ? q.data.decisions.map((d, i) => <li key={i} className={`rounded-md p-3 text-sm ${d.priority === "high" ? "bg-[#fff1e8] text-[#7a3b12]" : "bg-[#eef6f0] text-[#24493a]"}`}>{d.text}</li>) : <li className="text-sm text-[#68776e]">No urgent decision from current records.</li>}</ul>
   </section>;
 }
 

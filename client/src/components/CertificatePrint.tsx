@@ -228,7 +228,7 @@ export function CertificatePrint({ schoolId, sessions, classes }: { schoolId: nu
   };
 
   return (
-    <section className="rounded-[1.2rem] border border-[#e0e5df] bg-white p-5 shadow-sm sm:p-6" aria-label="Certificate print">
+    <section className="rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6" aria-label="Certificate print">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-bold text-[#17382e]">Certificate print</h3>
@@ -278,7 +278,7 @@ export function CertificatePrint({ schoolId, sessions, classes }: { schoolId: nu
         </label>
       </div>
 
-      <details className="mt-4 rounded-xl border border-[#e0e5df] bg-[#fbfcfa] p-4">
+      <details className="mt-4 rounded-md border border-[#e0e5df] bg-[#fbfcfa] p-4">
         <summary className="min-h-11 cursor-pointer text-sm font-bold text-[#17382e]">Logo, signature and certificate settings</summary>
         <p className="mt-1 text-xs leading-5 text-[#68776e]">
           Logo and principal name come from school document and website settings when available.
@@ -320,7 +320,7 @@ export function CertificatePrint({ schoolId, sessions, classes }: { schoolId: nu
             Show cumulative average
           </label>
           {(settings.signatureDataUrl || settings.logoDataUrl) ? (
-            <button className="min-h-11 rounded-xl border border-[#d8e2d9] px-4 text-sm font-bold text-[#a13e38]"
+            <button className="min-h-11 rounded-md border border-[#d8e2d9] px-4 text-sm font-bold text-[#a13e38]"
               onClick={() => setSettings({ ...settings, signatureDataUrl: "", logoDataUrl: "" })}>
               Remove uploaded images
             </button>
@@ -329,15 +329,15 @@ export function CertificatePrint({ schoolId, sessions, classes }: { schoolId: nu
       </details>
 
       {query.isLoading && sessionId && classId ? <p className="mt-4 text-sm text-[#68776e]">Preparing certificates...</p> : null}
-      {query.error ? <p className="mt-4 rounded-xl bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{query.error.message}</p> : null}
+      {query.error ? <p className="mt-4 rounded-md bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{query.error.message}</p> : null}
       {query.data ? (
-        <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 text-sm ${officialCount === certificates.length && certificates.length ? "bg-[#eef6f0] text-[#24493a]" : "bg-[#fff7e8] text-[#7a3b12]"}`}>
+        <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md p-4 text-sm ${officialCount === certificates.length && certificates.length ? "bg-[#eef6f0] text-[#24493a]" : "bg-[#fff7e8] text-[#7a3b12]"}`}>
           <p className="max-w-3xl text-xs leading-5">
             {query.data.summary.note} {certificates.length ? `Showing ${certificates.length} certificate${certificates.length === 1 ? "" : "s"}, ${officialCount} official.` : "No certificates match this print set."}
             {certificates[0]?.gate.blockers?.length ? ` ${certificates[0].gate.blockers.join(" ")}` : ""}
           </p>
           <button onClick={print} disabled={!certificates.length}
-            className="min-h-11 rounded-xl bg-[#0f5c4f] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+            className="min-h-11 rounded-md bg-[#0f5c4f] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
             {certificates.length > 1 ? `Print ${certificates.length} certificates` : officialCount ? "Print official certificate" : "Print draft preview"}
           </button>
         </div>
@@ -351,7 +351,7 @@ export function CertificatePrint({ schoolId, sessions, classes }: { schoolId: nu
         ))}
       </div>
       {!certificates.length && !query.isLoading ? (
-        <p className="mt-4 rounded-xl bg-[#f7faf7] p-4 text-sm text-[#68776e]">
+        <p className="mt-4 rounded-md bg-[#f7faf7] p-4 text-sm text-[#68776e]">
           Choose a final session and final year class to preview landscape A4 certificates here before printing or saving as PDF.
           Approve graduations in the Graduation engine first for official copies.
         </p>

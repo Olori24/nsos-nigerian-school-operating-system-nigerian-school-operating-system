@@ -31,7 +31,7 @@ describe("School OS full premium UI and global search", () => {
     const icons = read("../client/src/components/icons.tsx");
     expect(icons).toContain("NSOS custom icon system");
     expect(icons).toContain('data-nsos-icon');
-    expect(icons).toContain("#d8b45a");
+    expect(icons).not.toContain("#d8b45a");
     expect(read("../client/src/pages/Home.tsx")).not.toContain("lucide-react");
     expect(read("../client/src/components/GlobalSearch.tsx")).toContain("@/components/icons");
   });

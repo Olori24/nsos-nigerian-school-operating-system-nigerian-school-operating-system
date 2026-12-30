@@ -405,7 +405,7 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
   };
 
   return (
-    <section className="rounded-[1.2rem] border border-[#e0e5df] bg-white p-5 shadow-sm sm:p-6" aria-label="Report card print">
+    <section className="rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6" aria-label="Report card print">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-bold text-[#17382e]">Report card print</h3>
@@ -414,7 +414,7 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
             Official copies print only after results are published with complete scores. Anything else is marked draft.
           </p>
         </div>
-        <div className="flex rounded-xl bg-[#f1f4f0] p-1" role="tablist" aria-label="Print mode">
+        <div className="flex rounded-md bg-[#f1f4f0] p-1" role="tablist" aria-label="Print mode">
           {(["single", "class"] as const).map(item => (
             <button key={item} role="tab" aria-selected={mode === item} onClick={() => setMode(item)}
               className={`min-h-11 rounded-lg px-4 text-sm font-bold ${mode === item ? "bg-[#0f5c4f] text-white" : "text-[#43534c]"}`}>
@@ -448,13 +448,13 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
         </label>
         <div className="flex items-end">
           <button onClick={print} disabled={!cards.length}
-            className="min-h-11 w-full rounded-xl bg-[#0f5c4f] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+            className="min-h-11 w-full rounded-md bg-[#0f5c4f] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
             {mode === "class" && cards.length ? `Print ${cards.length} report cards` : officialCount ? "Print official report card" : "Print draft preview"}
           </button>
         </div>
       </div>
 
-      <details className="mt-4 rounded-xl border border-[#e0e5df] bg-[#fbfcfa] p-4">
+      <details className="mt-4 rounded-md border border-[#e0e5df] bg-[#fbfcfa] p-4">
         <summary className="min-h-11 cursor-pointer text-sm font-bold text-[#17382e]">Logo, signature and print settings</summary>
         <p className="mt-1 text-xs leading-5 text-[#68776e]">
           Logo and principal name come from your school document and website settings when available.
@@ -492,7 +492,7 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
             Show attendance
           </label>
           {(settings.signatureDataUrl || settings.logoDataUrl) ? (
-            <button className="min-h-11 rounded-xl border border-[#d8e2d9] px-4 text-sm font-bold text-[#a13e38]"
+            <button className="min-h-11 rounded-md border border-[#d8e2d9] px-4 text-sm font-bold text-[#a13e38]"
               onClick={() => setSettings({ ...settings, signatureDataUrl: "", logoDataUrl: "" })}>
               Remove uploaded images
             </button>
@@ -501,9 +501,9 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
       </details>
 
       {query.isLoading && termId && (studentId || classId) ? <p className="mt-4 text-sm text-[#68776e]">Preparing report cards...</p> : null}
-      {query.error ? <p className="mt-4 rounded-xl bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{query.error.message}</p> : null}
+      {query.error ? <p className="mt-4 rounded-md bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{query.error.message}</p> : null}
       {cards.length ? (
-        <div className={`mt-4 rounded-xl p-3 text-sm ${officialCount === cards.length ? "bg-[#eef6f0] text-[#24493a]" : "bg-[#fff7e8] text-[#7a3b12]"}`}>
+        <div className={`mt-4 rounded-md p-3 text-sm ${officialCount === cards.length ? "bg-[#eef6f0] text-[#24493a]" : "bg-[#fff7e8] text-[#7a3b12]"}`}>
           {officialCount === cards.length
             ? `${cards.length} official report card${cards.length === 1 ? "" : "s"} ready. Results are published and scores are complete.`
             : `${officialCount} of ${cards.length} cards are official. Draft cards are watermarked. ${cards[0].printGate.blockers.join(" ")}`}
@@ -518,7 +518,7 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
         ))}
       </div>
       {!cards.length && !query.isLoading ? (
-        <p className="mt-4 rounded-xl bg-[#f7faf7] p-4 text-sm text-[#68776e]">
+        <p className="mt-4 rounded-md bg-[#f7faf7] p-4 text-sm text-[#68776e]">
           Choose {mode === "single" ? "a pupil" : "a class"} and a term to preview the A4 report card here before printing or saving as PDF.
         </p>
       ) : null}

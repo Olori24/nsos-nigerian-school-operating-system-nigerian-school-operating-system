@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const btn = "min-h-11 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const ghost = "min-h-11 rounded-xl border border-[#cfdcd2] bg-white px-3 py-2 text-xs font-bold text-[#24493a] disabled:opacity-50";
-const card = "min-w-0 rounded-[1.2rem] border border-[#e0e5df] bg-white p-5 shadow-sm sm:p-6";
+const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
+const ghost = "min-h-11 rounded-md border border-[#cfdcd2] bg-white px-3 py-2 text-xs font-bold text-[#24493a] disabled:opacity-50";
+const card = "min-w-0 rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6";
 const note = "mt-1 text-xs leading-5 text-[#68776e]";
 const money = (v: number) => `NGN ${Number(v || 0).toLocaleString()}`;
 const when = (v?: string | null) => v ? new Date(v).toLocaleString() : "Not recorded";
@@ -48,12 +48,12 @@ export function AdminControlWorkbench({ schoolId }: { schoolId: number }) {
 
   const m = data.metrics;
   return <div className="grid min-w-0 gap-5" aria-label="Admin Control">
-    <section className="min-w-0 rounded-[1.4rem] bg-[#102a24] p-5 text-white shadow-sm sm:p-7">
-      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#b9d5c0]">Owner and admin only · school scoped · audited</p>
+    <section className="min-w-0 rounded-lg bg-[#102a24] p-5 text-white sm:p-7">
+      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#b9d5c0]">Owner and admin only · school scoped · audited</p>
       <h2 className="mt-2 text-2xl font-bold tracking-tight">Admin Control</h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-[#d7e6dc]">Every user, signup, last login, active windows, ban and deletion, failed payments, refunds, most used feature, error inbox, notifications, broadcast and consent based read only support view.</p>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-        {[["Users", m.users], ["Active today", m.activeToday], ["Active week", m.activeWeek], ["Active month", m.activeMonth], ["Dormant 30d", m.dormant30], ["Failed payments", m.failedPayments], ["Open errors", m.openErrors], ["Net collected", money(m.netCollected)]].map(([label, value]) => <div key={String(label)} className="min-w-0 rounded-xl bg-white/10 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-[#b9d5c0]">{label}</p><p className="mt-1 break-words text-lg font-bold">{value}</p></div>)}
+        {[["Users", m.users], ["Active today", m.activeToday], ["Active week", m.activeWeek], ["Active month", m.activeMonth], ["Dormant 30d", m.dormant30], ["Failed payments", m.failedPayments], ["Open errors", m.openErrors], ["Net collected", money(m.netCollected)]].map(([label, value]) => <div key={String(label)} className="min-w-0 rounded-md bg-white/10 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-[#b9d5c0]">{label}</p><p className="mt-1 break-words text-lg font-bold">{value}</p></div>)}
       </div>
       <p className="mt-4 text-xs leading-5 text-[#d7e6dc]">Invoiced {money(m.invoiced)} · collected {money(m.collected)} · refunded {money(m.refunded)} · suspended {m.suspended}. {data.gates.directory}</p>
     </section>
@@ -61,7 +61,7 @@ export function AdminControlWorkbench({ schoolId }: { schoolId: number }) {
     <div className="grid min-w-0 gap-5 xl:grid-cols-2">
       <Section title="User directory, signup and last login" hint="Search name, email, role or status. Ban suspends this school membership and signs the user out everywhere. Reactivate restores school access.">
         <input aria-label="Search user directory" className={input} placeholder="Search directory" value={query} onChange={e => setQuery(e.target.value)} />
-        <ul className="grid gap-2">{directory.slice(0, 30).map((u: any) => <li key={u.userId} className="min-w-0 rounded-xl bg-[#f7faf7] p-3 text-sm">
+        <ul className="grid gap-2">{directory.slice(0, 30).map((u: any) => <li key={u.userId} className="min-w-0 rounded-md bg-[#f7faf7] p-3 text-sm">
           <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="break-words font-bold text-[#17382e]">{u.name} <span className="font-normal text-[#68776e]">#{u.userId}</span></p><p className="break-all text-xs text-[#68776e]">{u.email ?? "No email"} · {u.schoolRole} · {u.status}</p></div><span className="rounded-full bg-[#eef6f0] px-2 py-1 text-[11px] font-bold text-[#24493a]">{u.activeToday ? "Active today" : u.activeWeek ? "Active week" : u.activeMonth ? "Active month" : "Dormant"}</span></div>
           <p className="mt-2 text-xs leading-5 text-[#40554b]">Signup {when(u.signupAt)} · last login {when(u.lastLoginAt)} · sessions {u.activeSessions}</p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -126,7 +126,7 @@ export function AdminControlWorkbench({ schoolId }: { schoolId: number }) {
       <Section title="Safe read only support view" hint={data.gates.supportView}>
         <input aria-label="Support consent request ID" className={input} placeholder="Support consent request ID" value={f.supportId ?? ""} onChange={set("supportId")} />
         <button className={btn} disabled={!f.supportId} onClick={() => openSupport.mutate({ schoolId, requestId: f.supportId })}>Open read only support view</button>
-        {supportView && <div className="rounded-xl border border-[#e8dcbf] bg-[#fff8ec] p-4 text-sm" role="status"><p className="font-bold text-[#805615]">{supportView.banner}</p><p className="mt-2 break-words">{supportView.user.name} · {supportView.user.email ?? "No email"} · {supportView.user.schoolRole} · {supportView.user.status}</p><p className="mt-1 text-xs text-[#68776e]">Signup {when(supportView.user.signupAt)} · last login {when(supportView.user.lastLoginAt)} · consent expires {when(supportView.expiresAt)}</p></div>}
+        {supportView && <div className="rounded-md border border-[#e8dcbf] bg-[#fff8ec] p-4 text-sm" role="status"><p className="font-bold text-[#805615]">{supportView.banner}</p><p className="mt-2 break-words">{supportView.user.name} · {supportView.user.email ?? "No email"} · {supportView.user.schoolRole} · {supportView.user.status}</p><p className="mt-1 text-xs text-[#68776e]">Signup {when(supportView.user.signupAt)} · last login {when(supportView.user.lastLoginAt)} · consent expires {when(supportView.expiresAt)}</p></div>}
         <ul className="grid gap-2 text-sm">{data.supportConsents.slice(0, 8).map((s: any) => <li key={s.recordId} className="break-all rounded-lg bg-[#f7faf7] p-3">User #{s.targetUserId} · {s.status} · expires {when(s.expiresAt)} · {s.recordId}</li>)}</ul>
         <p className="text-xs leading-5 text-[#68776e]">The target user grants, declines or revokes from their own signed in account through the consent decision route. Admin cannot grant consent for them.</p>
       </Section>

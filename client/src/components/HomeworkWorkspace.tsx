@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import { homeworkUrgency, urgencyLabel } from "../../../shared/homeworkCore";
 
 const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const btn = "min-h-11 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const ghost = "min-h-11 rounded-xl border border-[#cfdcd2] bg-white px-4 py-2.5 text-sm font-bold text-[#17382e] disabled:opacity-50";
+const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
+const ghost = "min-h-11 rounded-md border border-[#cfdcd2] bg-white px-4 py-2.5 text-sm font-bold text-[#17382e] disabled:opacity-50";
 const note = "mt-1 text-xs leading-5 text-[#68776e]";
 const err = (e: { message: string }) => toast.error(e.message);
 
@@ -53,7 +53,7 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
   }, [data]);
 
   return (
-    <section className="min-w-0 rounded-[1.2rem] border border-[#e0e5df] bg-white p-5 shadow-sm sm:p-6" aria-label="Homework portal">
+    <section className="min-w-0 rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6" aria-label="Homework portal">
       <h3 className="font-bold text-[#17382e]">Homework portal</h3>
       <p className={note}>
         Set homework for a class. Pupils submit typed answers in the portal, parents see due work and marks for their linked ward only, and you mark with feedback here. Nothing is sent automatically.
@@ -67,7 +67,7 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
             ["Awaiting marking", data.summary.awaitingMarking],
             ["Average mark", data.summary.averagePercent !== null ? `${data.summary.averagePercent}%` : "None yet"],
           ].map(([label, value]) => (
-            <div key={String(label)} className="rounded-xl bg-[#f2faf4] px-3.5 py-3">
+            <div key={String(label)} className="rounded-md bg-[#f2faf4] px-3.5 py-3">
               <p className="text-lg font-bold text-[#17382e]">{value}</p>
               <p className="text-[11px] text-[#68776e]">{label}</p>
             </div>
@@ -115,7 +115,7 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
           const own = submissionsByHomework.get(item.id) ?? [];
           const isOpen = openId === item.id;
           return (
-            <article key={item.id} className="rounded-2xl border border-[#e2e9e3] bg-[#fbfcfa] p-4">
+            <article key={item.id} className="rounded-lg border border-[#e2e9e3] bg-[#fbfcfa] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#203c31]">{item.subjectName}: {item.title}</p>
@@ -144,7 +144,7 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
                   {own.filter(entry => entry.answer).length ? own.filter(entry => entry.answer).map(entry => {
                     const draft = marks[entry.id] ?? { score: entry.score !== null ? String(entry.score) : "", feedback: entry.feedback ?? "" };
                     return (
-                      <div key={entry.id} className="rounded-xl border border-[#e2e9e3] bg-white p-4">
+                      <div key={entry.id} className="rounded-md border border-[#e2e9e3] bg-white p-4">
                         <p className="text-xs font-bold text-[#30473b]">
                           {entry.studentName} · {entry.status === "marked" ? `Marked ${entry.score} of ${item.maxScore}` : "Awaiting marking"}{entry.late ? " · Late" : ""}{entry.parentSeenAt ? " · Parent seen" : ""}
                         </p>

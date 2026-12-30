@@ -32,7 +32,7 @@ export function AdmissionsPipeline({
   };
 
   return (
-    <section className="overflow-hidden rounded-[1.4rem] border border-[#e0e5df] bg-white shadow-[0_10px_30px_rgba(19,53,42,0.05)]">
+    <section className="overflow-hidden rounded-lg border border-[#e0e5df] bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7ebe6] px-5 py-4">
         <div>
           <p className="text-sm font-semibold text-[#20342c]">
@@ -47,7 +47,7 @@ export function AdmissionsPipeline({
           type="button"
           onClick={downloadCsv}
           disabled={!applications.length}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#dfe5df] px-3.5 py-2 text-xs font-bold text-[#315247] disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md border border-[#dfe5df] px-3.5 py-2 text-xs font-bold text-[#315247] disabled:opacity-50"
         >
           <Download className="h-3.5 w-3.5" /> Applications CSV
         </button>
@@ -69,12 +69,12 @@ export function AdmissionsPipeline({
             ].map(([label, value]) => (
               <div
                 key={String(label)}
-                className="rounded-2xl bg-[#f4f7f2] px-4 py-3"
+                className="rounded-lg bg-[#f4f7f2] px-4 py-3"
               >
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#758079]">
                   {label}
                 </p>
-                <p className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#123b31]">
+                <p className="mt-1 text-2xl font-semibold tracking-tight text-[#123b31]">
                   {value}
                 </p>
               </div>
@@ -90,7 +90,7 @@ export function AdmissionsPipeline({
                   {data.classDemand.slice(0, 6).map(item => (
                     <li
                       key={String(item.classId)}
-                      className="flex items-center justify-between rounded-xl bg-[#fbfcfa] px-3 py-2 text-xs text-[#526259]"
+                      className="flex items-center justify-between rounded-md bg-[#fbfcfa] px-3 py-2 text-xs text-[#526259]"
                     >
                       <span>{item.className}</span>
                       <strong className="text-[#123b31]">
@@ -114,7 +114,7 @@ export function AdmissionsPipeline({
                   {data.stale.slice(0, 6).map(item => (
                     <li
                       key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-xl bg-[#fff8ec] px-3 py-2 text-xs text-[#6b5636]"
+                      className="flex items-center justify-between gap-3 rounded-md bg-[#fff8ec] px-3 py-2 text-xs text-[#6b5636]"
                     >
                       <span className="min-w-0 truncate">
                         {item.applicant} · {item.applicationNo}

@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { ArrowUpRight, BookOpen, Eye, GraduationCap, Loader2, MapPin, Phone, School, Sparkles, Users } from "@/components/icons";
+import { ArrowUpRight, BookOpen, Eye, GraduationCap, Loader2, MapPin, Phone, School, Users } from "@/components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { useRoute } from "wouter";
 import { isEnzonicStagingHost } from "@/lib/hostRouting";
@@ -24,12 +24,12 @@ export function safeBrandColor(value?: string | null) {
 function SchoolEmblem({ school, logoUrl, brand, size = "md" }: { school: { name: string }; logoUrl?: string | null; brand: string; size?: "md" | "lg" }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [logoUrl]);
-  const box = size === "lg" ? "h-24 w-24 rounded-[1.75rem] text-3xl" : "h-12 w-12 rounded-2xl text-base";
-  if (logoUrl && !failed) return <img loading="lazy" decoding="async" src={logoUrl} alt={`${school.name} logo`} onError={() => setFailed(true)} className={`${box} shrink-0 border-2 border-white bg-white object-contain p-1.5 shadow-lg`} />;
-  return <span aria-label={`${school.name} emblem`} role="img" className={`relative grid ${box} shrink-0 place-items-center overflow-hidden font-black tracking-tight text-white shadow-lg ring-2 ring-white/70`} style={{ background: `linear-gradient(135deg, ${brand} 0%, #0ea5e9 55%, #8b5cf6 100%)` }}>
+  const box = size === "lg" ? "h-24 w-24 rounded-lg text-3xl" : "h-12 w-12 rounded-lg text-base";
+  if (logoUrl && !failed) return <img loading="lazy" decoding="async" src={logoUrl} alt={`${school.name} logo`} onError={() => setFailed(true)} className={`${box} shrink-0 border-2 border-white bg-white object-contain p-1.5`} />;
+  return <span aria-label={`${school.name} emblem`} role="img" className={`relative grid ${box} shrink-0 place-items-center overflow-hidden font-semibold tracking-tight text-white ring-2 ring-white/70`} style={{ background: `var(--brand,#0b2350)` }}>
     <span className="absolute -right-3 -top-3 h-10 w-10 rounded-full bg-[#f59e0b]/70" aria-hidden />
     <span className="absolute -bottom-4 -left-2 h-10 w-10 rounded-full bg-[#ec4899]/50" aria-hidden />
-    <span className="relative drop-shadow">{schoolMonogram(school.name)}</span>
+    <span className="relative">{schoolMonogram(school.name)}</span>
   </span>;
 }
 
@@ -42,7 +42,7 @@ export default function SchoolWebsite() {
 
 export function SchoolWebsitePage({ site }: { site: SiteQuery }) {
   if (site.isLoading) return <main className="grid min-h-screen place-items-center bg-[#f5f6f1]"><Loader2 className="h-6 w-6 animate-spin text-[#0f5c4f]" /></main>;
-  if (!site.data) return <main className="grid min-h-screen place-items-center bg-[#f5f6f1] p-5"><section className="max-w-md rounded-3xl border border-[#e0e5df] bg-white p-8 text-center shadow-sm"><School className="mx-auto h-7 w-7 text-[#0f5c4f]" /><h1 className="mt-4 text-xl font-semibold text-[#20342c]">School website unavailable</h1><p className="mt-2 text-sm leading-6 text-[#758079]">This school website is not published, the domain is not active, or the link is not recognised.</p></section></main>;
+  if (!site.data) return <main className="grid min-h-screen place-items-center bg-[#f5f6f1] p-5"><section className="max-w-md rounded-lg border border-[#e0e5df] bg-white p-8 text-center"><School className="mx-auto h-7 w-7 text-[#0f5c4f]" /><h1 className="mt-4 text-xl font-semibold text-[#20342c]">School website unavailable</h1><p className="mt-2 text-sm leading-6 text-[#758079]">This school website is not published, the domain is not active, or the link is not recognised.</p></section></main>;
   return <SchoolWebsiteLayout site={site.data} />;
 }
 
@@ -56,25 +56,25 @@ export function SchoolWebsiteLayout({ site, preview = false, highlightedSection 
   const brand = safeBrandColor(website.primaryColor);
   const visualTheme = website.visualTheme ?? "modern";
   const theme = visualTheme === "academic"
-    ? { shell: "bg-[#f7f5ef]", header: "border-b border-[#ded8c7] bg-[#fffdf7]/90", glow: "bg-[radial-gradient(circle_at_80%_0%,#e8dfc5_0%,transparent_36%)]" }
+    ? { shell: "bg-[#f7f5ef]", header: "border-b border-[#ded8c7] bg-[#fffdf7]/90", glow: "bg-white" }
     : visualTheme === "community"
-      ? { shell: "bg-[#faf5ee]", header: "border-b border-[#eadbc8] bg-[#fffaf4]/90", glow: "bg-[radial-gradient(circle_at_85%_5%,#f3d2aa_0%,transparent_38%)]" }
-      : { shell: "bg-[#f5f7f4]", header: "border-b border-[#dce7df] bg-white/90", glow: "bg-[radial-gradient(circle_at_78%_0%,#d9eee5_0%,transparent_38%)]" };
+      ? { shell: "bg-[#faf5ee]", header: "border-b border-[#eadbc8] bg-[#fffaf4]/90", glow: "bg-white" }
+      : { shell: "bg-[#f5f7f4]", header: "border-b border-[#dce7df] bg-white/90", glow: "bg-white" };
   const previewOutline = (section: WebsitePreviewSection) =>
     preview && highlightedSection === section
-      ? "rounded-2xl ring-2 ring-[#e1a62d] ring-offset-4 ring-offset-[#f5f7f4] shadow-[0_0_0_5px_rgba(225,166,45,.14)]"
+      ? "rounded-lg ring-2 ring-[#e1a62d] ring-offset-4 ring-offset-[#f5f7f4]"
       : "";
   const admissionAction = admissionsUrl
     ? preview
-      ? <span className="inline-flex items-center gap-1 rounded-full px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-black/10" style={{ background: `linear-gradient(90deg, ${brand}, #0284c7)` }}>Apply now <ArrowUpRight className="h-4 w-4" /></span>
-      : <a className="inline-flex items-center gap-1 rounded-full px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-black/10 transition hover:-translate-y-0.5" style={{ backgroundColor: brand }} href={admissionsUrl}>Apply now <ArrowUpRight className="h-4 w-4" /></a>
+      ? <span className="inline-flex items-center gap-1 rounded-md px-5 py-2.5 text-sm font-bold text-white " style={{ background: `var(--brand,#0b2350)` }}>Apply now <ArrowUpRight className="h-4 w-4" /></span>
+      : <a className="inline-flex items-center gap-1 rounded-md px-5 py-2.5 text-sm font-bold text-white  transition" style={{ backgroundColor: brand }} href={admissionsUrl}>Apply now <ArrowUpRight className="h-4 w-4" /></a>
     : null;
 
   return <main className={`school-public-site min-h-full overflow-hidden text-[#15201c] ${theme.shell}`} data-visual-theme={visualTheme}>
     {preview && <div className="flex items-center justify-center gap-2 border-b border-[#d9e6dc] bg-[#edf6ef] px-4 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#276144]"><Eye className="h-3.5 w-3.5" />Live draft preview — not yet public</div>}
 
-    <header className={`sticky top-0 z-20 backdrop-blur-xl ${theme.header}`}>
-      <div aria-hidden className="h-1.5" style={{ background: `linear-gradient(90deg, ${brand}, #0ea5e9, #8b5cf6, #ec4899, #f59e0b)` }} />
+    <header className={`sticky top-0 z-20 ${theme.header}`}>
+      <div aria-hidden className="h-1.5" style={{ background: `var(--brand,#0b2350)` }} />
       <div className={`mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-4 sm:px-8 ${previewOutline("brand")}`} data-preview-section="brand">
         <a href="#top" className="flex min-w-0 items-center gap-3">
           <SchoolEmblem school={school} logoUrl={website.logoUrl} brand={brand} />
@@ -89,33 +89,33 @@ export function SchoolWebsiteLayout({ site, preview = false, highlightedSection 
       </div>
     </header>
 
-    <section id="top" className={`relative isolate overflow-hidden text-white ${previewOutline("hero")}`} data-preview-section="hero" style={{ background: `radial-gradient(circle at 88% -10%, rgba(245,158,11,.55), transparent 34%), radial-gradient(circle at 8% 110%, rgba(236,72,153,.45), transparent 38%), linear-gradient(125deg, ${brand} 0%, #075985 48%, #5b21b6 100%)` }}>
-      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-25" style={{ backgroundImage: "radial-gradient(rgba(255,255,255,.75) 1.2px, transparent 1.2px)", backgroundSize: "26px 26px" }} />
+    <section id="top" className={`relative isolate overflow-hidden text-white ${previewOutline("hero")}`} data-preview-section="hero" style={{ backgroundColor: brand }}>
+      
       <div aria-hidden className="pointer-events-none absolute -right-24 top-16 h-72 w-72 rounded-full border-[28px] border-white/10" />
       <div aria-hidden className="pointer-events-none absolute -left-16 bottom-10 h-44 w-44 rounded-full bg-[#f59e0b]/25 blur-2xl" />
       <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-12 sm:px-8 sm:pb-24 sm:pt-20 lg:grid-cols-[.9fr_1.1fr] lg:gap-16">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-white shadow-sm backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5 text-[#fcd34d]" />
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-white">
+            
             {visualTheme === "academic" ? "Education with purpose" : visualTheme === "community" ? "Together, we grow" : "Welcome to our school"}
           </p>
-          <h1 className="mt-6 max-w-4xl text-4xl font-bold leading-[1.02] tracking-[-.04em] text-white drop-shadow-sm sm:text-6xl lg:text-[4.6rem]">
-            {website.headline || `${school.name}: learning for a brighter future.`}
+          <h1 className="mt-6 max-w-4xl text-4xl font-bold leading-[1.02] tracking-[-.04em] text-white sm:text-5xl">
+            {website.headline || `${school.name}: official school website.`}
           </h1>
           <p className="mt-7 max-w-2xl text-base leading-8 text-white/90 sm:text-lg">
-            {website.introduction || "A school community focused on meaningful learning, confident young people, and a thoughtful foundation for the future."}
+            {website.introduction || "Admissions, programmes and contact details for parents and pupils."}
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             {admissionAction}
-            <a href="#about" className="rounded-full border border-white/40 bg-white px-5 py-2.5 text-sm font-bold text-[#173a30] shadow-lg transition hover:-translate-y-0.5">Explore the school</a>
+            <a href="#about" className="rounded-md border border-white/40 bg-white px-5 py-2.5 text-sm font-bold text-[#173a30] transition">Explore the school</a>
           </div>
         </div>
         <div className="relative">
-          {website.heroUrl && <div className="relative"><img loading="lazy" decoding="async" src={website.heroUrl} alt="School-provided website hero" className="aspect-[4/3] w-full rounded-[2rem] border-8 border-white object-cover shadow-2xl" /><div className="absolute -bottom-5 left-5"><SchoolEmblem school={school} logoUrl={website.logoUrl} brand={brand} size="lg" /></div></div>}
-          {!website.heroUrl && <div className="relative min-h-[380px] overflow-hidden rounded-[2rem] border-4 border-white/70 p-8 text-white shadow-2xl" style={{ background: "linear-gradient(150deg, rgba(255,255,255,.22), rgba(255,255,255,.06))" }}>
+          {website.heroUrl && <div className="relative"><img loading="lazy" decoding="async" src={website.heroUrl} alt="School-provided website hero" className="aspect-[4/3] w-full rounded-lg border-8 border-white object-cover" /><div className="absolute -bottom-5 left-5"><SchoolEmblem school={school} logoUrl={website.logoUrl} brand={brand} size="lg" /></div></div>}
+          {!website.heroUrl && <div className="relative min-h-[380px] overflow-hidden rounded-lg border-4 border-white/70 p-8 text-white" style={{ backgroundColor: brand }}>
             <div aria-hidden className="absolute -right-14 -top-14 h-56 w-56 rounded-full bg-[#f59e0b]/70" />
             <div aria-hidden className="absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-[#ec4899]/50" />
-            <div aria-hidden className="absolute right-24 top-32 h-24 w-24 rotate-12 rounded-[2rem] bg-[#38bdf8]/60" />
+            <div aria-hidden className="absolute right-24 top-32 h-24 w-24 rotate-12 rounded-lg bg-[#38bdf8]/60" />
             <div className="relative flex min-h-[320px] flex-col">
               <SchoolEmblem school={school} logoUrl={website.logoUrl} brand={brand} size="lg" />
               <div className="mt-auto">
@@ -143,10 +143,10 @@ export function SchoolWebsiteLayout({ site, preview = false, highlightedSection 
 
     {website.websiteContent?.about && <section className={`border-t border-[#e0e7e1] bg-white/80 ${previewOutline("about")}`} data-preview-section="about"><div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-24"><p className="text-[10px] font-bold uppercase tracking-[.18em]" style={{ color: brand }}>About the school</p><h2 className="mt-3 text-3xl font-semibold tracking-[-.045em] text-[#1c3028]">What this school stands for</h2><p className="mt-6 max-w-4xl whitespace-pre-line text-base leading-8 text-[#5f6d66]">{website.websiteContent.about}</p></div></section>}
     {website.websiteContent?.principalMessage && <section className={`border-t border-[#e0e7e1] bg-[#f8faf7] ${previewOutline("principal")}`} data-preview-section="principal"><div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-24"><p className="text-[10px] font-bold uppercase tracking-[.18em]" style={{ color: brand }}>A message from school leadership</p><blockquote className="mt-5 max-w-4xl text-2xl font-medium leading-10 tracking-[-.025em] text-[#24372f] sm:text-3xl">“{website.websiteContent.principalMessage}”</blockquote>{website.websiteContent.principalName && <p className="mt-6 text-sm font-bold text-[#31463d]">{website.websiteContent.principalName}{website.websiteContent.principalTitle ? `, ${website.websiteContent.principalTitle}` : ""}</p>}</div></section>}
-    {!!website.websiteContent?.programmes?.length && <section className={`border-t border-[#e0e7e1] bg-white ${previewOutline("programmes")}`} data-preview-section="programmes"><div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24"><p className="text-[10px] font-bold uppercase tracking-[.18em]" style={{ color: brand }}>Academics & programmes</p><h2 className="mt-3 text-3xl font-semibold tracking-[-.045em] text-[#1c3028]">What learners can explore</h2><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{website.websiteContent.programmes.map((programme, index) => { const accent = ACCENTS[index % ACCENTS.length]; return <div key={programme + index} className="overflow-hidden rounded-2xl border border-[#e0e7e1] bg-white shadow-sm"><div aria-hidden className="h-2" style={{ background: `linear-gradient(90deg, ${accent}, ${ACCENTS[(index + 2) % ACCENTS.length]})` }} /><div className="p-6"><span className="inline-grid h-9 w-9 place-items-center rounded-full text-xs font-black text-white" style={{ backgroundColor: accent }}>{index + 1}</span><p className="mt-5 text-lg font-semibold leading-7 text-[#2b4036]">{programme}</p></div></div>; })}</div></div></section>}
-    {!!website.websiteContent?.faqs?.length && <section className={`border-t border-[#e0e7e1] bg-[#f8faf7] ${previewOutline("faqs")}`} data-preview-section="faqs"><div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-24"><p className="text-[10px] font-bold uppercase tracking-[.18em]" style={{ color: brand }}>Questions families ask</p><div className="mt-8 divide-y divide-[#dfe7e1] rounded-2xl border border-[#dfe7e1] bg-white">{website.websiteContent.faqs.map((faq, index) => <details key={faq.question + index} className="p-5"><summary className="cursor-pointer text-sm font-bold text-[#2b4036]">{faq.question}</summary><p className="mt-3 max-w-3xl text-sm leading-7 text-[#65736c]">{faq.answer}</p></details>)}</div></div></section>}
+    {!!website.websiteContent?.programmes?.length && <section className={`border-t border-[#e0e7e1] bg-white ${previewOutline("programmes")}`} data-preview-section="programmes"><div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24"><p className="text-[10px] font-bold uppercase tracking-[.18em]" style={{ color: brand }}>Academics & programmes</p><h2 className="mt-3 text-3xl font-semibold tracking-[-.045em] text-[#1c3028]">What learners can explore</h2><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{website.websiteContent.programmes.map((programme, index) => { const accent = ACCENTS[index % ACCENTS.length]; return <div key={programme + index} className="overflow-hidden rounded-lg border border-[#e0e7e1] bg-white"><div aria-hidden className="h-2" style={{ background: `var(--brand,#0b2350) % ACCENTS.length]})` }} /><div className="p-6"><span className="inline-grid h-9 w-9 place-items-center rounded-full text-xs font-semibold text-white" style={{ backgroundColor: accent }}>{index + 1}</span><p className="mt-5 text-lg font-semibold leading-7 text-[#2b4036]">{programme}</p></div></div>; })}</div></div></section>}
+    {!!website.websiteContent?.faqs?.length && <section className={`border-t border-[#e0e7e1] bg-[#f8faf7] ${previewOutline("faqs")}`} data-preview-section="faqs"><div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-24"><p className="text-[10px] font-bold uppercase tracking-[.18em]" style={{ color: brand }}>Questions families ask</p><div className="mt-8 divide-y divide-[#dfe7e1] rounded-lg border border-[#dfe7e1] bg-white">{website.websiteContent.faqs.map((faq, index) => <details key={faq.question + index} className="p-5"><summary className="cursor-pointer text-sm font-bold text-[#2b4036]">{faq.question}</summary><p className="mt-3 max-w-3xl text-sm leading-7 text-[#65736c]">{faq.answer}</p></details>)}</div></div></section>}
     <section id="admissions" className={`mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 ${previewOutline("admissions")}`} data-preview-section="admissions">
-      <div className="grid overflow-hidden rounded-[2rem] text-white shadow-[0_30px_80px_rgba(17,45,36,.25)] lg:grid-cols-[1fr_.8fr]" style={{ background: `linear-gradient(125deg, ${brand} 0%, #075985 55%, #7c2d12 130%)` }}>
+      <div className="grid overflow-hidden rounded-lg text-white lg:grid-cols-[1fr_.8fr]" style={{ background: `var(--brand,#0b2350)` }}>
         <div className="p-8 sm:p-12 lg:p-16">
           <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#fde68a]">Admissions</p>
           <h2 className="mt-4 max-w-2xl text-4xl font-semibold tracking-[-.055em] sm:text-5xl">A clear route from enquiry to enrolment.</h2>
@@ -168,9 +168,9 @@ export function SchoolWebsiteLayout({ site, preview = false, highlightedSection 
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-14 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
         <div><p className="text-[10px] font-bold uppercase tracking-[.18em]" style={{ color: brand }}>Visit or contact us</p><h2 className="mt-3 text-3xl font-semibold tracking-[-.045em] text-[#1c3028]">Start a conversation with {school.name}.</h2></div>
         <div className="grid gap-3 text-sm text-[#536159] sm:grid-cols-2">
-          {website.campusLocation && <span className="rounded-2xl border border-[#dce7df] bg-white px-4 py-3">{website.campusLocation}</span>}
-          {website.contactPhone && <a href={`tel:${website.contactPhone}`} className="rounded-2xl border border-[#dce7df] bg-white px-4 py-3 font-semibold">{website.contactPhone}</a>}
-          {website.contactEmail && <a href={`mailto:${website.contactEmail}`} className="rounded-2xl border border-[#dce7df] bg-white px-4 py-3 font-semibold">{website.contactEmail}</a>}
+          {website.campusLocation && <span className="rounded-lg border border-[#dce7df] bg-white px-4 py-3">{website.campusLocation}</span>}
+          {website.contactPhone && <a href={`tel:${website.contactPhone}`} className="rounded-lg border border-[#dce7df] bg-white px-4 py-3 font-semibold">{website.contactPhone}</a>}
+          {website.contactEmail && <a href={`mailto:${website.contactEmail}`} className="rounded-lg border border-[#dce7df] bg-white px-4 py-3 font-semibold">{website.contactEmail}</a>}
         </div>
       </div>
     </section>
@@ -186,4 +186,4 @@ function Feature({ title, text }: { title: string; text: string }) {
   return <div><p className="text-sm font-semibold">{title}</p><p className="mt-1 text-sm leading-6 text-white/55">{text}</p></div>;
 }
 
-function Info({ icon: Icon, label, value, highlighted = "", section, accent = "#0ea5e9" }: { icon: typeof School; label: string; value: string; highlighted?: string; section?: WebsitePreviewSection; accent?: string }) { return <div className={`overflow-hidden rounded-2xl border border-[#e0e5df] bg-white shadow-sm ${highlighted}`} data-preview-section={section}><div aria-hidden className="h-1.5" style={{ background: `linear-gradient(90deg, ${accent}, #f59e0b)` }} /><div className="p-5"><span className="grid h-10 w-10 place-items-center rounded-xl text-white shadow" style={{ backgroundColor: accent }}><Icon className="h-5 w-5" /></span><p className="mt-4 text-[10px] font-bold uppercase tracking-[.13em] text-[#7a847e]">{label}</p><p className="mt-1 break-words text-sm font-bold text-[#24372f]">{value}</p></div></div>; }
+function Info({ icon: Icon, label, value, highlighted = "", section, accent = "#0ea5e9" }: { icon: typeof School; label: string; value: string; highlighted?: string; section?: WebsitePreviewSection; accent?: string }) { return <div className={`overflow-hidden rounded-lg border border-[#e0e5df] bg-white ${highlighted}`} data-preview-section={section}><div aria-hidden className="h-1.5" style={{ background: `var(--brand,#0b2350)` }} /><div className="p-5"><span className="grid h-10 w-10 place-items-center rounded-md text-white shadow" style={{ backgroundColor: accent }}><Icon className="h-5 w-5" /></span><p className="mt-4 text-[10px] font-bold uppercase tracking-[.13em] text-[#7a847e]">{label}</p><p className="mt-1 break-words text-sm font-bold text-[#24372f]">{value}</p></div></div>; }

@@ -75,7 +75,7 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
   });
 
   return (
-    <section className="rounded-2xl border border-[#dfe5df] bg-white p-4 sm:p-6">
+    <section className="rounded-lg border border-[#dfe5df] bg-white p-4 sm:p-6">
       <div>
         <h2 className="text-lg font-bold text-[#17382e]">Reunion manager</h2>
         <p className="mt-1 max-w-2xl text-sm text-[#62726a]">
@@ -106,7 +106,7 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
               ["Checked in", data.summary.checkedIn],
               ["Expected ticket value", naira(data.summary.expectedTicketValueNgn)],
             ].map(([title, value]) => (
-              <div key={String(title)} className="rounded-xl bg-[#f4f7f4] p-3">
+              <div key={String(title)} className="rounded-md bg-[#f4f7f4] p-3">
                 <p className="text-xl font-bold text-[#17382e]">{value}</p>
                 <p className="text-xs font-semibold text-[#62726a]">{title}</p>
               </div>
@@ -115,7 +115,7 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
           <p className="mt-3 text-xs text-[#62726a]">{data.summary.note}</p>
 
           <form
-            className="mt-5 rounded-xl bg-[#f4f7f4] p-4"
+            className="mt-5 rounded-md bg-[#f4f7f4] p-4"
             onSubmit={event => {
               event.preventDefault();
               saveEvent.mutate({
@@ -195,7 +195,7 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
           ) : (
             <div className="mt-4 grid gap-3">
               {data.events.map((event: any) => (
-                <article key={event.eventId} className="rounded-xl border border-[#e3eae4] p-4">
+                <article key={event.eventId} className="rounded-md border border-[#e3eae4] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="font-bold text-[#17382e]">{event.title}</h3>
@@ -240,7 +240,7 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
           )}
 
           {openEvent ? (
-            <div className="mt-5 rounded-xl bg-[#f4f7f4] p-4">
+            <div className="mt-5 rounded-md bg-[#f4f7f4] p-4">
               <h3 className="font-bold text-[#17382e]">Guest list: {openEvent.title}</h3>
               <p className="mt-1 text-xs text-[#62726a]">
                 Invite links open manually with the message ready, only for alumni who gave consent.
