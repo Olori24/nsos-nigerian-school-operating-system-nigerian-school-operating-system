@@ -76,33 +76,33 @@ export function GuardianPortalOnboardingChecklist({ data }: { data?: GuardianPor
   const completionPercent = Math.round((completedCount / steps.length) * 100);
 
   return (
-    <section aria-label="Guardian portal onboarding" className="overflow-hidden rounded-lg border border-[#cfe2d3] bg-[#f7fcf7]">
-      <div className="grid gap-4 border-b border-[#dceadf] bg-white px-5 py-5 sm:grid-cols-[1fr_auto] sm:items-center sm:px-6">
+    <section aria-label="Guardian portal onboarding" className="overflow-hidden rounded-lg border border-[#cbe6dd] bg-[#f7fcfa]">
+      <div className="grid gap-4 border-b border-[#d9ede6] bg-white px-5 py-5 sm:grid-cols-[1fr_auto] sm:items-center sm:px-6">
         <div className="flex gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#0f5c4f] text-white"><ShieldCheck className="h-5 w-5" /></span>
           <div>
-            <p className="text-sm font-semibold text-[#1d4031]">First steps in your guardian portal</p>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#5c7668]">This read-only guide uses the information already shared with your verified portal. It never creates or changes a learner, guardian, fee, or school update.</p>
+            <p className="text-sm font-semibold text-[#104d39]">First steps in your guardian portal</p>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#4e6384]">This read-only guide uses the information already shared with your verified portal. It never creates or changes a learner, guardian, fee, or school update.</p>
           </div>
         </div>
-        <div className="rounded-md border border-[#d1e3d4] bg-white/85 px-3 py-2 text-right">
-          <p className="mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#4f7864]">Portal readiness</p>
-          <p className="mt-0.5 text-sm font-bold text-[#1b4d39]">{completedCount} of {steps.length} available · {completionPercent}%</p>
+        <div className="rounded-md border border-[#cde7de] bg-white/85 px-3 py-2 text-right">
+          <p className="mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#2a9d77]">Portal readiness</p>
+          <p className="mt-0.5 text-sm font-bold text-[#12563f]">{completedCount} of {steps.length} available · {completionPercent}%</p>
         </div>
       </div>
-      <div className="grid divide-y divide-[#e4eee5]">
+      <div className="grid divide-y divide-[#e0f2ec]">
         {steps.map((step, index) => {
           const Icon = step.icon;
           return <div key={step.id} className="flex gap-3 px-5 py-4 sm:px-6">
-            <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-md ${step.complete ? "bg-[#def0e2] text-[#176145]" : "bg-[#f1f4f0] text-[#718178]"}`}><Icon className="h-4 w-4" /></span>
+            <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-md ${step.complete ? "bg-[#ddf1ea] text-[#176145]" : "bg-[#edf7f4] text-[#5a7298]"}`}><Icon className="h-4 w-4" /></span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7b8c82]">Step {index + 1}</span>
-                <p className="text-sm font-semibold text-[#294539]">{step.title}</p>
+                <span className="mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#637ca4]">Step {index + 1}</span>
+                <p className="text-sm font-semibold text-[#135b43]">{step.title}</p>
               </div>
-              <p className="mt-1 text-xs leading-5 text-[#66796e]">{step.detail}</p>
+              <p className="mt-1 text-xs leading-5 text-[#53698c]">{step.detail}</p>
             </div>
-            <span className={`inline-flex h-fit shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${step.complete ? "bg-[#e2f2e5] text-[#176145]" : "bg-[#f1f3f0] text-[#64746b]"}`}>{step.complete ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}{step.status}</span>
+            <span className={`inline-flex h-fit shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${step.complete ? "bg-[#e1f3ed] text-[#176145]" : "bg-[#eef5f3] text-[#506588]"}`}>{step.complete ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}{step.status}</span>
           </div>;
         })}
       </div>

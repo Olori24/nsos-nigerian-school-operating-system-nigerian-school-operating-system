@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { alumniCsv, filterAlumni } from "../../../shared/alumniCore";
 
-const input = "min-h-11 w-full rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const label = "grid gap-1.5 text-xs font-semibold text-[#43534c]";
+const input = "min-h-11 w-full rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
+const label = "grid gap-1.5 text-xs font-semibold text-[#183f7e]";
 
 type Draft = {
   email: string; phone: string; city: string; country: string;
@@ -69,11 +69,11 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
   };
 
   return (
-    <section className="rounded-lg border border-[#dfe5df] bg-white p-4 sm:p-6">
+    <section className="rounded-lg border border-[#dde7e4] bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#17382e]">Alumni register</h2>
-          <p className="mt-1 max-w-2xl text-sm text-[#62726a]">
+          <h2 className="text-lg font-bold text-[#0d4230]">Alumni register</h2>
+          <p className="mt-1 max-w-2xl text-sm text-[#4e6486]">
             Approved graduates appear here automatically, grouped by graduation year. Keep contact details
             current, record consent, and build reunion or mentoring lists. Nothing sends automatically.
           </p>
@@ -99,11 +99,11 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
       </div>
 
       {!canManage ? (
-        <p className="mt-4 rounded-lg bg-[#f1f4f0] p-4 text-sm text-[#43534c]">
+        <p className="mt-4 rounded-lg bg-[#edf7f4] p-4 text-sm text-[#183f7e]">
           Alumni contact details are private. Only the school owner and administrators can open the register.
         </p>
       ) : overview.isLoading ? (
-        <p className="mt-4 text-sm text-[#62726a]">Loading alumni register...</p>
+        <p className="mt-4 text-sm text-[#4e6486]">Loading alumni register...</p>
       ) : overview.isError ? (
         <p className="mt-4 rounded-lg bg-[#fdecea] p-4 text-sm text-[#8c352d]">{overview.error.message}</p>
       ) : data ? (
@@ -116,28 +116,28 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
               ["Outreach ready", data.summary.outreachReady],
               ["Missing contact", data.summary.missingContact],
             ].map(([title, value]) => (
-              <div key={String(title)} className="rounded-md bg-[#f4f7f4] p-3">
-                <p className="text-2xl font-bold text-[#17382e]">{value}</p>
-                <p className="text-xs font-semibold text-[#62726a]">{title}</p>
+              <div key={String(title)} className="rounded-md bg-[#f2f9f7] p-3">
+                <p className="text-2xl font-bold text-[#0d4230]">{value}</p>
+                <p className="text-xs font-semibold text-[#4e6486]">{title}</p>
               </div>
             ))}
           </div>
           {data.summary.cohorts.length ? (
             <div className="mt-3 flex flex-wrap gap-2" aria-label="Graduation year cohorts">
-              <button type="button" onClick={() => setYear("")} className={`min-h-9 rounded-full px-3 text-xs font-semibold ${year === "" ? "bg-[#0f5c4f] text-white" : "bg-[#eef1ef] text-[#43534c]"}`}>All years</button>
+              <button type="button" onClick={() => setYear("")} className={`min-h-9 rounded-full px-3 text-xs font-semibold ${year === "" ? "bg-[#0f5c4f] text-white" : "bg-[#ecf3f1] text-[#183f7e]"}`}>All years</button>
               {data.summary.cohorts.map(cohort => (
                 <button
                   key={cohort.year}
                   type="button"
                   onClick={() => setYear(String(cohort.year))}
-                  className={`min-h-9 rounded-full px-3 text-xs font-semibold ${year === String(cohort.year) ? "bg-[#0f5c4f] text-white" : "bg-[#eef1ef] text-[#43534c]"}`}
+                  className={`min-h-9 rounded-full px-3 text-xs font-semibold ${year === String(cohort.year) ? "bg-[#0f5c4f] text-white" : "bg-[#ecf3f1] text-[#183f7e]"}`}
                 >
                   Class of {cohort.year} · {cohort.count}
                 </button>
               ))}
             </div>
           ) : null}
-          <p className="mt-3 text-xs text-[#62726a]">{data.summary.note}</p>
+          <p className="mt-3 text-xs text-[#4e6486]">{data.summary.note}</p>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <label className={label}>Search alumni
@@ -164,40 +164,40 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
               No alumni yet. Approve a graduation batch in the graduation engine above and graduates appear here automatically.
             </p>
           ) : !rows.length ? (
-            <p className="mt-4 text-sm text-[#62726a]">No alumni match this search and filter.</p>
+            <p className="mt-4 text-sm text-[#4e6486]">No alumni match this search and filter.</p>
           ) : (
             <div className="mt-4 grid gap-3">
               {rows.map((row: any) => (
-                <article key={row.studentId} className="rounded-md border border-[#e3eae4] p-4">
+                <article key={row.studentId} className="rounded-md border border-[#ddf0ea] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-bold text-[#17382e]">{row.name}</h3>
-                      <p className="text-xs text-[#62726a]">
+                      <h3 className="font-bold text-[#0d4230]">{row.name}</h3>
+                      <p className="text-xs text-[#4e6486]">
                         {row.admissionNo}
                         {row.graduationYear ? ` · Class of ${row.graduationYear}` : ""}
                         {row.className ? ` · ${row.className}` : ""}
                         {row.sessionName ? ` · ${row.sessionName}` : ""}
                         {row.classification ? ` · ${row.classification}` : ""}
                       </p>
-                      <p className="mt-1 text-xs text-[#62726a]">{row.sourceNote}</p>
-                      {row.certificateReference ? <p className="text-xs text-[#62726a]">Certificate: {row.certificateReference}{row.certificateReady === false ? " · withheld for clearance" : ""}</p> : null}
+                      <p className="mt-1 text-xs text-[#4e6486]">{row.sourceNote}</p>
+                      {row.certificateReference ? <p className="text-xs text-[#4e6486]">Certificate: {row.certificateReference}{row.certificateReady === false ? " · withheld for clearance" : ""}</p> : null}
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                      <span className={`rounded-full px-2.5 py-1 ${row.completeness.outreachReady ? "bg-[#e7f4ec] text-[#176145]" : "bg-[#eef1ef] text-[#52635a]"}`}>
+                      <span className={`rounded-full px-2.5 py-1 ${row.completeness.outreachReady ? "bg-[#e6f5f0] text-[#176145]" : "bg-[#ecf3f1] text-[#435572]"}`}>
                         {row.completeness.outreachReady ? "Outreach ready" : row.profile.consentContact ? "Consent, no contact" : "No consent"}
                       </span>
-                      <span className="rounded-full bg-[#f1f4f0] px-2.5 py-1 text-[#43534c]">Profile {row.completeness.percent}%</span>
+                      <span className="rounded-full bg-[#edf7f4] px-2.5 py-1 text-[#183f7e]">Profile {row.completeness.percent}%</span>
                     </div>
                   </div>
-                  <p className="mt-2 text-sm text-[#43534c]">
+                  <p className="mt-2 text-sm text-[#183f7e]">
                     {[row.profile.occupation, row.profile.institution, row.profile.city, row.profile.country].filter(Boolean).join(" · ") || "Occupation and location not recorded yet."}
                   </p>
-                  <p className="text-xs text-[#62726a]">
+                  <p className="text-xs text-[#4e6486]">
                     {row.profile.email || "No email"} · {row.profile.phone || "No phone"}
                     {row.contactSource === "pupil_record_hint" ? " · from pupil record, confirm with the alumnus" : ""}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => openEditor(row)} className="min-h-10 rounded-lg bg-[#123b31] px-3 text-sm font-semibold text-white">
+                    <button type="button" onClick={() => openEditor(row)} className="min-h-10 rounded-lg bg-[#0d402f] px-3 text-sm font-semibold text-white">
                       {selectedId === row.studentId ? "Editing profile" : "Edit contact profile"}
                     </button>
                     {row.completeness.outreachReady && row.profile.whatsapp ? (
@@ -218,14 +218,14 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
 
           {selected ? (
             <form
-              className="mt-5 rounded-md bg-[#f4f7f4] p-4"
+              className="mt-5 rounded-md bg-[#f2f9f7] p-4"
               onSubmit={event => {
                 event.preventDefault();
                 save.mutate({ schoolId, studentId: selected.studentId, profile: draft });
               }}
             >
-              <h3 className="font-bold text-[#17382e]">Contact profile: {selected.name}</h3>
-              <p className="mt-1 text-xs text-[#62726a]">
+              <h3 className="font-bold text-[#0d4230]">Contact profile: {selected.name}</h3>
+              <p className="mt-1 text-xs text-[#4e6486]">
                 Record only details the alumnus gave the school. Consent to contact is required before any
                 outreach list or message link. Directory listing is separate and needs contact consent first.
               </p>
@@ -252,7 +252,7 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
                   <textarea className={`${input} min-h-20 py-2`} value={draft.notes} onChange={event => setDraft({ ...draft, notes: event.target.value })} placeholder="Mentoring interest, reunion committee, preferred contact time" />
                 </label>
               </div>
-              <div className="mt-3 grid gap-2 text-sm text-[#43534c]">
+              <div className="mt-3 grid gap-2 text-sm text-[#183f7e]">
                 <label className="flex min-h-11 items-center gap-2">
                   <input type="checkbox" className="h-5 w-5" checked={draft.consentContact} onChange={event => setDraft({ ...draft, consentContact: event.target.checked, consentDirectory: event.target.checked ? draft.consentDirectory : false })} />
                   Alumnus gave consent for the school to contact them
@@ -266,7 +266,7 @@ export function AlumniRegister({ schoolId, role }: { schoolId: number; role: str
                 <button type="submit" disabled={save.isPending} className="min-h-11 rounded-lg bg-[#0f5c4f] px-4 text-sm font-semibold text-white disabled:opacity-60">
                   {save.isPending ? "Saving..." : "Save alumni profile"}
                 </button>
-                <button type="button" onClick={() => setSelectedId(null)} className="min-h-11 rounded-lg border border-[#cbd8ce] px-4 text-sm font-semibold text-[#43534c]">
+                <button type="button" onClick={() => setSelectedId(null)} className="min-h-11 rounded-lg border border-[#c6ddd5] px-4 text-sm font-semibold text-[#183f7e]">
                   Close editor
                 </button>
               </div>

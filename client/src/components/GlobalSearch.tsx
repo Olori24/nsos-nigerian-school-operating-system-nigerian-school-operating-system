@@ -41,13 +41,13 @@ export function GlobalSearch({ role, onOpen }: { role: FeatureRole; onOpen: (fea
           <span className="block truncate text-[15px] font-bold text-[#0b2350] dark:text-white">Search School OS</span>
           <span className="block truncate text-xs text-[#4d6076] dark:text-[#c9d5ec]">Fees, students, results, admissions, reports...</span>
         </span>
-        <kbd className="hidden shrink-0 rounded-md border border-[#e5e0d2] bg-[#fbf8f1] px-2 py-1 font-mono text-[11px] font-bold text-[#7a5410] sm:block dark:border-[#46618f] dark:bg-[#07162f] dark:text-[#f0cd78]">Ctrl K</kbd>
+        <kbd className="hidden shrink-0 rounded-md border border-[#d0d9e7] bg-[#fbf8f1] px-2 py-1 font-mono text-[11px] font-bold text-[#7a5410] sm:block dark:border-[#46618f] dark:bg-[#07162f] dark:text-[#f0cd78]">Ctrl K</kbd>
       </button>
 
       {open && (
         <div className="fixed inset-0 z-[90] flex items-start justify-center bg-[#07162f]/70 p-3 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 sm:pt-20" role="dialog" aria-modal="true" aria-label="Search School OS" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
           <div className="hc-menu-morph w-full max-w-2xl overflow-hidden rounded-lg border border-[#d8b45a]/50 bg-[#fbf8f1] dark:bg-[#0d2247]">
-            <label className="flex min-h-16 items-center gap-3 border-b border-[#e5e0d2] bg-white px-4 dark:border-[#2c4774] dark:bg-[#0a1d3d] sm:px-5">
+            <label className="flex min-h-16 items-center gap-3 border-b border-[#d0d9e7] bg-white px-4 dark:border-[#2c4774] dark:bg-[#0a1d3d] sm:px-5">
               <Search className="h-6 w-6 shrink-0 text-[#0b6b4f] dark:text-[#6ee7b7]" aria-hidden="true" />
               <span className="sr-only">Search features</span>
               <input ref={inputRef} value={query} role="combobox" aria-expanded="true" aria-controls="global-search-results" aria-activedescendant={results[active] ? `global-search-${results[active].id}` : undefined}
@@ -66,7 +66,7 @@ export function GlobalSearch({ role, onOpen }: { role: FeatureRole; onOpen: (fea
             {!query && (
               <div className="flex flex-wrap items-center gap-2 px-4 pt-4 sm:px-5">
                 <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7a5410] dark:text-[#f0cd78]">Popular</span>
-                {POPULAR.map(term => <button key={term} type="button" onClick={() => setQuery(term)} className="min-h-9 rounded-full border border-[#e5e0d2] bg-white px-3 text-xs font-bold text-[#0b2350] hover:border-[#d8b45a] dark:border-[#46618f] dark:bg-[#07162f] dark:text-white">{term}</button>)}
+                {POPULAR.map(term => <button key={term} type="button" onClick={() => setQuery(term)} className="min-h-9 rounded-full border border-[#d0d9e7] bg-white px-3 text-xs font-bold text-[#0b2350] hover:border-[#d8b45a] dark:border-[#46618f] dark:bg-[#07162f] dark:text-white">{term}</button>)}
               </div>
             )}
 
@@ -76,7 +76,7 @@ export function GlobalSearch({ role, onOpen }: { role: FeatureRole; onOpen: (fea
               {results.map((feature, index) => (
                 <button key={feature.id} id={`global-search-${feature.id}`} role="option" aria-selected={index === active} type="button" onMouseEnter={() => setActive(index)} onClick={() => choose(feature)}
                   className={`flex w-full items-start gap-3 rounded-lg p-4 text-left transition ${index === active ? "bg-[#0b2350] text-white" : "bg-white text-[#0b2350] hover:bg-[#fff8e6] dark:bg-[#07162f] dark:text-white dark:hover:bg-[#12315f]"}`}>
-                  <span className={`mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${index === active ? "bg-[#f0cd78] text-[#0b2350]" : "bg-[#dff3e8] text-[#073d2c] dark:bg-[#0e3a2e] dark:text-[#6ee7b7]"}`}>{feature.category}</span>
+                  <span className={`mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${index === active ? "bg-[#f0cd78] text-[#0b2350]" : "bg-[#e0f2ec] text-[#073d2c] dark:bg-[#0e3a2e] dark:text-[#6ee7b7]"}`}>{feature.category}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-semibold leading-6">{feature.name}</span>
                     <span className={`mt-0.5 block text-sm leading-6 ${index === active ? "text-[#dbeafe]" : "text-[#4d6076] dark:text-[#c9d5ec]"}`}>{feature.plain}</span>
@@ -92,7 +92,7 @@ export function GlobalSearch({ role, onOpen }: { role: FeatureRole; onOpen: (fea
                 </div>
               )}
             </div>
-            <p className="hidden border-t border-[#e5e0d2] px-5 py-3 text-xs text-[#4d6076] dark:border-[#2c4774] dark:text-[#c9d5ec] sm:block">Use arrow keys, then Enter to open. Esc closes.</p>
+            <p className="hidden border-t border-[#d0d9e7] px-5 py-3 text-xs text-[#4d6076] dark:border-[#2c4774] dark:text-[#c9d5ec] sm:block">Use arrow keys, then Enter to open. Esc closes.</p>
           </div>
         </div>
       )}

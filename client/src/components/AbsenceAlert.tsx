@@ -30,14 +30,14 @@ export function AbsenceAlert({ schoolId, onQueued }: { schoolId: number; onQueue
 
   return (
     <section className="premium-card overflow-hidden rounded-lg">
-      <div className="border-b border-[#e5e0d2] p-5 dark:border-[#2c4774] sm:p-6">
+      <div className="border-b border-[#d0d9e7] p-5 dark:border-[#2c4774] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-xl font-semibold leading-tight text-[#0b2350] dark:text-white">Absence alerts for parents</h3>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">Mark the register, then queue one consent checked WhatsApp alert per guardian. You open WhatsApp in Communications, send, then mark sent. Nothing sends automatically. Excused pupils are never alerted.</p>
           </div>
           <label className="text-sm font-semibold text-[#0b2350] dark:text-white">Register date
-            <input type="date" aria-label="Absence alert date" value={date ?? data?.date ?? ""} onChange={e => setDate(e.target.value || undefined)} className="mt-1 block min-h-12 rounded-md border border-[#c9c2b2] bg-white px-3 text-base text-[#0b2350] outline-none focus:border-[#0b6b4f] dark:border-[#46618f] dark:bg-[#0a1d3d] dark:text-white" />
+            <input type="date" aria-label="Absence alert date" value={date ?? data?.date ?? ""} onChange={e => setDate(e.target.value || undefined)} className="mt-1 block min-h-12 rounded-md border border-[#a7b8d4] bg-white px-3 text-base text-[#0b2350] outline-none focus:border-[#0b6b4f] dark:border-[#46618f] dark:bg-[#0a1d3d] dark:text-white" />
           </label>
         </div>
         {data && <p className="mt-3 text-sm font-semibold text-[#0b2350] dark:text-white">
@@ -60,7 +60,7 @@ export function AbsenceAlert({ schoolId, onQueued }: { schoolId: number; onQueue
 
       <div className="p-5 sm:p-6">
         {overview.isLoading ? <p className="text-sm font-semibold text-[#4d6076] dark:text-[#c9d5ec]">Checking today&apos;s register...</p> : !data ? <p className="text-sm font-bold text-[#8a3324] dark:text-[#fda4af]">Could not load the absence alert list. Refresh and try again.</p> : <>
-          {data.classGaps.length > 0 && <div className="mb-4 flex gap-2.5 rounded-md border border-[#e5e0d2] dark:border-[#2c4774] p-3.5">
+          {data.classGaps.length > 0 && <div className="mb-4 flex gap-2.5 rounded-md border border-[#d0d9e7] dark:border-[#2c4774] p-3.5">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#8a3324] dark:text-[#fda4af]" />
             <div className="text-[11px] leading-5 text-[#0b2350] dark:text-white">
               <p className="font-semibold">Register not complete yet. Unmarked pupils get no alert, so finish these classes first if you can.</p>
@@ -77,7 +77,7 @@ export function AbsenceAlert({ schoolId, onQueued }: { schoolId: number; onQueue
 
           <div className="mt-4 grid max-h-[30rem] gap-2 overflow-y-auto pr-1">
             {data.rows.length ? data.rows.map((row, index) => (
-              <div key={`${row.studentId}-${row.guardianId ?? "none"}-${index}`} className="rounded-lg border border-[#e5e0d2] bg-white p-3.5 dark:border-[#2c4774] dark:bg-[#0d2247]">
+              <div key={`${row.studentId}-${row.guardianId ?? "none"}-${index}`} className="rounded-lg border border-[#d0d9e7] bg-white p-3.5 dark:border-[#2c4774] dark:bg-[#0d2247]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-2.5 text-sm font-semibold text-[#0b2350] dark:text-white"><span className="premium-avatar h-9 w-9 text-[10px]" aria-hidden="true">{row.studentName.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</span><span>{row.studentName}</span>{row.className ? <span className="font-semibold text-[#4d6076] dark:text-[#c9d5ec]"> · {row.className}</span> : null}{row.absentDays30 >= 3 ? <span className="ml-2 text-xs font-semibold text-[#8a3324] dark:text-[#fda4af]">{row.absentDays30} absences in 30 days</span> : null}</p>
                   {row.decision.queue
@@ -85,9 +85,9 @@ export function AbsenceAlert({ schoolId, onQueued }: { schoolId: number; onQueue
                     : <span className="text-sm text-[#4d6076] dark:text-[#c9d5ec]">{skipLabel[row.decision.reason] ?? row.decision.reason}</span>}
                 </div>
                 <p className="mt-1 text-[11px] leading-5 text-[#4d6076] dark:text-[#c9d5ec]">{row.guardianName ? `${row.guardianName}${row.relationship ? ` (${row.relationship})` : ""} · ${row.phone ?? "No phone"} · ${consentLabel[row.consent]}` : "Link a guardian to this pupil so the school can reach home."}</p>
-                {row.body && <p className="mt-2 rounded-md bg-[#fbf8f1] p-2.5 text-[11px] leading-5 text-[#24493a] dark:bg-[#12294f] dark:text-[#d9fbe8]">{row.body}</p>}
+                {row.body && <p className="mt-2 rounded-md bg-[#fbf8f1] p-2.5 text-[11px] leading-5 text-[#135a42] dark:bg-[#12294f] dark:text-[#d9fbe8]">{row.body}</p>}
               </div>
-            )) : <p className="rounded-md border border-[#e5e0d2] p-4 text-sm leading-6 text-[#4d6076] dark:border-[#2c4774] dark:text-[#c9d5ec]">No pupil is marked absent for {data.dateLabel}. Mark the register below, then absent pupils appear here ready to alert.</p>}
+            )) : <p className="rounded-md border border-[#d0d9e7] p-4 text-sm leading-6 text-[#4d6076] dark:border-[#2c4774] dark:text-[#c9d5ec]">No pupil is marked absent for {data.dateLabel}. Mark the register below, then absent pupils appear here ready to alert.</p>}
           </div>
 
           <p className="mt-3 text-xs leading-5 text-[#4d6076] dark:text-[#c9d5ec]">Consent, opt out, bad numbers and duplicates for the same pupil and day are skipped with the reason shown. Record consent in Communications. Siblings each get their own alert naming the right pupil.</p>

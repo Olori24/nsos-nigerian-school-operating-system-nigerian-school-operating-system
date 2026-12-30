@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ordinal } from "../../../shared/reportCardPrintCore";
 
-const input = "min-h-11 w-full rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const label = "grid gap-1.5 text-xs font-semibold text-[#43534c]";
+const input = "min-h-11 w-full rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
+const label = "grid gap-1.5 text-xs font-semibold text-[#183f7e]";
 
 type Settings = {
   principalName: string;
@@ -52,7 +52,7 @@ function QrImage({ payload, code }: { payload: string; code: string }) {
   }, [payload]);
   return src
     ? <img src={src} alt={`Verification QR code ${code}`} style={{ width: 92, height: 92, display: "block" }} />
-    : <div style={{ width: 92, height: 92, display: "grid", placeItems: "center", border: "1px solid #d8e2d9", fontSize: 10, color: "#68776e", textAlign: "center", padding: 6 }}>QR loading</div>;
+    : <div style={{ width: 92, height: 92, display: "grid", placeItems: "center", border: "1px solid #d4e6e0", fontSize: 10, color: "#53698c", textAlign: "center", padding: 6 }}>QR loading</div>;
 }
 
 function ScaledCard({ children }: { children: React.ReactNode }) {
@@ -85,10 +85,10 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
   const gate = card.printGate ?? { official: false, watermark: "DRAFT - NOT OFFICIAL", blockers: [] };
   const attendance = card.attendance;
   const generated = new Date().toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
-  const cell: React.CSSProperties = { border: "1px solid #dfe5df", padding: "7px 8px", fontSize: 12, color: "#24372f", verticalAlign: "middle" };
+  const cell: React.CSSProperties = { border: "1px solid #dde7e4", padding: "7px 8px", fontSize: 12, color: "#0f264c", verticalAlign: "middle" };
   const headCell: React.CSSProperties = { ...cell, background: colour, color: "#ffffff", fontSize: 10, letterSpacing: 0.6, textTransform: "uppercase", fontWeight: 700 };
   return (
-    <article className="report-a4" style={{ position: "relative", width: 794, minHeight: 1123, boxSizing: "border-box", background: "#ffffff", color: "#17382e", fontFamily: "Arial, Helvetica, sans-serif", padding: "42px 46px 36px", overflow: "hidden", display: "flex", flexDirection: "column", boxShadow: "0 18px 50px rgba(16,45,35,0.14)" }}>
+    <article className="report-a4" style={{ position: "relative", width: 794, minHeight: 1123, boxSizing: "border-box", background: "#ffffff", color: "#0d4230", fontFamily: "Arial, Helvetica, sans-serif", padding: "42px 46px 36px", overflow: "hidden", display: "flex", flexDirection: "column", boxShadow: "0 18px 50px rgba(16,45,35,0.14)" }}>
       {gate.watermark ? (
         <div aria-hidden="true" style={{ position: "absolute", top: "46%", left: "50%", transform: "translate(-50%,-50%) rotate(-24deg)", fontSize: 54, fontWeight: 900, letterSpacing: 3, color: "rgba(161,62,56,0.13)", whiteSpace: "nowrap", pointerEvents: "none" }}>{gate.watermark}</div>
       ) : null}
@@ -96,45 +96,45 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
         {logoUrl ? (
           <img src={logoUrl} alt={`${branding.schoolName} logo`} style={{ width: 82, height: 82, objectFit: "contain", flexShrink: 0 }} />
         ) : (
-          <div style={{ width: 82, height: 82, borderRadius: "50%", background: colour, color: "#fff", display: "grid", placeItems: "center", fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 700, flexShrink: 0 }}>{initials(branding.schoolName ?? "School")}</div>
+          <div style={{ width: 82, height: 82, borderRadius: "50%", background: colour, color: "#ffffff", display: "grid", placeItems: "center", fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 700, flexShrink: 0 }}>{initials(branding.schoolName ?? "School")}</div>
         )}
         <div style={{ flex: 1, textAlign: "center" }}>
           <h1 style={{ margin: 0, fontFamily: "Georgia, serif", fontSize: 30, lineHeight: 1.12, color: colour }}>{branding.schoolName}</h1>
-          {tagline ? <p style={{ margin: "5px 0 0", fontSize: 12, fontStyle: "italic", color: "#68776e" }}>{tagline}</p> : null}
-          {branding.address ? <p style={{ margin: "4px 0 0", fontSize: 11, color: "#43534c" }}>{branding.address}</p> : null}
-          {branding.contact ? <p style={{ margin: "2px 0 0", fontSize: 11, color: "#43534c" }}>{branding.contact}</p> : null}
+          {tagline ? <p style={{ margin: "5px 0 0", fontSize: 12, fontStyle: "italic", color: "#53698c" }}>{tagline}</p> : null}
+          {branding.address ? <p style={{ margin: "4px 0 0", fontSize: 11, color: "#183f7e" }}>{branding.address}</p> : null}
+          {branding.contact ? <p style={{ margin: "2px 0 0", fontSize: 11, color: "#183f7e" }}>{branding.contact}</p> : null}
         </div>
         <div style={{ width: 82, flexShrink: 0, textAlign: "center" }}>
           <div style={{ border: `2px solid ${colour}`, borderRadius: 10, padding: "8px 4px" }}>
-            <div style={{ fontSize: 9, letterSpacing: 1.2, color: "#68776e", fontWeight: 700 }}>AVERAGE</div>
+            <div style={{ fontSize: 9, letterSpacing: 1.2, color: "#53698c", fontWeight: 700 }}>AVERAGE</div>
             <div style={{ fontSize: 22, fontWeight: 900, color: colour }}>{fmt(card.average)}</div>
           </div>
         </div>
       </header>
 
       <div style={{ textAlign: "center", marginTop: 16 }}>
-        <h2 style={{ margin: 0, fontSize: 19, letterSpacing: 3, color: "#17382e" }}>TERM REPORT CARD</h2>
-        <p style={{ margin: "5px 0 0", fontSize: 12, color: "#68776e" }}>
+        <h2 style={{ margin: 0, fontSize: 19, letterSpacing: 3, color: "#0d4230" }}>TERM REPORT CARD</h2>
+        <p style={{ margin: "5px 0 0", fontSize: 12, color: "#53698c" }}>
           {[card.termName, card.sessionName ? `${card.sessionName} session` : ""].filter(Boolean).join("  ·  ")}
           {gate.official ? "  ·  Official copy" : "  ·  Draft preview"}
         </p>
       </div>
 
-      <section style={{ display: "flex", gap: 16, alignItems: "center", background: "#f7faf7", border: "1px solid #e0e5df", borderRadius: 14, padding: 14, marginTop: 16 }}>
+      <section style={{ display: "flex", gap: 16, alignItems: "center", background: "#f6fbf9", border: "1px solid #dde7e4", borderRadius: 14, padding: 14, marginTop: 16 }}>
         {card.pupil.avatarUrl ? (
           <img src={card.pupil.avatarUrl} alt={card.pupil.name} style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
         ) : (
-          <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#dcefe1", color: colour, display: "grid", placeItems: "center", fontSize: 20, fontWeight: 800, flexShrink: 0 }}>{initials(card.pupil.name)}</div>
+          <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#ddeee8", color: colour, display: "grid", placeItems: "center", fontSize: 20, fontWeight: 800, flexShrink: 0 }}>{initials(card.pupil.name)}</div>
         )}
         <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gap: "6px 14px", fontSize: 12 }}>
-          <div><span style={{ color: "#68776e" }}>Pupil: </span><strong>{card.pupil.name}</strong></div>
-          <div><span style={{ color: "#68776e" }}>Admission no: </span><strong>{card.pupil.admissionNo}</strong></div>
-          <div><span style={{ color: "#68776e" }}>Class: </span><strong>{card.className}</strong></div>
-          {settings.showPosition ? <div><span style={{ color: "#68776e" }}>Position: </span><strong>{ordinal(card.position)} of {card.classSize}</strong></div> : <div />}
+          <div><span style={{ color: "#53698c" }}>Pupil: </span><strong>{card.pupil.name}</strong></div>
+          <div><span style={{ color: "#53698c" }}>Admission no: </span><strong>{card.pupil.admissionNo}</strong></div>
+          <div><span style={{ color: "#53698c" }}>Class: </span><strong>{card.className}</strong></div>
+          {settings.showPosition ? <div><span style={{ color: "#53698c" }}>Position: </span><strong>{ordinal(card.position)} of {card.classSize}</strong></div> : <div />}
           {settings.showAttendance ? (
-            <div><span style={{ color: "#68776e" }}>Attendance: </span><strong>{attendance ? `${attendance.present + attendance.late} of ${attendance.total} days (${fmt(attendance.presentRate)})` : "Not recorded"}</strong></div>
+            <div><span style={{ color: "#53698c" }}>Attendance: </span><strong>{attendance ? `${attendance.present + attendance.late} of ${attendance.total} days (${fmt(attendance.presentRate)})` : "Not recorded"}</strong></div>
           ) : <div />}
-          <div><span style={{ color: "#68776e" }}>Class teacher: </span><strong>{card.classTeacherName || "Not assigned"}</strong></div>
+          <div><span style={{ color: "#53698c" }}>Class teacher: </span><strong>{card.classTeacherName || "Not assigned"}</strong></div>
         </div>
       </section>
 
@@ -152,7 +152,7 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
         </thead>
         <tbody>
           {card.subjectRows.map((row: any, index: number) => (
-            <tr key={`${row.subject}-${index}`} style={{ background: index % 2 ? "#fbfcfa" : "#ffffff" }}>
+            <tr key={`${row.subject}-${index}`} style={{ background: index % 2 ? "#f9fdfc" : "#ffffff" }}>
               <td style={{ ...cell, fontWeight: 700 }}>{row.subject}{row.missing ? <span style={{ color: "#a13e38", fontWeight: 400 }}> ({row.missing} missing)</span> : null}</td>
               <td style={{ ...cell, textAlign: "center" }}>{fmt(row.ca)}</td>
               <td style={{ ...cell, textAlign: "center" }}>{fmt(row.exam)}</td>
@@ -167,7 +167,7 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
           ) : null}
         </tbody>
       </table>
-      <p style={{ margin: "7px 0 0", fontSize: 10, color: "#68776e" }}>CA and Exam are weighted percentages from the assessments recorded in School OS. Total is the weighted subject result.</p>
+      <p style={{ margin: "7px 0 0", fontSize: 10, color: "#53698c" }}>CA and Exam are weighted percentages from the assessments recorded in School OS. Total is the weighted subject result.</p>
 
       <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginTop: 14 }}>
         {[
@@ -176,9 +176,9 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
           ["Attendance", settings.showAttendance && attendance ? fmt(attendance.presentRate) : "Not shown"],
           ["Subjects", String(card.subjectRows.length)],
         ].map(([name, value]) => (
-          <div key={name} style={{ border: "1px solid #e0e5df", borderRadius: 12, padding: "10px 12px", background: "#ffffff" }}>
-            <div style={{ fontSize: 9, letterSpacing: 1, color: "#68776e", fontWeight: 700, textTransform: "uppercase" }}>{name}</div>
-            <div style={{ marginTop: 4, fontSize: 17, fontWeight: 800, color: "#17382e" }}>{value}</div>
+          <div key={name} style={{ border: "1px solid #dde7e4", borderRadius: 12, padding: "10px 12px", background: "#ffffff" }}>
+            <div style={{ fontSize: 9, letterSpacing: 1, color: "#53698c", fontWeight: 700, textTransform: "uppercase" }}>{name}</div>
+            <div style={{ marginTop: 4, fontSize: 17, fontWeight: 800, color: "#0d4230" }}>{value}</div>
           </div>
         ))}
       </section>
@@ -201,29 +201,29 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
           </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: 0 }}>
-          <div style={{ padding: "10px 14px", borderRight: "1px solid #e0e5df" }}>
-            <div style={{ fontSize: 9, letterSpacing: 1, color: "#68776e", fontWeight: 800, textTransform: "uppercase" }}>Term breakdown</div>
+          <div style={{ padding: "10px 14px", borderRight: "1px solid #dde7e4" }}>
+            <div style={{ fontSize: 9, letterSpacing: 1, color: "#53698c", fontWeight: 800, textTransform: "uppercase" }}>Term breakdown</div>
             {(card.cumulative?.breakdown ?? []).length ? (
               <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 6 }}>
                 <tbody>
                   {card.cumulative.breakdown.map((term: any) => (
-                    <tr key={term.termId} style={{ borderBottom: "1px solid #eef2ee" }}>
-                      <td style={{ padding: "5px 0", fontSize: 11, fontWeight: term.isCurrent ? 800 : 600, color: "#24372f" }}>
+                    <tr key={term.termId} style={{ borderBottom: "1px solid #ebf5f2" }}>
+                      <td style={{ padding: "5px 0", fontSize: 11, fontWeight: term.isCurrent ? 800 : 600, color: "#0f264c" }}>
                         {term.termName}{term.isCurrent ? " (this term)" : ""}
                       </td>
-                      <td style={{ padding: "5px 0", fontSize: 11, fontWeight: 800, textAlign: "right", color: term.counted ? colour : "#68776e" }}>
+                      <td style={{ padding: "5px 0", fontSize: 11, fontWeight: 800, textAlign: "right", color: term.counted ? colour : "#53698c" }}>
                         {fmt(term.average)}
                       </td>
-                      <td style={{ padding: "5px 0 5px 10px", fontSize: 10, textAlign: "right", color: "#68776e" }}>
+                      <td style={{ padding: "5px 0 5px 10px", fontSize: 10, textAlign: "right", color: "#53698c" }}>
                         {term.counted ? "Counted" : term.reason === "not_published" ? "Not published, excluded" : term.reason === "no_scores" ? "No scores, excluded" : "Future term"}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            ) : <p style={{ margin: "6px 0 0", fontSize: 11, color: "#68776e" }}>No term breakdown yet.</p>}
+            ) : <p style={{ margin: "6px 0 0", fontSize: 11, color: "#53698c" }}>No term breakdown yet.</p>}
             {card.cumulative?.trendPoints !== null && card.cumulative?.trendPoints !== undefined ? (
-              <p style={{ margin: "8px 0 0", fontSize: 11, color: "#43534c" }}>
+              <p style={{ margin: "8px 0 0", fontSize: 11, color: "#183f7e" }}>
                 Trend: <strong style={{ color: card.cumulative.trendPoints >= 0 ? colour : "#a13e38" }}>
                   {card.cumulative.trendPoints > 0 ? "+" : ""}{card.cumulative.trendPoints} points
                 </strong> against the previous counted term.
@@ -231,18 +231,18 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
             ) : null}
           </div>
           <div style={{ padding: "10px 14px" }}>
-            <div style={{ fontSize: 9, letterSpacing: 1, color: "#68776e", fontWeight: 800, textTransform: "uppercase" }}>Subject cumulative</div>
+            <div style={{ fontSize: 9, letterSpacing: 1, color: "#53698c", fontWeight: 800, textTransform: "uppercase" }}>Subject cumulative</div>
             {(card.cumulative?.subjects ?? []).length ? (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5px 14px", marginTop: 7 }}>
                 {card.cumulative.subjects.map((subject: any) => (
-                  <div key={subject.subjectId} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11, borderBottom: "1px solid #eef2ee", paddingBottom: 4 }}>
-                    <span style={{ color: "#24372f" }}>{subject.subject}</span>
+                  <div key={subject.subjectId} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11, borderBottom: "1px solid #ebf5f2", paddingBottom: 4 }}>
+                    <span style={{ color: "#0f264c" }}>{subject.subject}</span>
                     <strong style={{ color: colour }}>{fmt(subject.average)}</strong>
                   </div>
                 ))}
               </div>
-            ) : <p style={{ margin: "6px 0 0", fontSize: 11, color: "#68776e" }}>No subject cumulative average yet.</p>}
-            <p style={{ margin: "8px 0 0", fontSize: 10, lineHeight: 1.5, color: "#68776e" }}>
+            ) : <p style={{ margin: "6px 0 0", fontSize: 11, color: "#53698c" }}>No subject cumulative average yet.</p>}
+            <p style={{ margin: "8px 0 0", fontSize: 10, lineHeight: 1.5, color: "#53698c" }}>
               Earlier terms count only after publication. Missing scores are excluded, never counted as zero.
             </p>
           </div>
@@ -250,7 +250,7 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
       </section>
 
       {card.gradeScales?.length ? (
-        <p style={{ margin: "12px 0 0", fontSize: 10, color: "#43534c" }}>
+        <p style={{ margin: "12px 0 0", fontSize: 10, color: "#183f7e" }}>
           <strong>Grade scale: </strong>
           {card.gradeScales.map((s: any) => `${s.label} ${Math.floor(s.minPercentage)} to ${Math.ceil(s.maxPercentage)}%`).join("  ·  ")}
         </p>
@@ -258,15 +258,15 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
 
       <section style={{ marginTop: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 12, letterSpacing: 1.2, textTransform: "uppercase", color: "#17382e" }}>Affective and psychomotor traits</h3>
-          <span style={{ fontSize: 10, color: "#68776e" }}>Scale: 5 Excellent · 4 Very good · 3 Good · 2 Fair · 1 Needs support</span>
+          <h3 style={{ margin: 0, fontSize: 12, letterSpacing: 1.2, textTransform: "uppercase", color: "#0d4230" }}>Affective and psychomotor traits</h3>
+          <span style={{ fontSize: 10, color: "#53698c" }}>Scale: 5 Excellent · 4 Very good · 3 Good · 2 Fair · 1 Needs support</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 8 }}>
           {[
             { title: "Affective", rows: card.traits?.affective ?? [], average: card.traits?.affectiveAverage, remark: card.traits?.affectiveRemark },
             { title: "Psychomotor", rows: card.traits?.psychomotor ?? [], average: card.traits?.psychomotorAverage, remark: card.traits?.psychomotorRemark },
           ].map(group => (
-            <div key={group.title} style={{ border: "1px solid #dfe5df", borderRadius: 12, overflow: "hidden" }}>
+            <div key={group.title} style={{ border: "1px solid #dde7e4", borderRadius: 12, overflow: "hidden" }}>
               <div style={{ display: "flex", justifyContent: "space-between", background: colour, color: "#ffffff", padding: "7px 10px", fontSize: 11, fontWeight: 800, letterSpacing: 0.8, textTransform: "uppercase" }}>
                 <span>{group.title}</span>
                 <span>{group.average ? `${group.average} of 5` : "Not assessed"}</span>
@@ -274,35 +274,35 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <tbody>
                   {group.rows.map((row: any, index: number) => (
-                    <tr key={row.key} style={{ background: index % 2 ? "#fbfcfa" : "#ffffff" }}>
-                      <td style={{ padding: "5px 10px", fontSize: 11, color: "#24372f", borderBottom: "1px solid #eef2ee" }}>{row.label}</td>
-                      <td style={{ padding: "5px 10px", fontSize: 11, fontWeight: 800, textAlign: "right", color: row.rating ? colour : "#68776e", borderBottom: "1px solid #eef2ee" }}>
+                    <tr key={row.key} style={{ background: index % 2 ? "#f9fdfc" : "#ffffff" }}>
+                      <td style={{ padding: "5px 10px", fontSize: 11, color: "#0f264c", borderBottom: "1px solid #ebf5f2" }}>{row.label}</td>
+                      <td style={{ padding: "5px 10px", fontSize: 11, fontWeight: 800, textAlign: "right", color: row.rating ? colour : "#53698c", borderBottom: "1px solid #ebf5f2" }}>
                         {row.rating ? `${row.rating} of 5` : "Not assessed"}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p style={{ margin: 0, padding: "7px 10px", fontSize: 11, color: "#43534c", background: "#f7faf7" }}>
+              <p style={{ margin: 0, padding: "7px 10px", fontSize: 11, color: "#183f7e", background: "#f6fbf9" }}>
                 <strong>Remark:</strong> {group.remark ?? "Not yet assessed."}
               </p>
             </div>
           ))}
         </div>
         {card.traits?.teacherNote ? (
-          <p style={{ margin: "8px 0 0", fontSize: 11, lineHeight: 1.5, color: "#43534c" }}>
+          <p style={{ margin: "8px 0 0", fontSize: 11, lineHeight: 1.5, color: "#183f7e" }}>
             <strong>Teacher note:</strong> {card.traits.teacherNote}
           </p>
         ) : null}
         {!card.traits?.complete ? (
-          <p style={{ margin: "6px 0 0", fontSize: 10, color: "#68776e" }}>
+          <p style={{ margin: "6px 0 0", fontSize: 10, color: "#53698c" }}>
             Traits rated: {card.traits?.assessedCount ?? 0} of {card.traits?.totalTraits ?? 14}. Unrated traits are shown as not assessed.
           </p>
         ) : null}
       </section>
 
-      <section style={{ marginTop: 14, borderLeft: `4px solid ${colour}`, background: "#f7faf7", padding: "11px 14px" }}>
-        <div style={{ fontSize: 9, letterSpacing: 1, color: "#68776e", fontWeight: 700, textTransform: "uppercase" }}>School remark</div>
+      <section style={{ marginTop: 14, borderLeft: `4px solid ${colour}`, background: "#f6fbf9", padding: "11px 14px" }}>
+        <div style={{ fontSize: 9, letterSpacing: 1, color: "#53698c", fontWeight: 700, textTransform: "uppercase" }}>School remark</div>
         <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.5 }}>{card.remark}</p>
         {nextTerm ? <p style={{ margin: "6px 0 0", fontSize: 12 }}>Next term begins: <strong>{new Date(`${nextTerm}T12:00:00`).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}</strong></p> : null}
       </section>
@@ -312,27 +312,27 @@ export function PrintableCard({ card, settings }: { card: any; settings: Setting
           <div style={{ height: 52, display: "flex", alignItems: "flex-end" }}>
             {settings.signatureDataUrl ? <img src={settings.signatureDataUrl} alt={`${principalTitle} signature`} style={{ maxHeight: 52, maxWidth: 210, objectFit: "contain" }} /> : null}
           </div>
-          <div style={{ borderTop: "1px solid #43534c", paddingTop: 6, fontSize: 12 }}>
+          <div style={{ borderTop: "1px solid #183f7e", paddingTop: 6, fontSize: 12 }}>
             <strong>{principalName || "Name"}</strong><br />
-            <span style={{ color: "#68776e" }}>{principalTitle} signature and stamp</span>
+            <span style={{ color: "#53698c" }}>{principalTitle} signature and stamp</span>
           </div>
         </div>
         <div>
           <div style={{ height: 52 }} />
-          <div style={{ borderTop: "1px solid #43534c", paddingTop: 6, fontSize: 12 }}>
+          <div style={{ borderTop: "1px solid #183f7e", paddingTop: 6, fontSize: 12 }}>
             <strong>{card.classTeacherName || "Name"}</strong><br />
-            <span style={{ color: "#68776e" }}>Class teacher signature</span>
+            <span style={{ color: "#53698c" }}>Class teacher signature</span>
           </div>
         </div>
         <div style={{ textAlign: "center" }}>
           <QrImage payload={card.verification.payload} code={card.verification.code} />
-          <div style={{ marginTop: 5, fontSize: 9, color: "#68776e", lineHeight: 1.45 }}>
-            Scan to verify<br /><strong style={{ color: "#17382e", fontSize: 10 }}>{card.verification.code}</strong>
+          <div style={{ marginTop: 5, fontSize: 9, color: "#53698c", lineHeight: 1.45 }}>
+            Scan to verify<br /><strong style={{ color: "#0d4230", fontSize: 10 }}>{card.verification.code}</strong>
           </div>
         </div>
       </section>
 
-      <footer style={{ marginTop: 22, borderTop: "1px solid #e0e5df", paddingTop: 9, display: "flex", justifyContent: "space-between", gap: 16, fontSize: 9, color: "#68776e" }}>
+      <footer style={{ marginTop: 22, borderTop: "1px solid #dde7e4", paddingTop: 9, display: "flex", justifyContent: "space-between", gap: 16, fontSize: 9, color: "#53698c" }}>
         <span>Generated by School OS on {generated}. Confirm the verification code against the school record.</span>
         <span>{gate.official ? "Official published result" : "Draft, not official"}</span>
       </footer>
@@ -393,7 +393,7 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
     popup.document.write(`<!doctype html><html><head><title>Report cards</title><style>
       @page { size: A4; margin: 0; }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      body { margin: 0; background: #fff; }
+      body { margin: 0; background: #ffffff; }
       .page { width: 210mm; min-height: 297mm; page-break-after: always; break-after: page; overflow: hidden; }
       .page:last-child { page-break-after: auto; break-after: auto; }
       .report-a4 { width: 210mm !important; min-height: 297mm !important; box-shadow: none !important; }
@@ -405,19 +405,19 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
   };
 
   return (
-    <section className="rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6" aria-label="Report card print">
+    <section className="rounded-lg border border-[#dde7e4] bg-white p-5 sm:p-6" aria-label="Report card print">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-bold text-[#17382e]">Report card print</h3>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-[#68776e]">
+          <h3 className="font-bold text-[#0d4230]">Report card print</h3>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-[#53698c]">
             Premium A4 cards with cumulative average, school logo, principal signature, class teacher line and QR verification.
             Official copies print only after results are published with complete scores. Anything else is marked draft.
           </p>
         </div>
-        <div className="flex rounded-md bg-[#f1f4f0] p-1" role="tablist" aria-label="Print mode">
+        <div className="flex rounded-md bg-[#edf7f4] p-1" role="tablist" aria-label="Print mode">
           {(["single", "class"] as const).map(item => (
             <button key={item} role="tab" aria-selected={mode === item} onClick={() => setMode(item)}
-              className={`min-h-11 rounded-lg px-4 text-sm font-bold ${mode === item ? "bg-[#0f5c4f] text-white" : "text-[#43534c]"}`}>
+              className={`min-h-11 rounded-lg px-4 text-sm font-bold ${mode === item ? "bg-[#0f5c4f] text-white" : "text-[#183f7e]"}`}>
               {item === "single" ? "One pupil" : "Whole class"}
             </button>
           ))}
@@ -454,9 +454,9 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
         </div>
       </div>
 
-      <details className="mt-4 rounded-md border border-[#e0e5df] bg-[#fbfcfa] p-4">
-        <summary className="min-h-11 cursor-pointer text-sm font-bold text-[#17382e]">Logo, signature and print settings</summary>
-        <p className="mt-1 text-xs leading-5 text-[#68776e]">
+      <details className="mt-4 rounded-md border border-[#dde7e4] bg-[#f9fdfc] p-4">
+        <summary className="min-h-11 cursor-pointer text-sm font-bold text-[#0d4230]">Logo, signature and print settings</summary>
+        <p className="mt-1 text-xs leading-5 text-[#53698c]">
           Logo and principal name come from your school document and website settings when available.
           Uploaded signature and logo stay on this device for printing. They are not sent to parents.
         </p>
@@ -483,16 +483,16 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
             <input type="date" className={input} value={settings.nextTermStartsOn}
               onChange={e => setSettings({ ...settings, nextTermStartsOn: e.target.value })} />
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#43534c]">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#183f7e]">
             <input type="checkbox" checked={settings.showPosition} onChange={e => setSettings({ ...settings, showPosition: e.target.checked })} />
             Show positions
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#43534c]">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#183f7e]">
             <input type="checkbox" checked={settings.showAttendance} onChange={e => setSettings({ ...settings, showAttendance: e.target.checked })} />
             Show attendance
           </label>
           {(settings.signatureDataUrl || settings.logoDataUrl) ? (
-            <button className="min-h-11 rounded-md border border-[#d8e2d9] px-4 text-sm font-bold text-[#a13e38]"
+            <button className="min-h-11 rounded-md border border-[#d4e6e0] px-4 text-sm font-bold text-[#a13e38]"
               onClick={() => setSettings({ ...settings, signatureDataUrl: "", logoDataUrl: "" })}>
               Remove uploaded images
             </button>
@@ -500,10 +500,10 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
         </div>
       </details>
 
-      {query.isLoading && termId && (studentId || classId) ? <p className="mt-4 text-sm text-[#68776e]">Preparing report cards...</p> : null}
+      {query.isLoading && termId && (studentId || classId) ? <p className="mt-4 text-sm text-[#53698c]">Preparing report cards...</p> : null}
       {query.error ? <p className="mt-4 rounded-md bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{query.error.message}</p> : null}
       {cards.length ? (
-        <div className={`mt-4 rounded-md p-3 text-sm ${officialCount === cards.length ? "bg-[#eef6f0] text-[#24493a]" : "bg-[#fff7e8] text-[#7a3b12]"}`}>
+        <div className={`mt-4 rounded-md p-3 text-sm ${officialCount === cards.length ? "bg-[#edf7f4] text-[#135a42]" : "bg-[#fff7e8] text-[#7a3b12]"}`}>
           {officialCount === cards.length
             ? `${cards.length} official report card${cards.length === 1 ? "" : "s"} ready. Results are published and scores are complete.`
             : `${officialCount} of ${cards.length} cards are official. Draft cards are watermarked. ${cards[0].printGate.blockers.join(" ")}`}
@@ -518,7 +518,7 @@ export function ReportCardPrint({ schoolId, students, terms, classes }: { school
         ))}
       </div>
       {!cards.length && !query.isLoading ? (
-        <p className="mt-4 rounded-md bg-[#f7faf7] p-4 text-sm text-[#68776e]">
+        <p className="mt-4 rounded-md bg-[#f6fbf9] p-4 text-sm text-[#53698c]">
           Choose {mode === "single" ? "a pupil" : "a class"} and a term to preview the A4 report card here before printing or saving as PDF.
         </p>
       ) : null}

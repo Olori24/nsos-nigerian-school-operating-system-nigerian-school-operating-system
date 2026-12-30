@@ -99,36 +99,36 @@ export function SchoolSuccessLoop({
   const totalSignals = data.healthSignals.length;
   const reviewCount = data.reviewSummary.attention + data.reviewSummary.review;
   return (
-    <section className="rounded-lg border border-[#d9e8df] bg-white p-5 sm:p-6">
+    <section className="rounded-lg border border-[#d6ebe4] bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-[#167457]">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#edf8f1]">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#edf8f4]">
               <Sparkles className="h-4 w-4" />
             </span>
             <p className="text-[10px] font-semibold uppercase tracking-[.16em]">
               School Success Loop
             </p>
           </div>
-          <h2 className="mt-3 text-2xl font-semibold tracking-[-.04em] text-[#203d31]">
+          <h2 className="mt-3 text-2xl font-semibold tracking-[-.04em] text-[#104d39]">
             Know. Review. Act. Return tomorrow.
           </h2>
-          <p className="mt-2 max-w-2xl text-xs leading-5 text-[#718279]">
+          <p className="mt-2 max-w-2xl text-xs leading-5 text-[#5a7299]">
             A daily operating rhythm built from the school&apos;s current
             records. NSOS surfaces the next review; the school decides and
             executes the protected action.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-[9px] font-semibold">
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#d9e8df] bg-[#f5faf7] px-3 py-1.5 text-[#286148]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#d6ebe4] bg-[#f4fbf9] px-3 py-1.5 text-[#177254]">
             <CalendarClock className="h-3 w-3" />
             Daily review
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#d9e8df] bg-[#f5faf7] px-3 py-1.5 text-[#286148]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#d6ebe4] bg-[#f4fbf9] px-3 py-1.5 text-[#177254]">
             <Compass className="h-3 w-3" />
             {stableSignals}/{totalSignals || 0} stable
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#d9e8df] bg-[#f5faf7] px-3 py-1.5 text-[#286148]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#d6ebe4] bg-[#f4fbf9] px-3 py-1.5 text-[#177254]">
             <CircleAlert className="h-3 w-3" />
             {reviewCount} review
           </span>
@@ -141,15 +141,15 @@ export function SchoolSuccessLoop({
               key={action.title}
               type="button"
               onClick={() => onNavigate(action.destination)}
-              className="group rounded-lg border border-[#dce9e1] bg-[#fbfdfb] p-4 text-left transition hover:border-[#9bd4bb] hover:"
+              className="group rounded-lg border border-[#d9ece6] bg-[#fbfdfc] p-4 text-left transition hover:border-[#8ee1c5] hover:"
             >
-              <p className="text-[9px] font-semibold uppercase tracking-[.1em] text-[#718279]">
+              <p className="text-[9px] font-semibold uppercase tracking-[.1em] text-[#5a7299]">
                 {action.title}
               </p>
-              <p className="mt-2 truncate text-xl font-semibold tracking-[-.035em] text-[#244b39]">
+              <p className="mt-2 truncate text-xl font-semibold tracking-[-.035em] text-[#135c44]">
                 {action.value}
               </p>
-              <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#66776e]">
+              <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#52688b]">
                 {action.detail}
               </p>
               <span className="mt-3 inline-flex items-center text-[9px] font-semibold text-[#176b4d]">
@@ -159,14 +159,14 @@ export function SchoolSuccessLoop({
             </button>
           ))
         ) : (
-          <div className="rounded-lg border border-[#c7e4d1] bg-[#f2fbf5] p-5 sm:col-span-2 xl:col-span-4">
+          <div className="rounded-lg border border-[#c7e4da] bg-[#f3faf8] p-5 sm:col-span-2 xl:col-span-4">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#216044]" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#166b4f]" />
               <div>
-                <p className="text-sm font-semibold text-[#216044]">
+                <p className="text-sm font-semibold text-[#166b4f]">
                   No immediate exception surfaced.
                 </p>
-                <p className="mt-1 text-[10px] leading-5 text-[#5f7569]">
+                <p className="mt-1 text-[10px] leading-5 text-[#4e6486]">
                   Keep the school running in NSOS. The next review changes when
                   the underlying records change.
                 </p>
@@ -176,8 +176,8 @@ export function SchoolSuccessLoop({
         )}
       </div>
       <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto]">
-        <div className="rounded-lg border border-[#dce9e1] bg-[#f7fcf8] p-4">
-          <p className="text-[9px] font-semibold uppercase tracking-[.1em] text-[#718279]">
+        <div className="rounded-lg border border-[#d9ece6] bg-[#f7fcfa] p-4">
+          <p className="text-[9px] font-semibold uppercase tracking-[.1em] text-[#5a7299]">
             Operating rhythm
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -196,7 +196,7 @@ export function SchoolSuccessLoop({
             />
           </div>
         </div>
-        <div className="rounded-lg border border-[#dce9e1] bg-[#102a24] p-4 text-white">
+        <div className="rounded-lg border border-[#d9ece6] bg-[#0a3023] p-4 text-white">
           <p className="text-[9px] font-semibold uppercase tracking-[.1em] text-white/55">
             Launch readiness
           </p>
@@ -223,12 +223,12 @@ function Rhythm({
   active?: boolean;
 }) {
   const className = active
-    ? "border-[#b9dccc] bg-white"
-    : "border-[#e2ece6] bg-transparent";
+    ? "border-[#b9dcd0] bg-white"
+    : "border-[#ddf1ea] bg-transparent";
   return (
     <div className={`rounded-md border p-3 ${className}`}>
-      <p className="text-[10px] font-semibold text-[#345a48]">{label}</p>
-      <p className="mt-1 text-[9px] leading-4 text-[#6d8277]">{detail}</p>
+      <p className="text-[10px] font-semibold text-[#187657]">{label}</p>
+      <p className="mt-1 text-[9px] leading-4 text-[#587097]">{detail}</p>
     </div>
   );
 }

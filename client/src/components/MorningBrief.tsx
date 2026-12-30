@@ -27,109 +27,105 @@ function IntentButton({ label }: { label: string }) {
 
 const BriefHero = defineComponent({
   name: "BriefHero",
-  description: "Owner morning hero with attention priorities and headline numbers.",
+  description: "Principal Morning Brief. One focal amount, one action, then a short attention ledger.",
   props: z.object({
     schoolName: z.string(),
     dateLabel: z.string(),
     headline: z.string(),
-    priorities: z.array(z.string()),
     collected: z.string(),
-    outstanding: z.string(),
-    absent: z.string(),
-    queued: z.string(),
     collectionRate: z.number(),
-    registerRate: z.number(),
+    owing: z.string(),
+    attention: z.array(z.string()),
+    actionLabel: z.string(),
   }),
   component: ({ props }) => (
-    <section className="premium-hero rounded-lg p-5 sm:p-8">
-      <div className="relative z-10">
-        <p className="text-sm text-[#c9d5ec]">Morning Brief · {props.dateLabel}</p>
-        <h2 className="mt-4 max-w-2xl text-2xl font-semibold leading-tight">{props.schoolName}</h2>
-        <p className="mt-2 max-w-2xl text-lg font-semibold leading-7">{props.headline}</p>
-        <ol className="mt-5 grid gap-2.5 sm:grid-cols-2">
-          {props.priorities.map((item, index) => (
-            <li key={item} className="flex min-h-12 items-center gap-3 border-l-2 border-white/40 px-4 py-2 text-sm font-semibold leading-6"><span className="text-[#c9d5ec]">{index + 1}.</span>{item}</li>
-          ))}
-        </ol>
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            ["Fees collected", props.collected, `${props.collectionRate}% collected`],
-            ["Fees outstanding", props.outstanding, "Needs follow up"],
-            ["Absent today", props.absent, `${props.registerRate}% register marked`],
-            ["WhatsApp waiting", props.queued, "Staff send by hand"],
-          ].map(([label, value, detail]) => (
-            <div key={label} className="border-t border-white/20 px-1 py-3">
-              <p className="text-xs text-[#c9d5ec]">{label}</p>
-              <p className="mt-1 break-words text-xl font-semibold leading-tight text-white">{value}</p>
-              <p className="mt-1 text-xs text-[#c9d5ec]">{detail}</p>
-            </div>
-          ))}
+    <section className="overflow-hidden rounded-lg border border-[#c6d1e3] bg-white dark:border-[#2c4774] dark:bg-[#0d2247]">
+      <div className="premium-hero p-5 sm:p-8">
+        <div className="relative z-10">
+          <p className="text-sm font-medium text-[#c9d5ec]">Morning Brief · {props.dateLabel}</p>
+          <h2 className="mt-2 text-xl font-semibold leading-tight">{props.schoolName}</h2>
+          <p className="mt-6 text-sm font-medium text-[#c9d5ec]">Fees collected this term</p>
+          <p className="mt-1 break-words text-4xl font-semibold leading-none tracking-tight tabular-nums sm:text-5xl">{props.collected}</p>
+          <div className="premium-progress mt-5 h-2 bg-white/15" role="progressbar" aria-valuenow={props.collectionRate} aria-valuemin={0} aria-valuemax={100} aria-label={`${props.collectionRate} percent collected`}><span style={{ width: `${Math.max(0, Math.min(100, props.collectionRate))}%` }} /></div>
+          <p className="mt-3 text-base leading-6">{props.collectionRate}% collected. {props.owing}.</p>
+          <p className="mt-1 text-sm leading-6 text-[#c9d5ec]">{props.headline}</p>
+          <IntentButton label={props.actionLabel} />
         </div>
+      </div>
+      <div className="p-5 sm:p-6">
+        <h3 className="text-base font-semibold text-[#0b2350] dark:text-white">Needs attention</h3>
+        <dl className="mt-2">
+          {props.attention.map(row => {
+            const [label, value] = row.split("|");
+            return <div key={row} className="flex min-h-12 items-center justify-between gap-4 border-t border-[#d7deeb] py-2.5 dark:border-[#2c4774]"><dt className="text-sm text-[#4d6076] dark:text-[#c9d5ec]">{label}</dt><dd className="text-right text-sm font-semibold tabular-nums text-[#0b2350] dark:text-white">{value}</dd></div>;
+          })}
+        </dl>
       </div>
     </section>
   ),
 });
 
-const BriefCard = defineComponent({
-  name: "BriefCard",
-  description: "One premium attention card with a metric, detail, rows and a navigation intent.",
-  props: z.object({
-    kicker: z.string(),
-    title: z.string(),
-    metric: z.string(),
-    detail: z.string(),
-    rows: z.array(z.string()),
-    actionLabel: z.string(),
-  }),
-  component: ({ props }) => {
-    return (
-    <section className="premium-card flex h-full flex-col rounded-lg p-5 sm:p-6">
-      <p className="premium-eyebrow">{props.kicker}</p>
-      <h3 className="mt-1 text-lg font-semibold leading-tight text-[#0b2350] dark:text-white">{props.title}</h3>
-      <p className="mt-4 text-3xl font-semibold tracking-tight text-[#0b2350] dark:text-white">{props.metric}</p>
-      <p className="mt-2 text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">{props.detail}</p>
-      <ul className="mt-4 space-y-2">
-        {props.rows.map(row => (
-          <li key={row} className="border-t border-[#e5e0d2] py-2.5 text-sm leading-5 text-[#0b2350] dark:border-[#2c4774] dark:text-white">{row}</li>
-        ))}
-      </ul>
-      <div className="mt-auto"><IntentButton label={props.actionLabel} /></div>
-    </section>
-    );
-  },
-});
+function queueCard(name: string, description: string) {
+  return defineComponent({
+    name,
+    description,
+    props: z.object({
+      kicker: z.string(),
+      title: z.string(),
+      metric: z.string(),
+      detail: z.string(),
+      rows: z.array(z.string()),
+      actionLabel: z.string(),
+    }),
+    component: ({ props }) => (
+      <section className="premium-card flex h-full flex-col rounded-lg p-5 sm:p-6">
+        <p className="text-sm font-semibold text-[#0b6b4f] dark:text-[#6ee7b7]">{props.kicker}</p>
+        <h3 className="mt-1 text-lg font-semibold leading-snug text-[#0b2350] dark:text-white">{props.title}</h3>
+        <p className="mt-4 text-3xl font-semibold leading-none tracking-tight tabular-nums text-[#0b2350] dark:text-white">{props.metric}</p>
+        <p className="mt-3 text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">{props.detail}</p>
+        <dl className="mt-4">
+          {props.rows.map(row => {
+            const [label, value] = row.split("|");
+            return <div key={row} className="flex min-h-11 items-center justify-between gap-4 border-t border-[#d7deeb] py-2 dark:border-[#2c4774]"><dt className="text-sm text-[#4d6076] dark:text-[#c9d5ec]">{label}</dt><dd className="text-right text-sm font-semibold tabular-nums text-[#0b2350] dark:text-white">{value}</dd></div>;
+          })}
+        </dl>
+        <div className="mt-auto"><IntentButton label={props.actionLabel} /></div>
+      </section>
+    ),
+  });
+}
+
+const AbsenceQueueCard = queueCard("AbsenceQueueCard", "Absence queue with register state and one navigation intent.");
+const ParentDeskCard = queueCard("ParentDeskCard", "Parent WhatsApp desk queue, staff send by hand.");
+const ResultsReadinessCard = queueCard("ResultsReadinessCard", "Results readiness, missing scores block publishing.");
 
 const FeeRecoveryCard = defineComponent({
   name: "FeeRecoveryCard",
-  description: "Registered OpenUI fee recovery card with live collection ring and debtor rows.",
+  description: "Ledger treatment for fees. Collected, outstanding and overdue as plain ledger rows.",
   props: z.object({
     collected: z.string(),
     outstanding: z.string(),
     overdue: z.string(),
-    collectionRate: z.number(),
     rows: z.array(z.string()),
     actionLabel: z.string(),
   }),
   component: ({ props }) => (
-    <section className="premium-card flex h-full flex-col overflow-hidden rounded-lg">
-      <div className="premium-hero p-5 sm:p-6">
-        <div className="relative z-10">
-          <p className="text-sm text-[#c9d5ec]">Fee recovery · total collected</p>
-          <p className="mt-1 break-words text-4xl font-semibold tracking-tight">{props.collected}</p>
-          <p className="mt-2 text-sm text-[#c9d5ec]">{props.collectionRate}% of billed fees</p>
-          <div className="premium-progress mt-4 h-2 bg-white/15" role="progressbar" aria-valuenow={props.collectionRate} aria-valuemin={0} aria-valuemax={100} aria-label={`${props.collectionRate} percent collected`}><span style={{ width: `${Math.max(0, Math.min(100, props.collectionRate))}%` }} /></div>
-        </div>
-      </div>
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="border-t border-[#e5e0d2] py-3 dark:border-[#2c4774]"><p className="text-xs text-[#4d6076] dark:text-[#c9d5ec]">Outstanding</p><p className="mt-1 break-words font-semibold text-[#0b2350] dark:text-white">{props.outstanding}</p></div>
-          <div className="border-t border-[#e5e0d2] py-3 dark:border-[#2c4774]"><p className="text-xs text-[#8a3324] dark:text-[#fda4af]">Overdue</p><p className="mt-1 break-words font-semibold text-[#8a3324] dark:text-[#fda4af]">{props.overdue}</p></div>
-        </div>
-        <ul className="mt-4 space-y-2">
-          {props.rows.map(row => <li key={row} className="border-t border-[#e5e0d2] py-2.5 text-sm leading-5 text-[#0b2350] dark:border-[#2c4774] dark:text-white">{row}</li>)}
-        </ul>
-        <div className="mt-auto"><IntentButton label={props.actionLabel} /></div>
-      </div>
+    <section className="premium-card flex h-full flex-col rounded-lg border-t-4 border-t-[#0b2350] p-5 dark:border-t-white sm:p-6">
+      <p className="text-sm font-semibold text-[#0b6b4f] dark:text-[#6ee7b7]">Fees ledger</p>
+      <h3 className="mt-1 text-lg font-semibold leading-snug text-[#0b2350] dark:text-white">Where the money stands</h3>
+      <dl className="mt-4">
+        {[["Collected", props.collected], ["Outstanding", props.outstanding], ["Overdue", props.overdue]].map(([label, value]) => (
+          <div key={label} className="flex min-h-12 items-center justify-between gap-4 border-t border-[#d7deeb] py-2.5 dark:border-[#2c4774]">
+            <dt className="text-sm text-[#4d6076] dark:text-[#c9d5ec]">{label}</dt>
+            <dd className={`text-right font-semibold tabular-nums ${label === "Overdue" ? "text-[#8a3324] dark:text-[#fda4af]" : "text-[#0b2350] dark:text-white"}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <h4 className="mt-5 text-sm font-semibold text-[#0b2350] dark:text-white">Largest balances</h4>
+      <ul className="mt-1">
+        {props.rows.map(row => <li key={row} className="border-t border-[#d7deeb] py-2.5 text-sm leading-5 tabular-nums text-[#0b2350] dark:border-[#2c4774] dark:text-white">{row}</li>)}
+      </ul>
+      <div className="mt-auto"><IntentButton label={props.actionLabel} /></div>
     </section>
   ),
 });
@@ -137,7 +133,7 @@ const FeeRecoveryCard = defineComponent({
 const MorningBriefPanel = defineComponent({
   name: "MorningBriefPanel",
   description: "Root panel holding the hero and attention cards.",
-  props: z.object({ children: z.array(z.union([BriefHero.ref, FeeRecoveryCard.ref, BriefCard.ref])) }),
+  props: z.object({ children: z.array(z.union([BriefHero.ref, FeeRecoveryCard.ref, AbsenceQueueCard.ref, ParentDeskCard.ref, ResultsReadinessCard.ref])) }),
   component: ({ props, renderNode }) => {
     const [hero, ...cards] = props.children;
     return (
@@ -149,7 +145,7 @@ const MorningBriefPanel = defineComponent({
   },
 });
 
-const library = createLibrary({ root: "MorningBriefPanel", components: [MorningBriefPanel, BriefHero, FeeRecoveryCard, BriefCard] });
+const library = createLibrary({ root: "MorningBriefPanel", components: [MorningBriefPanel, BriefHero, FeeRecoveryCard, AbsenceQueueCard, ParentDeskCard, ResultsReadinessCard] });
 
 export function MorningBriefCards({ program, onNavigate, onParserError }: {
   program: string;
@@ -230,7 +226,7 @@ export function MorningBrief({ schoolId, schoolName, academics, onNavigate }: {
   if (!program || parserFailed || cash.error || desk.error || absence.error) {
     return (
       <section aria-label="Owner Morning Brief" className="premium-card rounded-lg p-6">
-        <p className="premium-eyebrow">Owner Morning Brief</p>
+        <p className="premium-eyebrow">Morning Brief</p>
         <h2 className="mt-1 text-xl font-semibold text-[#0b2350] dark:text-white">Your brief could not load safely.</h2>
         <p className="mt-1 text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">No numbers are shown rather than wrong numbers. Open Fees, Attendance or Communications below, or refresh.</p>
       </section>
@@ -239,7 +235,7 @@ export function MorningBrief({ schoolId, schoolName, academics, onNavigate }: {
   return (
     <section aria-label="Owner Morning Brief">
       <MorningBriefCards program={program} onNavigate={onNavigate} onParserError={() => setParserFailed(true)} />
-      <p className="mt-3 text-[11px] font-semibold text-[#4d6076] dark:text-[#c9d5ec]">Live school numbers only. Cards open existing staff screens, nothing sends, publishes or posts money from the brief.</p>
+      <p className="mt-3 text-[11px] font-semibold text-[#4d6076] dark:text-[#c9d5ec]">Live school numbers only. Opening a card sends nothing, publishes nothing and posts no money.</p>
     </section>
   );
 }

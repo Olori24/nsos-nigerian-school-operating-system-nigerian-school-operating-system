@@ -16,7 +16,7 @@ function LegalPage({
   sections: Section[];
 }) {
   return (
-    <main className="min-h-screen bg-[#f7faf7] text-[#1d2b23]">
+    <main className="min-h-screen bg-[#f6fbf9] text-[#0c1e3c]">
       <div className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
         <a
           href="/"
@@ -27,10 +27,10 @@ function LegalPage({
         <h1 className="mt-8 text-3xl font-bold tracking-tight sm:text-4xl">
           {title}
         </h1>
-        <p className="mt-3 text-sm text-[#5c6f63]">
+        <p className="mt-3 text-sm text-[#4b5f80]">
           Effective date: {EFFECTIVE_DATE} · NSOS Technology
         </p>
-        <p className="mt-6 leading-7 text-[#33463a]">{intro}</p>
+        <p className="mt-6 leading-7 text-[#133366]">{intro}</p>
         {sections.map(section => (
           <section key={section.heading} className="mt-8">
             <h2 className="text-lg font-bold text-[#145b46]">
@@ -39,14 +39,14 @@ function LegalPage({
             {section.paragraphs.map((paragraph, index) => (
               <p
                 key={index}
-                className="mt-3 leading-7 text-[#33463a]"
+                className="mt-3 leading-7 text-[#133366]"
               >
                 {paragraph}
               </p>
             ))}
           </section>
         ))}
-        <footer className="mt-14 border-t border-[#dce7de] pt-6 text-sm text-[#5c6f63]">
+        <footer className="mt-14 border-t border-[#d8ebe5] pt-6 text-sm text-[#4b5f80]">
           <p>
             Questions:{" "}
             <a

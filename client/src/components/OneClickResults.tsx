@@ -2,7 +2,7 @@ import { trpc } from "@/lib/trpc";
 import { useState } from "react";
 import { toast } from "sonner";
 
-const input = "min-h-12 w-full rounded-md border border-[#c9c2b2] bg-white px-3 text-base text-[#0b2350] outline-none focus:border-[#0b6b4f] dark:border-[#46618f] dark:bg-[#0a1d3d] dark:text-white sm:text-sm";
+const input = "min-h-12 w-full rounded-md border border-[#a7b8d4] bg-white px-3 text-base text-[#0b2350] outline-none focus:border-[#0b6b4f] dark:border-[#46618f] dark:bg-[#0a1d3d] dark:text-white sm:text-sm";
 const btn = "min-h-12 rounded-md bg-[#0b6b4f] px-5 py-3 text-sm font-semibold text-white hover:bg-[#084f3a] disabled:opacity-50";
 const card = "premium-card rounded-lg p-5 sm:p-6";
 
@@ -59,7 +59,7 @@ export function OneClickResults({ schoolId, academics, onDone }: any) {
             ))}
           </div>
           {r.blockers.length ? (
-            <div className="mt-4 rounded-lg border border-[#e5e0d2] p-4 text-sm font-semibold text-[#0b2350] dark:border-[#2c4774] dark:text-white">
+            <div className="mt-4 rounded-lg border border-[#d0d9e7] p-4 text-sm font-semibold text-[#0b2350] dark:border-[#2c4774] dark:text-white">
               {r.blockers.map((b: string) => <p key={b}>{b}</p>)}
               {r.missing.length ? (
                 <ul className="mt-2 list-disc pl-5 text-xs">
@@ -81,7 +81,7 @@ export function OneClickResults({ schoolId, academics, onDone }: any) {
                 <thead><tr><th className="p-2">Position</th><th className="p-2">Pupil</th><th className="p-2">Average</th><th className="p-2">Missing</th><th className="p-2">Remark</th></tr></thead>
                 <tbody>
                   {r.rows.map((row: any) => (
-                    <tr key={row.studentId} className="border-t border-[#e5e0d2] dark:border-[#2c4774]">
+                    <tr key={row.studentId} className="border-t border-[#d0d9e7] dark:border-[#2c4774]">
                       <td className="p-2">{row.position ?? "—"}</td>
                       <td className="p-2 font-semibold">{row.name}</td>
                       <td className="p-2">{row.average ?? "—"}%</td>

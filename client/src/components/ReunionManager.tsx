@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { reunionGuestCsv, reunionInviteCsv, reunionInviteMessage } from "../../../shared/reunionCore";
 
-const input = "min-h-11 w-full rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const label = "grid gap-1.5 text-xs font-semibold text-[#43534c]";
+const input = "min-h-11 w-full rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
+const label = "grid gap-1.5 text-xs font-semibold text-[#183f7e]";
 const primary = "min-h-11 rounded-lg bg-[#0f5c4f] px-4 text-sm font-semibold text-white disabled:opacity-60";
 const ghost = "min-h-10 rounded-lg border border-[#0f5c4f] px-3 text-sm font-semibold text-[#0f5c4f] disabled:opacity-60";
 
@@ -75,10 +75,10 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
   });
 
   return (
-    <section className="rounded-lg border border-[#dfe5df] bg-white p-4 sm:p-6">
+    <section className="rounded-lg border border-[#dde7e4] bg-white p-4 sm:p-6">
       <div>
-        <h2 className="text-lg font-bold text-[#17382e]">Reunion manager</h2>
-        <p className="mt-1 max-w-2xl text-sm text-[#62726a]">
+        <h2 className="text-lg font-bold text-[#0d4230]">Reunion manager</h2>
+        <p className="mt-1 max-w-2xl text-sm text-[#4e6486]">
           Plan cohort reunions from the alumni register. Invites go only to alumni who gave consent,
           RSVPs respect venue capacity with a waitlist, and check in is recorded on the day.
           Nothing sends automatically and no ticket payment is collected here.
@@ -86,11 +86,11 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
       </div>
 
       {!canManage ? (
-        <p className="mt-4 rounded-lg bg-[#f1f4f0] p-4 text-sm text-[#43534c]">
+        <p className="mt-4 rounded-lg bg-[#edf7f4] p-4 text-sm text-[#183f7e]">
           Reunion guest lists hold alumni contact details. Only the school owner and administrators can open them.
         </p>
       ) : overview.isLoading ? (
-        <p className="mt-4 text-sm text-[#62726a]">Loading reunion manager...</p>
+        <p className="mt-4 text-sm text-[#4e6486]">Loading reunion manager...</p>
       ) : overview.isError ? (
         <p className="mt-4 rounded-lg bg-[#fdecea] p-4 text-sm text-[#8c352d]">{overview.error.message}</p>
       ) : data ? (
@@ -106,16 +106,16 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
               ["Checked in", data.summary.checkedIn],
               ["Expected ticket value", naira(data.summary.expectedTicketValueNgn)],
             ].map(([title, value]) => (
-              <div key={String(title)} className="rounded-md bg-[#f4f7f4] p-3">
-                <p className="text-xl font-bold text-[#17382e]">{value}</p>
-                <p className="text-xs font-semibold text-[#62726a]">{title}</p>
+              <div key={String(title)} className="rounded-md bg-[#f2f9f7] p-3">
+                <p className="text-xl font-bold text-[#0d4230]">{value}</p>
+                <p className="text-xs font-semibold text-[#4e6486]">{title}</p>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-[#62726a]">{data.summary.note}</p>
+          <p className="mt-3 text-xs text-[#4e6486]">{data.summary.note}</p>
 
           <form
-            className="mt-5 rounded-md bg-[#f4f7f4] p-4"
+            className="mt-5 rounded-md bg-[#f2f9f7] p-4"
             onSubmit={event => {
               event.preventDefault();
               saveEvent.mutate({
@@ -133,7 +133,7 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
               });
             }}
           >
-            <h3 className="font-bold text-[#17382e]">{draft.eventId ? "Edit reunion" : "Create reunion"}</h3>
+            <h3 className="font-bold text-[#0d4230]">{draft.eventId ? "Edit reunion" : "Create reunion"}</h3>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <label className={`${label} sm:col-span-2`}>Title
                 <input className={input} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="Class of 2016 ten year reunion" required />
@@ -195,29 +195,29 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
           ) : (
             <div className="mt-4 grid gap-3">
               {data.events.map((event: any) => (
-                <article key={event.eventId} className="rounded-md border border-[#e3eae4] p-4">
+                <article key={event.eventId} className="rounded-md border border-[#ddf0ea] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-bold text-[#17382e]">{event.title}</h3>
-                      <p className="text-xs text-[#62726a]">
+                      <h3 className="font-bold text-[#0d4230]">{event.title}</h3>
+                      <p className="text-xs text-[#4e6486]">
                         {event.cohortYear ? `Class of ${event.cohortYear}` : "All alumni"}
                         {event.milestone ? ` · ${event.milestone}` : ""}
                         {` · ${event.date}${event.time ? ` at ${event.time}` : ""}`}
                         {event.venue ? ` · ${event.venue}` : ""}
                         {event.city ? `, ${event.city}` : ""}
                       </p>
-                      <p className="mt-1 text-xs text-[#62726a]">
+                      <p className="mt-1 text-xs text-[#4e6486]">
                         {event.capacity ? `Capacity ${event.capacity} seats` : "Unlimited seats"}
                         {` · ${event.ticketPriceNgn ? `${naira(event.ticketPriceNgn)} per seat, record only` : "Free entry"}`}
                         {event.rsvpDeadline ? ` · RSVP by ${event.rsvpDeadline}` : ""}
                         {` · ${event.cohortAlumni} in cohort, ${event.inviteReady} invite ready with consent`}
                       </p>
-                      <p className="text-xs font-semibold text-[#43534c]">
+                      <p className="text-xs font-semibold text-[#183f7e]">
                         Attending {event.counts.attending} · Maybe {event.counts.maybe} · Declined {event.counts.declined}
                         {" "}· Waitlist {event.counts.waitlist} · Checked in {event.counts.checkedIn} · Invited {event.counts.invited}
                       </p>
                     </div>
-                    <span className="rounded-full bg-[#eef1ef] px-2.5 py-1 text-xs font-semibold capitalize text-[#43534c]">{event.status}</span>
+                    <span className="rounded-full bg-[#ecf3f1] px-2.5 py-1 text-xs font-semibold capitalize text-[#183f7e]">{event.status}</span>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" className={ghost} onClick={() => setOpenEventId(openEventId === event.eventId ? null : event.eventId)}>
@@ -240,9 +240,9 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
           )}
 
           {openEvent ? (
-            <div className="mt-5 rounded-md bg-[#f4f7f4] p-4">
-              <h3 className="font-bold text-[#17382e]">Guest list: {openEvent.title}</h3>
-              <p className="mt-1 text-xs text-[#62726a]">
+            <div className="mt-5 rounded-md bg-[#f2f9f7] p-4">
+              <h3 className="font-bold text-[#0d4230]">Guest list: {openEvent.title}</h3>
+              <p className="mt-1 text-xs text-[#4e6486]">
                 Invite links open manually with the message ready, only for alumni who gave consent.
                 Record each reply as an RSVP. Full venues move new attending replies to the waitlist.
               </p>
@@ -288,8 +288,8 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
                   return (
                     <div key={row.studentId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3">
                       <div>
-                        <p className="text-sm font-semibold text-[#17382e]">{row.name}</p>
-                        <p className="text-xs text-[#62726a]">
+                        <p className="text-sm font-semibold text-[#0d4230]">{row.name}</p>
+                        <p className="text-xs text-[#4e6486]">
                           {row.admissionNo}{row.graduationYear ? ` · Class of ${row.graduationYear}` : ""}
                           {row.rsvp ? ` · RSVP ${row.rsvp.status}${row.rsvp.guests ? ` plus ${row.rsvp.guests} guests` : ""}` : " · No RSVP yet"}
                           {row.inviteReady ? "" : " · No consent, do not invite"}
@@ -316,7 +316,7 @@ export function ReunionManager({ schoolId, role }: { schoolId: number; role: str
                   );
                 })}
                 {!openEvent.inviteRows.some((row: any) => row.cohortMatch) ? (
-                  <p className="text-sm text-[#62726a]">No alumni in this cohort yet. Graduates appear after graduation approval.</p>
+                  <p className="text-sm text-[#4e6486]">No alumni in this cohort yet. Graduates appear after graduation approval.</p>
                 ) : null}
               </div>
             </div>

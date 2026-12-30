@@ -20,7 +20,7 @@ function tone(kind: TrustEvent["kind"]) {
   return {
     attendance: "bg-[#e5f1f2] text-[#216574]",
     finance: "bg-[#f8f1e3] text-[#8a5a12]",
-    notice: "bg-[#edf3ed] text-[#0f5c4f]",
+    notice: "bg-[#eaf6f2] text-[#0f5c4f]",
     result: "bg-[#eee9f8] text-[#644b8a]",
     evidence: "bg-[#f7e8e6] text-[#a13e38]",
   }[kind];
@@ -94,41 +94,41 @@ function buildEvents(data: any): TrustEvent[] {
 export function ParentTrustCentre({ data, paymentEvidenceNotifications = [] }: { data?: any; paymentEvidenceNotifications?: any[] }) {
   const timeline = buildEvents({ ...data, paymentEvidenceNotifications });
   return (
-    <section className="overflow-hidden rounded-lg border border-[#dce7df] bg-white" aria-labelledby="parent-trust-centre-title">
-      <div className="border-b border-[#e7ede8] bg-[#f7fbf8] px-5 py-5 sm:px-6">
+    <section className="overflow-hidden rounded-lg border border-[#d8ebe5] bg-white" aria-labelledby="parent-trust-centre-title">
+      <div className="border-b border-[#e2f2ed] bg-[#f6fcfa] px-5 py-5 sm:px-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#dcefe3] text-[#0f5c4f]"><ShieldCheck className="h-5 w-5" /></span>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#ddeee8] text-[#0f5c4f]"><ShieldCheck className="h-5 w-5" /></span>
           <div>
-            <p className="mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#4f7667]">Parent Trust Centre</p>
-            <h2 id="parent-trust-centre-title" className="mt-1 text-xl font-bold tracking-[-.03em] text-[#203c31]">One trustworthy timeline for school life.</h2>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#6c7e75]">See published school updates, attendance records, fee activity and payment-evidence decisions from your linked family record. Only information already permitted to this portal is shown.</p>
+            <p className="mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#495d7c]">Parent Trust Centre</p>
+            <h2 id="parent-trust-centre-title" className="mt-1 text-xl font-bold tracking-[-.03em] text-[#104c38]">One trustworthy timeline for school life.</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#576e93]">See published school updates, attendance records, fee activity and payment-evidence decisions from your linked family record. Only information already permitted to this portal is shown.</p>
           </div>
         </div>
       </div>
       {timeline.length ? (
-        <div className="divide-y divide-[#edf0eb]">
+        <div className="divide-y divide-[#e7f4f0]">
           {timeline.map(item => (
             <article key={item.id} className="flex gap-3 px-5 py-4 sm:px-6">
               <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-md ${tone(item.kind)}`}>{icon(item.kind)}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-xs font-bold text-[#30473b]">{item.title}</p>
-                    <p className="mt-1 text-[11px] leading-5 text-[#718178]">{item.detail}</p>
+                    <p className="text-xs font-bold text-[#133264]">{item.title}</p>
+                    <p className="mt-1 text-[11px] leading-5 text-[#5a7298]">{item.detail}</p>
                   </div>
-                  <time className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#87938c]"><CalendarDays className="h-3 w-3" />{displayDate(item.date)}</time>
+                  <time className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#6f86ab]"><CalendarDays className="h-3 w-3" />{displayDate(item.date)}</time>
                 </div>
               </div>
-              {item.status && <span className="hidden shrink-0 rounded-full bg-[#f1f4f0] px-2 py-1 text-[9px] font-semibold capitalize text-[#617168] sm:inline-flex">{String(item.status).replaceAll("_", " ")}</span>}
+              {item.status && <span className="hidden shrink-0 rounded-full bg-[#edf7f4] px-2 py-1 text-[9px] font-semibold capitalize text-[#4e6384] sm:inline-flex">{String(item.status).replaceAll("_", " ")}</span>}
             </article>
           ))}
         </div>
       ) : (
         <div className="grid min-h-32 place-items-center px-6 py-8 text-center">
           <div>
-            <CheckCircle2 className="mx-auto h-5 w-5 text-[#4e806b]" />
-            <p className="mt-2 text-xs font-semibold text-[#385247]">Your trust timeline is ready.</p>
-            <p className="mt-1 text-[10px] leading-5 text-[#758079]">New published school updates and linked records will appear here as they are recorded.</p>
+            <CheckCircle2 className="mx-auto h-5 w-5 text-[#2ba37b]" />
+            <p className="mt-2 text-xs font-semibold text-[#163a74]">Your trust timeline is ready.</p>
+            <p className="mt-1 text-[10px] leading-5 text-[#5b739a]">New published school updates and linked records will appear here as they are recorded.</p>
           </div>
         </div>
       )}

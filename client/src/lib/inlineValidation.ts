@@ -41,7 +41,7 @@ export function validateCompletedValue(value: string): InlineValidation {
 }
 
 export function validationControlClass(baseClass: string, validation?: InlineValidation) {
-  if (validation?.state === "valid") return `${baseClass} border-[#6aa77a] bg-[#f7fcf8] focus:border-[#2e7c45] focus:ring-[#2e7c45]/10`;
+  if (validation?.state === "valid") return `${baseClass} border-[#44cd9f] bg-[#f7fcfa] focus:border-[#1d8d68] focus:ring-[#1d8d68]/10`;
   if (validation?.state === "invalid") return `${baseClass} border-[#d98a82] bg-[#fff9f8] focus:border-[#b95048] focus:ring-[#b95048]/10`;
   return baseClass;
 }

@@ -12,9 +12,9 @@ import {
   summariseOfflineQueue,
 } from "../../../shared/offlineSyncCore";
 
-const card = "rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6";
+const card = "rounded-lg border border-[#dde7e4] bg-white p-5 sm:p-6";
 const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const ghost = "min-h-11 rounded-md border border-[#cfd8cf] bg-white px-3 py-2 text-xs font-bold text-[#40564a] disabled:opacity-50";
+const ghost = "min-h-11 rounded-md border border-[#cbdcd6] bg-white px-3 py-2 text-xs font-bold text-[#183f7e] disabled:opacity-50";
 
 export function OfflineSyncCentre({ schoolId, onSynced }: { schoolId: number; onSynced?: () => void }) {
   const [queue, setQueue] = useState<OfflineItem[]>(() => loadOfflineQueue());
@@ -105,12 +105,12 @@ export function OfflineSyncCentre({ schoolId, onSynced }: { schoolId: number; on
     <section className={card} aria-label="Offline score and attendance sync">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex gap-3">
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-md ${online ? "bg-[#eaf6ee] text-[#176145]" : "bg-[#fdf3e3] text-[#8a5a12]"}`}>
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-md ${online ? "bg-[#eaf6f2] text-[#176145]" : "bg-[#fdf3e3] text-[#8a5a12]"}`}>
             {online ? <Wifi className="h-5 w-5" /> : <CloudOff className="h-5 w-5" />}
           </span>
           <div>
-            <h3 className="font-bold text-[#17382e]">Offline sync for scores and attendance</h3>
-            <p className="mt-1 max-w-xl text-xs leading-5 text-[#68776e]">
+            <h3 className="font-bold text-[#0d4230]">Offline sync for scores and attendance</h3>
+            <p className="mt-1 max-w-xl text-xs leading-5 text-[#53698c]">
               {online
                 ? "You are online. Saved registers and scores on this device can sync now."
                 : "You are offline. Keep marking the register and entering scores. They save on this device and sync when connection returns."}
@@ -126,32 +126,32 @@ export function OfflineSyncCentre({ schoolId, onSynced }: { schoolId: number; on
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-md bg-[#f7faf7] p-3">
-          <p className="text-lg font-semibold text-[#17382e]">{summary.batches}</p>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#758079]">Batches waiting</p>
+        <div className="rounded-md bg-[#f6fbf9] p-3">
+          <p className="text-lg font-semibold text-[#0d4230]">{summary.batches}</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#5b739a]">Batches waiting</p>
         </div>
-        <div className="rounded-md bg-[#f7faf7] p-3">
-          <p className="text-lg font-semibold text-[#17382e]">{summary.pupilsWaiting}</p>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#758079]">Pupil records</p>
+        <div className="rounded-md bg-[#f6fbf9] p-3">
+          <p className="text-lg font-semibold text-[#0d4230]">{summary.pupilsWaiting}</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#5b739a]">Pupil records</p>
         </div>
-        <div className="rounded-md bg-[#f7faf7] p-3">
-          <p className="text-lg font-semibold text-[#17382e]">{summary.conflicts}</p>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#758079]">Need a choice</p>
+        <div className="rounded-md bg-[#f6fbf9] p-3">
+          <p className="text-lg font-semibold text-[#0d4230]">{summary.conflicts}</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#5b739a]">Need a choice</p>
         </div>
       </div>
 
       {summary.items === 0 ? (
-        <p className="mt-4 rounded-md bg-[#eef6f0] p-3 text-xs leading-5 text-[#24533e]">
+        <p className="mt-4 rounded-md bg-[#edf7f4] p-3 text-xs leading-5 text-[#146349]">
           Nothing waiting on this device. {lastSyncedAt ? `Last sync ${new Date(lastSyncedAt).toLocaleString("en-NG")}.` : "When connection drops, saved work will appear here."}
         </p>
       ) : (
         <ul className="mt-4 grid gap-2">
           {mine.map(item => (
-            <li key={item.idempotencyKey} className={`rounded-md border p-3 ${item.status === "conflict" ? "border-[#ecdfbd] bg-[#fdf8ea]" : "border-[#e4e9e4] bg-[#fbfcfa]"}`}>
+            <li key={item.idempotencyKey} className={`rounded-md border p-3 ${item.status === "conflict" ? "border-[#ecdfbd] bg-[#fdf8ea]" : "border-[#e0ede9] bg-[#f9fdfc]"}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-bold text-[#2d4439]">{describeOfflineItem(item)}</p>
-                  <p className="mt-0.5 text-[11px] text-[#758079]">
+                  <p className="text-sm font-bold text-[#12305f]">{describeOfflineItem(item)}</p>
+                  <p className="mt-0.5 text-[11px] text-[#5b739a]">
                     Saved on this device {new Date(item.queuedAt).toLocaleString("en-NG")}
                     {item.status === "conflict" ? ". Captured twice with different values." : ". Waiting to sync."}
                   </p>
@@ -186,7 +186,7 @@ export function OfflineSyncCentre({ schoolId, onSynced }: { schoolId: number; on
           {lastError} Nothing was lost. Fix the cause, then sync again.
         </p>
       )}
-      <p className="mt-3 text-[11px] leading-5 text-[#758079]">
+      <p className="mt-3 text-[11px] leading-5 text-[#5b739a]">
         Sync uses the same server checks as online entry. Published results stay locked, scores cannot pass the assessment maximum, and every synced batch is audit logged.
       </p>
     </section>

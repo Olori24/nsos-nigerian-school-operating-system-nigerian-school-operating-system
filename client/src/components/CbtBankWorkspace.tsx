@@ -4,10 +4,10 @@ import { bankRowsToQuestions, type BankQuestion } from "@shared/cbtBankCore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
+const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
 const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const ghost = "min-h-11 rounded-md border border-[#cfdcd2] bg-white px-4 py-2.5 text-sm font-bold text-[#17382e] disabled:opacity-50";
-const note = "mt-1 text-xs leading-5 text-[#68776e]";
+const ghost = "min-h-11 rounded-md border border-[#cae1d9] bg-white px-4 py-2.5 text-sm font-bold text-[#0d4230] disabled:opacity-50";
+const note = "mt-1 text-xs leading-5 text-[#53698c]";
 const err = (e: { message: string }) => toast.error(e.message);
 type Attempt = { attemptId: string; examId: string; startedAt: string; durationMinutes: number; remainingSeconds: number; status: string; answers: Record<string, number>; questions: { id: string; prompt: string; topic?: string; options: string[] }[]; result: { correct: number; total: number; percentage: number; expired: boolean } | null };
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -74,8 +74,8 @@ export function CbtBankWorkspace({ schoolId }: { schoolId: number }) {
   const groups = bank.data?.groups ?? [];
   const matching = useMemo(() => groups.filter(g => g.subject.toLowerCase() === subject.trim().toLowerCase() && g.className.toLowerCase() === className.trim().toLowerCase())[0]?.active ?? 0, [groups, subject, className]);
 
-  return <section className="min-w-0 overflow-hidden rounded-lg border border-[#e0e5df] bg-white">
-    <div className="bg-[#10231d] p-5 text-white sm:p-6">
+  return <section className="min-w-0 overflow-hidden rounded-lg border border-[#dde7e4] bg-white">
+    <div className="bg-[#092a1f] p-5 text-white sm:p-6">
       <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#d8b45a]">Phase 2 CBT</p>
       <h3 className="mt-1 text-2xl font-semibold">Question bank schools can trust</h3>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-white/75">Import by subject and class, shuffle every pupil paper, autosave every answer, resume after power cut, then see the hardest questions. Internal mock only, never WAEC, NECO or JAMB.</p>
@@ -89,23 +89,23 @@ export function CbtBankWorkspace({ schoolId }: { schoolId: number }) {
         <label className="grid gap-1 text-sm font-bold">Class<input aria-label="CBT class" className={input} value={className} onChange={e => setClassName(e.target.value)} placeholder="JSS 1" /></label>
       </div>
 
-      <div className="rounded-lg bg-[#f7faf7] p-4">
-        <h4 className="font-semibold text-[#17382e]">1. Import questions</h4>
+      <div className="rounded-lg bg-[#f6fbf9] p-4">
+        <h4 className="font-semibold text-[#0d4230]">1. Import questions</h4>
         <p className={note}>Excel .xlsx, CSV or TSV, parsed on this device and previewed before saving. Headers: subject, className, topic, difficulty, prompt, optionA, optionB, optionC, optionD, correct. Correct can be A to D or 1 to 4. Word files: save the table as Excel or CSV first.</p>
         <label className={`${btn} mt-3 inline-flex cursor-pointer items-center`}>Choose question file<input aria-label="CBT question file" type="file" accept=".xlsx,.csv,.tsv,.txt" className="sr-only" onChange={e => void onFile(e.target.files?.[0])} /></label>
         {preview && <div className="mt-3 grid gap-2 rounded-md bg-white p-3 text-sm">
           <p><b>{preview.file}:</b> {preview.questions.length} ready, {preview.errors.length} rows need fixing.</p>
           {preview.errors.slice(0, 6).map(e => <p key={`${e.row}-${e.error}`} className="text-[#9a3412]">Row {e.row}: {e.error}</p>)}
-          {preview.questions.slice(0, 3).map(q => <p key={q.prompt} className="text-[#40554b]">{q.subject} · {q.className} · {q.prompt}</p>)}
+          {preview.questions.slice(0, 3).map(q => <p key={q.prompt} className="text-[#183f7d]">{q.subject} · {q.className} · {q.prompt}</p>)}
           <button className={btn} disabled={!preview.questions.length || importQuestions.isPending} onClick={() => importQuestions.mutate({ schoolId, questions: preview.questions.map(({ id: _id, status: _s, ...q }) => q) })}>Save {preview.questions.length} to bank</button>
         </div>}
         {!!bank.data?.questions.length && <details className="mt-3"><summary className="cursor-pointer text-sm font-bold text-[#0f5c4f]">Review bank questions</summary>
-          <ul className="mt-2 grid gap-2">{bank.data.questions.filter(q => q.status === "active").slice(0, 20).map(q => <li key={q.id} className="flex items-start justify-between gap-3 rounded-lg bg-white p-3 text-sm"><span><b>{q.subject} · {q.className}</b><br />{q.prompt}<br /><span className="text-xs text-[#68776e]">Correct: {q.correctLetter} · {q.difficulty}{q.topic ? ` · ${q.topic}` : ""}</span></span><button className={ghost} onClick={() => archive.mutate({ schoolId, questionId: q.id })}>Archive</button></li>)}</ul>
+          <ul className="mt-2 grid gap-2">{bank.data.questions.filter(q => q.status === "active").slice(0, 20).map(q => <li key={q.id} className="flex items-start justify-between gap-3 rounded-lg bg-white p-3 text-sm"><span><b>{q.subject} · {q.className}</b><br />{q.prompt}<br /><span className="text-xs text-[#53698c]">Correct: {q.correctLetter} · {q.difficulty}{q.topic ? ` · ${q.topic}` : ""}</span></span><button className={ghost} onClick={() => archive.mutate({ schoolId, questionId: q.id })}>Archive</button></li>)}</ul>
         </details>}
       </div>
 
-      <div className="rounded-lg bg-[#f7faf7] p-4">
-        <h4 className="font-semibold text-[#17382e]">2. Build the mock</h4>
+      <div className="rounded-lg bg-[#f6fbf9] p-4">
+        <h4 className="font-semibold text-[#0d4230]">2. Build the mock</h4>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <input aria-label="CBT mock title" className={input} value={title} onChange={e => setTitle(e.target.value)} />
           <label className="grid gap-1 text-xs font-bold">Questions<input aria-label="CBT question count" type="number" min={1} max={100} className={input} value={count} onChange={e => setCount(Number(e.target.value))} /></label>
@@ -116,28 +116,28 @@ export function CbtBankWorkspace({ schoolId }: { schoolId: number }) {
         {examId && <p className="mt-2 break-all text-xs">Exam ID: {examId}</p>}
       </div>
 
-      <div className="rounded-lg bg-[#f7faf7] p-4">
-        <h4 className="font-semibold text-[#17382e]">3. Pupil attempt</h4>
+      <div className="rounded-lg bg-[#f6fbf9] p-4">
+        <h4 className="font-semibold text-[#0d4230]">3. Pupil attempt</h4>
         <div className="mt-3 flex flex-wrap gap-2">
           <input aria-label="CBT pupil ID" className={`${input} max-w-44`} placeholder="Pupil ID" inputMode="numeric" value={studentId} onChange={e => setStudentId(e.target.value)} />
           <button className={btn} disabled={!examId || !studentId || start.isPending || (!!attempt && attempt.status !== "submitted")} onClick={() => start.mutate({ schoolId, examId, studentId: Number(studentId) })}>Start attempt</button>
           <button className={ghost} onClick={() => void resumeAttempt()}>Resume saved attempt</button>
           <button className={ghost} disabled={!examId || analyse.isFetching} onClick={() => void analyse.refetch().then(r => r.data && setAnalysis(r.data))}>Item analysis</button>
         </div>
-        {analysis && <div className="mt-3 rounded-md bg-white p-3 text-sm"><p className="font-bold">Hardest questions from {analysis.submittedAttempts} submitted attempts</p>{analysis.hardest.length ? analysis.hardest.map(q => <p key={q.questionId} className="mt-1 text-[#40554b]">{q.correctRate === null ? "No attempts yet" : `${q.correctRate}% correct`} · {q.prompt}</p>) : <p className={note}>No submitted attempts yet.</p>}</div>}
+        {analysis && <div className="mt-3 rounded-md bg-white p-3 text-sm"><p className="font-bold">Hardest questions from {analysis.submittedAttempts} submitted attempts</p>{analysis.hardest.length ? analysis.hardest.map(q => <p key={q.questionId} className="mt-1 text-[#183f7d]">{q.correctRate === null ? "No attempts yet" : `${q.correctRate}% correct`} · {q.prompt}</p>) : <p className={note}>No submitted attempts yet.</p>}</div>}
       </div>
 
       {attempt && <div className="grid gap-4">
-        <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#10231d] p-4 text-white shadow">
+        <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#092a1f] p-4 text-white shadow">
           <p className="font-semibold">Answered {Object.keys(answers).length} of {attempt.questions.length}</p>
           <p className={`rounded-full px-3 py-1 font-semibold ${remaining < 60 && attempt.status !== "submitted" ? "bg-[#b91c1c]" : "bg-white/15"}`} aria-live="polite">{attempt.status === "submitted" ? "Submitted" : clock(remaining)}</p>
           <p className="text-xs text-white/70">{savedAt ? `Autosaved ${savedAt}` : "Autosave on"}</p>
         </div>
-        {attempt.questions.map((q, qi) => <fieldset key={q.id} disabled={attempt.status === "submitted" || submit.isPending} className="grid gap-2 rounded-lg bg-[#f7faf7] p-4">
-          <legend className="float-left mb-2 font-bold text-[#17382e]">{qi + 1}. {q.prompt}{q.topic ? <span className="ml-2 text-xs text-[#68776e]">{q.topic}</span> : null}</legend>
-          <div className="clear-both grid gap-2">{q.options.map((option, oi) => <label key={oi} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm ${answers[q.id] === oi ? "border-[#0f5c4f] bg-[#eef6f0] font-bold" : "border-[#dfe5df] bg-white"}`}><input type="radio" name={`cbt-${q.id}`} checked={answers[q.id] === oi} onChange={() => setAnswers(prev => ({ ...prev, [q.id]: oi }))} /><span><b>{String.fromCharCode(65 + oi)}.</b> {option}</span></label>)}</div>
+        {attempt.questions.map((q, qi) => <fieldset key={q.id} disabled={attempt.status === "submitted" || submit.isPending} className="grid gap-2 rounded-lg bg-[#f6fbf9] p-4">
+          <legend className="float-left mb-2 font-bold text-[#0d4230]">{qi + 1}. {q.prompt}{q.topic ? <span className="ml-2 text-xs text-[#53698c]">{q.topic}</span> : null}</legend>
+          <div className="clear-both grid gap-2">{q.options.map((option, oi) => <label key={oi} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm ${answers[q.id] === oi ? "border-[#0f5c4f] bg-[#edf7f4] font-bold" : "border-[#dde7e4] bg-white"}`}><input type="radio" name={`cbt-${q.id}`} checked={answers[q.id] === oi} onChange={() => setAnswers(prev => ({ ...prev, [q.id]: oi }))} /><span><b>{String.fromCharCode(65 + oi)}.</b> {option}</span></label>)}</div>
         </fieldset>)}
-        {attempt.result ? <p className="rounded-md bg-[#eef6f0] p-4 font-bold text-[#17382e]" role="status">Result: {attempt.result.correct} of {attempt.result.total} correct ({attempt.result.percentage}%).{attempt.result.expired ? " Submitted after the time limit." : ""}</p>
+        {attempt.result ? <p className="rounded-md bg-[#edf7f4] p-4 font-bold text-[#0d4230]" role="status">Result: {attempt.result.correct} of {attempt.result.total} correct ({attempt.result.percentage}%).{attempt.result.expired ? " Submitted after the time limit." : ""}</p>
           : <button className={btn} disabled={submit.isPending} onClick={doSubmit}>{submit.isPending ? "Submitting..." : "Submit answers"}</button>}
       </div>}
     </div>

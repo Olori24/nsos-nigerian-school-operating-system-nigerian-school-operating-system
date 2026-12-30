@@ -24,9 +24,9 @@ function contrast(foreground: string, background: string) {
 describe("shield theme contrast", () => {
   it("keeps every paired text and surface at WCAG AA or better", () => {
     const pairs: [string, string][] = [
-      ["#0b2350", "#f7f5ef"], // light ink on ivory
+      ["#0b2350", "#eff2f7"], // light ink on ivory
       ["#4d6076", "#ffffff"], // light muted on card
-      ["#4d6076", "#f7f5ef"], // light muted on ivory
+      ["#4d6076", "#eff2f7"], // light muted on ivory
       ["#ffffff", "#0b6b4f"], // white on emerald action
       ["#0b6b4f", "#ffffff"], // emerald text on card
       ["#7a5410", "#fffaf0"], // gold ink on gold tint
@@ -61,7 +61,7 @@ describe("shield theme contrast", () => {
     expect(css).toContain(".dark .import-paste-panel");
     expect(css).toContain(".mobile-tab-active");
     expect(css).not.toContain(
-      ".dark .bg-white, .dark .bg-\\[\\#fbfcfa\\]",
+      ".dark .bg-white, .dark .bg-\\[\\#f9fdfc\\]",
     );
   });
 
@@ -69,7 +69,7 @@ describe("shield theme contrast", () => {
     const home = read("../client/src/pages/Home.tsx");
     expect(home).toContain("mobile-tab-bar");
     expect(home).toContain("mobile-tab-active");
-    expect(home).not.toContain('active ? "bg-white text-[#10231f]"');
+    expect(home).not.toContain('active ? "bg-white text-[#092a1f]"');
     for (const file of [
       "StudentMigrationWorkspace.tsx",
       "StaffMigrationWorkspace.tsx",

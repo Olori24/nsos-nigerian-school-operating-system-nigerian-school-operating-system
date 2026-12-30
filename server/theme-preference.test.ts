@@ -74,6 +74,6 @@ describe("biodata dark-mode preference", () => {
     expect(dashboardAppearance).toContain("Use dark mode");
     expect(dashboardAppearance).toContain("Use light mode");
     expect(styles).toContain(".dark .app-grid");
-    expect(styles).toContain(".dark .text-\\[\\#294d3d\\]");
+    expect(styles).toContain(".dark .text-\\[\\#146248\\]");
   });
 });

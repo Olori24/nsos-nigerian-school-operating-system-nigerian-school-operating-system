@@ -3,13 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AFFECTIVE_TRAITS, PSYCHOMOTOR_TRAITS, TRAIT_SCALE } from "../../../shared/traitsCore";
 
-const input = "min-h-11 w-full rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const label = "grid gap-1.5 text-xs font-semibold text-[#43534c]";
+const input = "min-h-11 w-full rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
+const label = "grid gap-1.5 text-xs font-semibold text-[#183f7e]";
 
 function RatingRow({ name, value, onChange }: { name: string; value?: number; onChange: (value: number) => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-[#eef2ee] py-2 last:border-0">
-      <span className="text-sm font-semibold text-[#24372f]">{name}</span>
+    <div className="flex items-center justify-between gap-3 border-b border-[#ebf5f2] py-2 last:border-0">
+      <span className="text-sm font-semibold text-[#0f264c]">{name}</span>
       <div className="flex gap-1" role="radiogroup" aria-label={`${name} rating`}>
         {TRAIT_SCALE.map(item => (
           <button
@@ -20,7 +20,7 @@ function RatingRow({ name, value, onChange }: { name: string; value?: number; on
             aria-label={`${name}: ${item.value}, ${item.label}`}
             title={`${item.value} ${item.label}`}
             onClick={() => onChange(item.value)}
-            className={`min-h-11 min-w-11 rounded-full text-sm font-bold ${value === item.value ? "bg-[#0f5c4f] text-white" : "bg-[#f1f4f0] text-[#43534c]"}`}
+            className={`min-h-11 min-w-11 rounded-full text-sm font-bold ${value === item.value ? "bg-[#0f5c4f] text-white" : "bg-[#edf7f4] text-[#183f7e]"}`}
           >
             {item.value}
           </button>
@@ -67,17 +67,17 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
   }, [studentId, records]);
 
   return (
-    <section className="rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6" aria-label="Affective and psychomotor traits">
+    <section className="rounded-lg border border-[#dde7e4] bg-white p-5 sm:p-6" aria-label="Affective and psychomotor traits">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-bold text-[#17382e]">Affective and psychomotor traits</h3>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-[#68776e]">
+          <h3 className="font-bold text-[#0d4230]">Affective and psychomotor traits</h3>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-[#53698c]">
             Rate character and practical skills from 1 to 5 for each pupil. Saved traits print on the report card.
             Unrated traits print as not assessed. Nothing is guessed and nothing sends automatically.
           </p>
         </div>
         {summary ? (
-          <div className="rounded-md bg-[#eef6f0] px-4 py-3 text-sm font-bold text-[#24493a]">
+          <div className="rounded-md bg-[#edf7f4] px-4 py-3 text-sm font-bold text-[#135a42]">
             {summary.complete} of {summary.pupils} complete ({summary.completionRate}%)
           </div>
         ) : null}
@@ -110,10 +110,10 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
 
       {overview.error ? <p className="mt-4 rounded-md bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{overview.error.message}</p> : null}
       {termId && !overview.isLoading && !pupils.length ? (
-        <p className="mt-4 rounded-md bg-[#f7faf7] p-4 text-sm text-[#68776e]">No pupils are enrolled for this term{classId ? " in this class" : ""} yet. Enrol pupils first, then rate traits here.</p>
+        <p className="mt-4 rounded-md bg-[#f6fbf9] p-4 text-sm text-[#53698c]">No pupils are enrolled for this term{classId ? " in this class" : ""} yet. Enrol pupils first, then rate traits here.</p>
       ) : null}
       {summary && pupils.length ? (
-        <p className="mt-3 text-xs font-semibold text-[#68776e]">
+        <p className="mt-3 text-xs font-semibold text-[#53698c]">
           {summary.complete} complete · {summary.incomplete} partly rated · {summary.missing} not rated.
           Scale: 5 Excellent, 4 Very good, 3 Good, 2 Fair, 1 Needs support.
         </p>
@@ -122,18 +122,18 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
       {studentId ? (
         <>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <div className="rounded-md border border-[#e0e5df] bg-[#fbfcfa] p-4">
-              <h4 className="text-sm font-bold text-[#17382e]">Affective traits</h4>
-              <p className="mt-1 text-xs text-[#68776e]">Character, conduct and attitude in school.</p>
+            <div className="rounded-md border border-[#dde7e4] bg-[#f9fdfc] p-4">
+              <h4 className="text-sm font-bold text-[#0d4230]">Affective traits</h4>
+              <p className="mt-1 text-xs text-[#53698c]">Character, conduct and attitude in school.</p>
               <div className="mt-2">
                 {AFFECTIVE_TRAITS.map(trait => (
                   <RatingRow key={trait.key} name={trait.label} value={affective[trait.key]} onChange={value => setAffective(current => ({ ...current, [trait.key]: value }))} />
                 ))}
               </div>
             </div>
-            <div className="rounded-md border border-[#e0e5df] bg-[#fbfcfa] p-4">
-              <h4 className="text-sm font-bold text-[#17382e]">Psychomotor traits</h4>
-              <p className="mt-1 text-xs text-[#68776e]">Practical, physical and creative skills.</p>
+            <div className="rounded-md border border-[#dde7e4] bg-[#f9fdfc] p-4">
+              <h4 className="text-sm font-bold text-[#0d4230]">Psychomotor traits</h4>
+              <p className="mt-1 text-xs text-[#53698c]">Practical, physical and creative skills.</p>
               <div className="mt-2">
                 {PSYCHOMOTOR_TRAITS.map(trait => (
                   <RatingRow key={trait.key} name={trait.label} value={psychomotor[trait.key]} onChange={value => setPsychomotor(current => ({ ...current, [trait.key]: value }))} />
@@ -154,13 +154,13 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
             >
               {save.isPending ? "Saving traits..." : assessed === total ? "Save complete traits" : `Save ${assessed} of ${total} traits`}
             </button>
-            <span className="text-xs font-semibold text-[#68776e]">
+            <span className="text-xs font-semibold text-[#53698c]">
               {assessed === total ? "All traits rated. Ready for the report card." : `${total - assessed} traits still unrated. You can save now and finish later.`}
             </span>
           </div>
         </>
       ) : termId && pupils.length ? (
-        <p className="mt-4 rounded-md bg-[#f7faf7] p-4 text-sm text-[#68776e]">Select a pupil to rate affective and psychomotor traits. Pupils already rated show complete or partly rated in the list.</p>
+        <p className="mt-4 rounded-md bg-[#f6fbf9] p-4 text-sm text-[#53698c]">Select a pupil to rate affective and psychomotor traits. Pupils already rated show complete or partly rated in the list.</p>
       ) : null}
     </section>
   );

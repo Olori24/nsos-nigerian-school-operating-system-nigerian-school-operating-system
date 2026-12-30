@@ -221,29 +221,29 @@ export function NsosCopilot({
       <DialogTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#c0d9c8] bg-[#eff8f0] px-3 text-xs font-bold text-[#176145] transition hover:border-[#8eb9a0] hover:bg-[#e3f3e6]"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#bbded2] bg-[#eff8f5] px-3 text-xs font-bold text-[#176145] transition hover:border-[#6ed9b5] hover:bg-[#e3f3ee]"
           aria-label="Open NSOS Guide"
           aria-keyshortcuts="Control+K Meta+K"
           title="Open NSOS Guide (Ctrl/⌘ K)"
         >
           <Sparkles className="h-4 w-4" />
           <span className="hidden sm:inline">Guide</span>
-          <kbd className="hidden rounded border border-[#b8d4c0] bg-white/80 px-1 py-0.5 font-mono text-[9px] text-[#39755d] lg:inline">
+          <kbd className="hidden rounded border border-[#b3d9cc] bg-white/80 px-1 py-0.5 font-mono text-[9px] text-[#258968] lg:inline">
             ⌘K
           </kbd>
         </button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto border-[#d8e5db] bg-[#f9fcf8] p-0 sm:rounded-lg">
-        <DialogHeader className="border-b border-[#dce8df] bg-[#eff7f0] px-5 py-5 text-left">
+      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto border-[#d3eae2] bg-[#f8fcfb] p-0 sm:rounded-lg">
+        <DialogHeader className="border-b border-[#d8ece5] bg-[#eef8f5] px-5 py-5 text-left">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#0f5c4f] text-white">
               <Compass className="h-5 w-5" />
             </span>
             <div>
-              <DialogTitle className="text-base text-[#19372c]">
+              <DialogTitle className="text-base text-[#0e4231]">
                 NSOS Guide
               </DialogTitle>
-              <DialogDescription className="mt-1 text-xs leading-5 text-[#607169]">
+              <DialogDescription className="mt-1 text-xs leading-5 text-[#4d6284]">
                 Describe what you want to build or operate. NSOS prepares a
                 grounded next step, opens only the right protected workspace,
                 and keeps every consequential change under human review and
@@ -253,10 +253,10 @@ export function NsosCopilot({
           </div>
         </DialogHeader>
         {showRecent && (
-          <section className="border-b border-[#dce8df] bg-white px-5 py-3">
+          <section className="border-b border-[#d8ece5] bg-white px-5 py-3">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#375047]">
-                <History className="h-3.5 w-3.5 text-[#39755d]" />
+              <div className="flex items-center gap-2 text-xs font-bold text-[#163971]">
+                <History className="h-3.5 w-3.5 text-[#258968]" />
                 Recent searches
               </div>
               {history.length > 0 && (
@@ -272,7 +272,7 @@ export function NsosCopilot({
               )}
             </div>
             {recent.isLoading ? (
-              <div className="mt-2 h-8 animate-pulse rounded-lg bg-[#f0f4f0]" />
+              <div className="mt-2 h-8 animate-pulse rounded-lg bg-[#edf7f4]" />
             ) : (
               <div className="mt-2 flex flex-wrap gap-2">
                 {history.map((item, index) => (
@@ -280,7 +280,7 @@ export function NsosCopilot({
                     key={item.id}
                     type="button"
                     onClick={() => send(item.query)}
-                    className={`max-w-full truncate rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition ${activeRecentIndex === index ? "border-[#448967] bg-[#e9f6eb] text-[#1b6043] ring-2 ring-[#b9dfc4]" : "border-[#d9e5dc] bg-[#f9fcf9] text-[#406156] hover:border-[#add0b8] hover:bg-[#eff8f0]"}`}
+                    className={`max-w-full truncate rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition ${activeRecentIndex === index ? "border-[#2ba27a] bg-[#e9f6f2] text-[#15664b] ring-2 ring-[#bbddd2]" : "border-[#d4eae3] bg-[#f9fcfb] text-[#1a4487] hover:border-[#a9d4c6] hover:bg-[#eff8f5]"}`}
                     title={`Repeat: ${item.query}`}
                   >
                     {item.query}
@@ -288,7 +288,7 @@ export function NsosCopilot({
                 ))}
               </div>
             )}
-            <p className="mt-2 flex items-center gap-1.5 text-[10px] leading-4 text-[#7a867f]">
+            <p className="mt-2 flex items-center gap-1.5 text-[10px] leading-4 text-[#5f78a1]">
               <Keyboard className="h-3 w-3 shrink-0" />
               Use ↑/↓ to select and Enter to repeat. Search shortcuts pause
               while you are typing.
@@ -315,17 +315,17 @@ export function NsosCopilot({
             className="rounded-none border-0 bg-transparent shadow-none"
           />
           {plan && (
-            <div className="mx-4 mb-4 rounded-md border border-[#bcd8c4] bg-[#f2faf3] p-3">
+            <div className="mx-4 mb-4 rounded-md border border-[#b8dcd0] bg-[#f2faf7] p-3">
               <div className="flex items-start gap-3">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-[#176145]">
                   <Compass className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-xs font-bold text-[#244536]">
+                    <p className="text-xs font-bold text-[#125740]">
                       {plan.action.label}
                     </p>
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-[.08em] text-[#39755d]">
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-[.08em] text-[#258968]">
                       {plan.action.kind === "prepare"
                         ? "Review first"
                         : plan.action.kind}
@@ -335,14 +335,14 @@ export function NsosCopilot({
                     {plan.nextSteps.map(step => (
                       <p
                         key={step}
-                        className="text-[11px] leading-4 text-[#64756b]"
+                        className="text-[11px] leading-4 text-[#506689]"
                       >
                         • {step}
                       </p>
                     ))}
                   </div>
-                  <p className="mt-2 text-[10px] leading-4 text-[#687b70]">
-                    <ShieldCheck className="mr-1 inline h-3 w-3 text-[#39755d]" />
+                  <p className="mt-2 text-[10px] leading-4 text-[#546b8f]">
+                    <ShieldCheck className="mr-1 inline h-3 w-3 text-[#258968]" />
                     {plan.guardrail}
                   </p>
                 </div>
@@ -367,8 +367,8 @@ export function NsosCopilot({
             </div>
           )}
         </div>
-        <div className="flex items-center gap-2 border-t border-[#dce8df] bg-white px-5 py-3 text-[10px] leading-4 text-[#718078]">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#3d8160]" />
+        <div className="flex items-center gap-2 border-t border-[#d8ece5] bg-white px-5 py-3 text-[10px] leading-4 text-[#597198]">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#289671]" />
           Voice requests send automatically after speech ends. Setup goals can
           continue in Automation Desk as a visible reviewed job; protected forms
           and final confirmations remain mandatory. Browser voice handling is

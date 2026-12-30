@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg version="1.2" baseProfile="tiny-ps" width="512" height="512" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NSOS School OS">
   <title>NSOS School OS</title><desc>Gold shield with an emerald graduation cap above a circuit network on deep navy. The shield stands for trust, the cap for learning, the network for one connected school system.</desc>
-  <rect width="512" height="512" rx="0" fill="#0B2350"/>
-  <path d="M256 72 L396 120 V248 C396 348 338 412 256 450 C174 412 116 348 116 248 V120 Z" fill="#0C2653" fill-opacity="0.62" stroke="#E8C15A" stroke-width="11" stroke-linejoin="round"/>
-  <polygon points="256,142 366,188 256,234 146,188" fill="#0B9B74"/>
-  <path d="M194 210 L256 236 L318 210 V244 C318 261 194 261 194 244 Z" fill="#0B9B74" stroke="#E8C15A" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M344 194 V238" stroke="#E8C15A" stroke-width="8" stroke-linecap="round"/>
-  <circle cx="344" cy="246" r="8" fill="#E8C15A"/><path d="M336 252 h16 l-3 27 a5 5 0 0 1 -10 0 Z" fill="#E8C15A"/>
-  <g stroke="#E8C15A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <rect width="512" height="512" rx="0" fill="#0b2350"/>
+  <path d="M256 72 L396 120 V248 C396 348 338 412 256 450 C174 412 116 348 116 248 V120 Z" fill="#0c2653" fill-opacity="0.62" stroke="#e8c15a" stroke-width="11" stroke-linejoin="round"/>
+  <polygon points="256,142 366,188 256,234 146,188" fill="#0b9b74"/>
+  <path d="M194 210 L256 236 L318 210 V244 C318 261 194 261 194 244 Z" fill="#0b9b74" stroke="#e8c15a" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M344 194 V238" stroke="#e8c15a" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="344" cy="246" r="8" fill="#e8c15a"/><path d="M336 252 h16 l-3 27 a5 5 0 0 1 -10 0 Z" fill="#e8c15a"/>
+  <g stroke="#e8c15a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <path d="M256 303 V285"/><path d="M237 322 H179"/><path d="M275 322 H333"/>
     <path d="M231 307 L212 288 H185"/><path d="M281 307 L300 288 H327"/>
     <path d="M241 337 L218 358 H199"/><path d="M271 337 L294 358 H313"/>
     <path d="M243 338 L228 358 V381"/><path d="M269 338 L284 358 V381"/><path d="M256 341 V391"/>
   </g>
-  <g fill="#0A1F44" stroke="#E8C15A" stroke-width="7"><circle cx="256" cy="274" r="11"/><circle cx="168" cy="322" r="11"/><circle cx="344" cy="322" r="11"/><circle cx="174" cy="288" r="11"/><circle cx="338" cy="288" r="11"/><circle cx="188" cy="358" r="11"/><circle cx="324" cy="358" r="11"/><circle cx="216" cy="392" r="11"/><circle cx="296" cy="392" r="11"/><circle cx="256" cy="402" r="11"/></g>
-  <circle cx="256" cy="322" r="20" fill="#0B9B74" stroke="#E8C15A" stroke-width="7"/>
+  <g fill="#0a1f44" stroke="#e8c15a" stroke-width="7"><circle cx="256" cy="274" r="11"/><circle cx="168" cy="322" r="11"/><circle cx="344" cy="322" r="11"/><circle cx="174" cy="288" r="11"/><circle cx="338" cy="288" r="11"/><circle cx="188" cy="358" r="11"/><circle cx="324" cy="358" r="11"/><circle cx="216" cy="392" r="11"/><circle cx="296" cy="392" r="11"/><circle cx="256" cy="402" r="11"/></g>
+  <circle cx="256" cy="322" r="20" fill="#0b9b74" stroke="#e8c15a" stroke-width="7"/>
 </svg>
