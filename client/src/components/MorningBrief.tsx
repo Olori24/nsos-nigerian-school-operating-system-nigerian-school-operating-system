@@ -1,8 +1,8 @@
 import { trpc } from "@/lib/trpc";
 import { buildMorningBriefProgram, morningBriefIntents, type MorningBriefIntent } from "@shared/morningBriefCore";
 import { Renderer, createLibrary, defineComponent, useTriggerAction } from "@openuidev/react-lang";
-import { ArrowRight, CalendarDays, MessageCircle, Sparkles, Sun, Trophy, WalletCards } from "@/components/icons";
-import React, { useMemo, useState } from "react";
+import { ArrowRight } from "@/components/icons";
+import { useMemo, useState } from "react";
 import { z } from "zod/v4";
 
 /**
@@ -18,7 +18,7 @@ function IntentButton({ label }: { label: string }) {
     <button
       type="button"
       onClick={() => trigger(label)}
-      className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-md bg-[#0b2350] px-5 text-sm font-semibold text-white transition hover:bg-[#12315f] focus:outline-none focus:ring-2 focus:ring-[#d8b45a] dark:bg-[#f0cd78] dark:text-[#0b2350] dark:hover:bg-[#d8b45a]"
+      className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-md bg-[#0b6b4f] px-5 text-sm font-semibold text-white hover:bg-[#084f3a]"
     >
       {label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
     </button>
@@ -43,22 +43,12 @@ const BriefHero = defineComponent({
   component: ({ props }) => (
     <section className="premium-hero rounded-lg p-5 sm:p-8">
       <div className="relative z-10">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.24em] text-[#f0cd78]">
-            <Sun className="h-4 w-4" aria-hidden="true" /> Morning Brief
-          </p>
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white"><CalendarDays className="h-3.5 w-3.5 text-[#6ee7b7]" aria-hidden="true" />{props.dateLabel}</p>
-        </div>
-        <p className="mt-6 text-[10px] font-semibold uppercase tracking-[.24em] text-[#f0cd78]">Good morning</p>
-        <h2 className="display-face mt-1 max-w-2xl text-4xl font-semibold leading-[1.02] tracking-tight sm:text-5xl">{props.schoolName}</h2>
-        <p className="mt-3 max-w-2xl text-base font-semibold leading-7 text-[#dbeafe]">{props.headline}</p>
-        <div className="premium-gold-rule mt-5" aria-hidden="true" />
+        <p className="text-sm text-[#c9d5ec]">Morning Brief · {props.dateLabel}</p>
+        <h2 className="mt-4 max-w-2xl text-2xl font-semibold leading-tight">{props.schoolName}</h2>
+        <p className="mt-2 max-w-2xl text-lg font-semibold leading-7">{props.headline}</p>
         <ol className="mt-5 grid gap-2.5 sm:grid-cols-2">
           {props.priorities.map((item, index) => (
-            <li key={item} className="flex min-h-14 items-center gap-3 rounded-lg border border-white/12 bg-white/[.08] px-4 py-3 text-sm font-semibold leading-6">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#f0cd78] text-[11px] font-semibold text-[#0b2350]">{index + 1}</span>
-              {item}
-            </li>
+            <li key={item} className="flex min-h-12 items-center gap-3 border-l-2 border-white/40 px-4 py-2 text-sm font-semibold leading-6"><span className="text-[#c9d5ec]">{index + 1}.</span>{item}</li>
           ))}
         </ol>
         <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -68,10 +58,10 @@ const BriefHero = defineComponent({
             ["Absent today", props.absent, `${props.registerRate}% register marked`],
             ["WhatsApp waiting", props.queued, "Staff send by hand"],
           ].map(([label, value, detail]) => (
-            <div key={label} className="rounded-lg border border-white/12 bg-[#07162f]/55 px-4 py-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[.15em] text-[#c9d5ec]">{label}</p>
-              <p className="mt-1 break-words text-xl font-semibold leading-tight text-white sm:text-2xl">{value}</p>
-              <p className="mt-1 text-[11px] font-bold text-[#6ee7b7]">{detail}</p>
+            <div key={label} className="border-t border-white/20 px-1 py-3">
+              <p className="text-xs text-[#c9d5ec]">{label}</p>
+              <p className="mt-1 break-words text-xl font-semibold leading-tight text-white">{value}</p>
+              <p className="mt-1 text-xs text-[#c9d5ec]">{detail}</p>
             </div>
           ))}
         </div>
@@ -92,21 +82,15 @@ const BriefCard = defineComponent({
     actionLabel: z.string(),
   }),
   component: ({ props }) => {
-    const Icon = props.kicker.includes("ABSENCE") ? CalendarDays : props.kicker.includes("WHATSAPP") ? MessageCircle : props.kicker.includes("RESULTS") ? Trophy : Sparkles;
     return (
     <section className="premium-card flex h-full flex-col rounded-lg p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="premium-eyebrow">{props.kicker}</p>
-          <h3 className="display-face mt-2 text-2xl font-semibold leading-tight text-[#0b2350] dark:text-white">{props.title}</h3>
-        </div>
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#dff3e8] text-[#0b6b4f] dark:bg-[#0e3a2e] dark:text-[#6ee7b7]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
-      </div>
-      <p className="mt-4 text-3xl font-semibold tracking-tight text-[#0b2350] dark:text-[#f0cd78]">{props.metric}</p>
+      <p className="premium-eyebrow">{props.kicker}</p>
+      <h3 className="mt-1 text-lg font-semibold leading-tight text-[#0b2350] dark:text-white">{props.title}</h3>
+      <p className="mt-4 text-3xl font-semibold tracking-tight text-[#0b2350] dark:text-white">{props.metric}</p>
       <p className="mt-2 text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">{props.detail}</p>
       <ul className="mt-4 space-y-2">
         {props.rows.map(row => (
-          <li key={row} className="flex items-center gap-2.5 rounded-md bg-[#fbf8f1] px-3.5 py-2.5 text-[13px] font-semibold leading-5 text-[#24493a] dark:bg-[#12294f] dark:text-[#d9fbe8]"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#d8b45a]" aria-hidden="true" />{row}</li>
+          <li key={row} className="border-t border-[#e5e0d2] py-2.5 text-sm leading-5 text-[#0b2350] dark:border-[#2c4774] dark:text-white">{row}</li>
         ))}
       </ul>
       <div className="mt-auto"><IntentButton label={props.actionLabel} /></div>
@@ -129,25 +113,20 @@ const FeeRecoveryCard = defineComponent({
   component: ({ props }) => (
     <section className="premium-card flex h-full flex-col overflow-hidden rounded-lg">
       <div className="premium-hero p-5 sm:p-6">
-        <div className="relative z-10 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[.22em] text-[#f0cd78]">Fee Recovery</p>
-            <p className="mt-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#c9d5ec]">Total collected</p>
-            <p className="mt-1 break-words text-3xl font-semibold tracking-tight">{props.collected}</p>
-            <p className="mt-2 inline-flex rounded-full bg-[#0b6b4f] px-2.5 py-1 text-[11px] font-semibold text-white">{props.collectionRate}% of billed fees</p>
-          </div>
-          <div className="premium-donut h-24 w-24 shrink-0 sm:h-28 sm:w-28" style={{ "--premium-progress": `${props.collectionRate}%` } as React.CSSProperties} role="img" aria-label={`${props.collectionRate} percent collected`}>
-            <span className="text-xl font-semibold">{props.collectionRate}%</span>
-          </div>
+        <div className="relative z-10">
+          <p className="text-sm text-[#c9d5ec]">Fee recovery · total collected</p>
+          <p className="mt-1 break-words text-4xl font-semibold tracking-tight">{props.collected}</p>
+          <p className="mt-2 text-sm text-[#c9d5ec]">{props.collectionRate}% of billed fees</p>
+          <div className="premium-progress mt-4 h-2 bg-white/15" role="progressbar" aria-valuenow={props.collectionRate} aria-valuemin={0} aria-valuemax={100} aria-label={`${props.collectionRate} percent collected`}><span style={{ width: `${Math.max(0, Math.min(100, props.collectionRate))}%` }} /></div>
         </div>
       </div>
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg bg-[#fbf8f1] p-3.5 dark:bg-[#12294f]"><p className="text-[10px] font-semibold uppercase tracking-[.13em] text-[#4d6076] dark:text-[#c9d5ec]">Outstanding</p><p className="mt-1 break-words font-semibold text-[#0b2350] dark:text-white">{props.outstanding}</p></div>
-          <div className="rounded-lg bg-[#fff5f3] p-3.5 dark:bg-[#331a22]"><p className="text-[10px] font-semibold uppercase tracking-[.13em] text-[#8a3324] dark:text-[#fda4af]">Overdue</p><p className="mt-1 break-words font-semibold text-[#8a3324] dark:text-[#fda4af]">{props.overdue}</p></div>
+          <div className="border-t border-[#e5e0d2] py-3 dark:border-[#2c4774]"><p className="text-xs text-[#4d6076] dark:text-[#c9d5ec]">Outstanding</p><p className="mt-1 break-words font-semibold text-[#0b2350] dark:text-white">{props.outstanding}</p></div>
+          <div className="border-t border-[#e5e0d2] py-3 dark:border-[#2c4774]"><p className="text-xs text-[#8a3324] dark:text-[#fda4af]">Overdue</p><p className="mt-1 break-words font-semibold text-[#8a3324] dark:text-[#fda4af]">{props.overdue}</p></div>
         </div>
         <ul className="mt-4 space-y-2">
-          {props.rows.map(row => <li key={row} className="flex items-center gap-2.5 rounded-md border border-[#e5e0d2] px-3.5 py-2.5 text-[13px] font-semibold leading-5 text-[#24493a] dark:border-[#2c4774] dark:text-[#d9fbe8]"><WalletCards className="h-4 w-4 shrink-0 text-[#0b6b4f] dark:text-[#6ee7b7]" aria-hidden="true" />{row}</li>)}
+          {props.rows.map(row => <li key={row} className="border-t border-[#e5e0d2] py-2.5 text-sm leading-5 text-[#0b2350] dark:border-[#2c4774] dark:text-white">{row}</li>)}
         </ul>
         <div className="mt-auto"><IntentButton label={props.actionLabel} /></div>
       </div>
@@ -251,8 +230,8 @@ export function MorningBrief({ schoolId, schoolName, academics, onNavigate }: {
   if (!program || parserFailed || cash.error || desk.error || absence.error) {
     return (
       <section aria-label="Owner Morning Brief" className="premium-card rounded-lg p-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[.22em] premium-eyebrow">Owner Morning Brief</p>
-        <h2 className="mt-2 display-face text-2xl font-semibold text-[#0b2350] dark:text-white">Your brief could not load safely.</h2>
+        <p className="premium-eyebrow">Owner Morning Brief</p>
+        <h2 className="mt-1 text-xl font-semibold text-[#0b2350] dark:text-white">Your brief could not load safely.</h2>
         <p className="mt-1 text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">No numbers are shown rather than wrong numbers. Open Fees, Attendance or Communications below, or refresh.</p>
       </section>
     );
