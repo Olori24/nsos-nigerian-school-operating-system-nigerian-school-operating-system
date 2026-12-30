@@ -992,6 +992,7 @@ export const nsosRouter = router({
                 )
                 .max(24)
                 .optional(),
+              showContact: z.boolean().optional(),
               socialLinks: z
                 .array(
                   z.object({

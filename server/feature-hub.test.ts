@@ -5,6 +5,7 @@ import { featureCatalog, featuresForRole, searchFeatures } from "../client/src/l
 const home = readFileSync(new URL("../client/src/pages/Home.tsx", import.meta.url), "utf8");
 const workbench = readFileSync(new URL("../client/src/components/AllFeaturesWorkbench.tsx", import.meta.url), "utf8");
 const cashAssurance = readFileSync(new URL("../client/src/components/CashAssuranceWorkbench.tsx", import.meta.url), "utf8");
+const websiteStudio = readFileSync(new URL("../client/src/components/WebsiteStudio.tsx", import.meta.url), "utf8");
 
 describe("feature hub catalogue", () => {
   it("has unique plain named features across the required categories", () => {
@@ -33,7 +34,7 @@ describe("feature hub catalogue", () => {
   });
 
   it("every deep link anchor exists in the rendered panels", () => {
-    const source = `${home}\n${workbench}\n${cashAssurance}`;
+    const source = `${home}\n${workbench}\n${cashAssurance}\n${websiteStudio}`;
     for (const feature of featureCatalog) {
       if (!feature.anchor) continue;
       expect(source, `${feature.id} anchor ${feature.anchor}`).toContain(`id="${feature.anchor}"`);

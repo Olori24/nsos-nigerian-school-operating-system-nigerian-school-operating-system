@@ -84,7 +84,7 @@ export const featureCatalog: FeatureEntry[] = [
 
   { id: "announcements", name: "Announcements and notices", plain: "Speak once and reach the right people.", category: "Communication", view: "communications", anchor: "feature-announcements", roles: everyone, keywords: "announcement noticeboard message history" },
   { id: "message-queue", name: "Message consent queue", plain: "WhatsApp and SMS consent, opt out and queued templates.", category: "Communication", view: "operations-plus", anchor: "feature-message-queue", roles: operationsTeam, keywords: "sms whatsapp consent opt out queue" },
-  { id: "school-website", name: "School website", plain: "Your public home and admissions entry point.", category: "Communication", view: "website", roles: management, keywords: "website domain public page" },
+  { id: "school-website", name: "School website", plain: "Publish a public school page with classes, announcements, admissions and contact controls.", category: "Communication", view: "website", anchor: "feature-school-website", roles: management, keywords: "school website public page publish unpublish preview copy link classes announcements gallery contact domain" },
   { id: "advertising", name: "School advertising", plain: "Prepare and approve campaigns with clear budgets.", category: "Communication", view: "advertising", roles: management, keywords: "advertising meta campaign enrolment" },
 
   { id: "term-rollover", name: "Term rollover wizard", plain: "Close the term, carry balances, open the next term in one guided list.", category: "School setup", view: "academics", anchor: "feature-term-rollover", roles: academic, keywords: "rollover next term close term carry balance resumption" },

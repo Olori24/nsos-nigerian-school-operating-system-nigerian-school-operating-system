@@ -1826,7 +1826,7 @@ export async function getSchoolWebsite(schoolId: number) {
   if (!school) throw new Error("School not found.");
   const website = (await db.select().from(schoolWebsites).where(eq(schoolWebsites.schoolId, schoolId)).limit(1))[0];
   const effectiveWebsite = website ?? { schoolId, headline: `${school.name}: learning for a brighter future.`, introduction: "", primaryColor: "#0f5c4f", contactEmail: school.email, contactPhone: school.phone, campusLocation: school.address ?? school.state, customDomain: null, domainStatus: "not_configured", admissionsEnabled: true, logoMediaId: null, heroMediaId: null, visualTheme: "modern" as const, published: false };
-  return { school, website: { ...effectiveWebsite, ...(await publicSelectedWebsiteMedia(schoolId, effectiveWebsite)) }, media: await listSchoolWebsiteMedia(schoolId) };
+  return { school, website: { ...effectiveWebsite, ...(await publicSelectedWebsiteMedia(schoolId, effectiveWebsite)) }, media: await listSchoolWebsiteMedia(schoolId), publicData: await schoolWebsitePublicData(schoolId) };
 }
 
 type FeeScheduleEntry = { category: string; tuitionFee: number };
@@ -1983,10 +1983,30 @@ export async function verifySchoolWebsiteDomain(schoolId: number) {
   return getSchoolWebsite(schoolId);
 }
 
+export type SchoolWebsitePublicData = {
+  classes: Array<{ name: string; level: string | null; arm: string | null }>;
+  subjects: Array<{ name: string }>;
+  announcements: Array<{ title: string; body: string; publishedAt: Date | null }>;
+  gallery: Array<{ label: string; url: string }>;
+};
+
+export async function schoolWebsitePublicData(schoolId: number): Promise<SchoolWebsitePublicData> {
+  const db = await database();
+  const [classRows, subjectRows, announcementRows, galleryRows] = await Promise.all([
+    db.select({ name: classes.name, level: classes.level, arm: classes.arm }).from(classes).where(and(eq(classes.schoolId, schoolId), eq(classes.status, "active"))).orderBy(classes.name).limit(60),
+    db.select({ name: subjects.name }).from(subjects).where(and(eq(subjects.schoolId, schoolId), eq(subjects.status, "active"))).orderBy(subjects.name).limit(60),
+    db.select({ title: announcements.title, body: announcements.body, publishedAt: announcements.publishedAt }).from(announcements).where(and(eq(announcements.schoolId, schoolId), eq(announcements.status, "published"), eq(announcements.audience, "everyone"))).orderBy(desc(announcements.publishedAt)).limit(6),
+    db.select({ label: schoolWebsiteMedia.label, url: schoolWebsiteMedia.url }).from(schoolWebsiteMedia).where(and(eq(schoolWebsiteMedia.schoolId, schoolId), eq(schoolWebsiteMedia.purpose, "hero"))).orderBy(desc(schoolWebsiteMedia.createdAt)).limit(12),
+  ]);
+  return { classes: classRows, subjects: subjectRows, announcements: announcementRows, gallery: galleryRows };
+}
+
 export function publicSchoolWebsitePayload(
   row: { school: typeof schools.$inferSelect; website: typeof schoolWebsites.$inferSelect },
   media: { logoUrl: string | null; heroUrl: string | null },
+  publicData: SchoolWebsitePublicData = { classes: [], subjects: [], announcements: [], gallery: [] },
 ) {
+  const showContact = row.website.websiteContent?.showContact !== false;
   return {
     school: {
       name: row.school.name,
@@ -1997,9 +2017,9 @@ export function publicSchoolWebsitePayload(
       headline: row.website.headline,
       introduction: row.website.introduction,
       primaryColor: row.website.primaryColor,
-      contactEmail: row.website.contactEmail,
-      contactPhone: row.website.contactPhone,
-      campusLocation: row.website.campusLocation,
+      contactEmail: showContact ? row.website.contactEmail : null,
+      contactPhone: showContact ? row.website.contactPhone : null,
+      campusLocation: showContact ? row.website.campusLocation : null,
       admissionsEnabled: row.website.admissionsEnabled,
       visualTheme: row.website.visualTheme,
       websiteContent: row.website.websiteContent,
@@ -2007,11 +2027,15 @@ export function publicSchoolWebsitePayload(
       heroUrl: media.heroUrl,
     },
     admissionsUrl: row.website.admissionsEnabled ? `https://nsos.top/apply/${row.school.shortCode}` : null,
+    classes: publicData.classes,
+    subjects: publicData.subjects,
+    announcements: publicData.announcements,
+    gallery: publicData.gallery,
   };
 }
 
 async function publicWebsiteResponse(row: { school: typeof schools.$inferSelect; website: typeof schoolWebsites.$inferSelect }) {
-  return publicSchoolWebsitePayload(row, await publicSelectedWebsiteMedia(row.school.id, row.website));
+  return publicSchoolWebsitePayload(row, await publicSelectedWebsiteMedia(row.school.id, row.website), await schoolWebsitePublicData(row.school.id));
 }
 
 export async function getPublicSchoolWebsite(shortCode: string) {
@@ -2069,9 +2093,9 @@ export async function getStoredObjectAccessRecord(key: string): Promise<StoredOb
   const db = await database();
 
   if (key.includes("/website-media/")) {
-    const media = (await db.select({ id: schoolWebsiteMedia.id, schoolId: schoolWebsiteMedia.schoolId, published: schoolWebsites.published, logoMediaId: schoolWebsites.logoMediaId, heroMediaId: schoolWebsites.heroMediaId }).from(schoolWebsiteMedia).leftJoin(schoolWebsites, eq(schoolWebsiteMedia.schoolId, schoolWebsites.schoolId)).where(and(eq(schoolWebsiteMedia.schoolId, schoolId), eq(schoolWebsiteMedia.storageKey, key))).limit(1))[0];
+    const media = (await db.select({ id: schoolWebsiteMedia.id, schoolId: schoolWebsiteMedia.schoolId, purpose: schoolWebsiteMedia.purpose, published: schoolWebsites.published, logoMediaId: schoolWebsites.logoMediaId, heroMediaId: schoolWebsites.heroMediaId }).from(schoolWebsiteMedia).leftJoin(schoolWebsites, eq(schoolWebsiteMedia.schoolId, schoolWebsites.schoolId)).where(and(eq(schoolWebsiteMedia.schoolId, schoolId), eq(schoolWebsiteMedia.storageKey, key))).limit(1))[0];
     if (!media) return undefined;
-    const publicMedia = media.published === true && (media.logoMediaId === media.id || media.heroMediaId === media.id);
+    const publicMedia = media.published === true && (media.logoMediaId === media.id || media.heroMediaId === media.id || media.purpose === "hero");
     return { schoolId, scope: publicMedia ? "public_website_media" : "website_media" };
   }
 
