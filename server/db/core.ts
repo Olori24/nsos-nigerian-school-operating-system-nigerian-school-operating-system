@@ -5,6 +5,7 @@ import { databaseConnectionOptions } from "./connectionOptions";
 import { allocateFamilyPayment, arrearsAgeing, attendanceSummary, absenceQueue, classPositions, morningIntelligence, parentQueueEligibility, pickupDecision, reconcileTransfers, remarkFor, validateBulkScores, weightedSubjectResults, admissionsFunnel } from "../../shared/competitorCore";
 import { activeWindows, broadcastDelivery, errorInboxItem, mostUsedFeatures, refundDecision, refundStatusStep, supportViewDecision, type AdminFeature } from "../../shared/adminControlCore";
 import { buildFeeDebtorCentre } from "../../shared/feeDebtorCore";
+import { buildInstalmentSchedule, isInstalmentPromise, type InstalmentCadence } from "../../shared/instalmentPlanCore";
 import { buildResultsReadiness } from "../../shared/resultsCore";
 import { reportPrintGate, reportSubjectRow, reportVerification, safeHttpsImageUrl, safePrintColour } from "../../shared/reportCardPrintCore";
 import { canMarkQueueItem, consentState, deskSummary, normalizeWhatsappPhone, queueDecision, renderWhatsappTemplate, whatsappLink, type ConsentState, type WhatsappDeskTemplateKey } from "../../shared/whatsappDeskCore";
@@ -4705,6 +4706,69 @@ export async function recordCashAssurancePromise(input: { schoolId: number; case
   await db.update(cashAssuranceCases).set({ status: "awaiting_promise", nextActionAt: asDate(input.promisedOn) }).where(eq(cashAssuranceCases.id, input.caseId));
   await addCashAssuranceEvent({ schoolId: input.schoolId, caseId: input.caseId, eventType: "payment_promise_recorded", actorUserId: input.recordedBy, note: input.note });
   return { promiseId: Number(inserted[0].insertId) };
+}
+
+/**
+ * Record an instalment plan on an active case: one dated promise per part
+ * payment. The schedule is rebuilt on the server from the linked invoices'
+ * outstanding balance, so a client can never plan more than is owed.
+ * A sibling discount lowers the planned total only; finance records the
+ * discount on the invoice separately. No payment is posted here.
+ */
+export async function recordInstalmentPlan(input: { schoolId: number; caseId: number; instalments: number; firstDueOn: string; cadence: InstalmentCadence; siblingDiscountPercent?: number; recordedBy: number }) {
+  const db = await database();
+  const item = await getCashAssuranceCaseOrThrow(input.schoolId, input.caseId);
+  if (!isActiveCashAssuranceCase(item.status as CashAssuranceCaseStatus) || item.status === "disputed" || item.pausedReason) {
+    throw new Error("An instalment plan cannot be added to this case in its current status.");
+  }
+  const [links, openPromises] = await Promise.all([
+    db.select().from(cashAssuranceCaseInvoices).where(eq(cashAssuranceCaseInvoices.caseId, input.caseId)),
+    db.select().from(paymentPromises).where(and(eq(paymentPromises.schoolId, input.schoolId), eq(paymentPromises.caseId, input.caseId), eq(paymentPromises.status, "open"))),
+  ]);
+  if (openPromises.some(promise => isInstalmentPromise(promise))) {
+    throw new Error("This case already has an open instalment plan. Finish or settle it before starting another.");
+  }
+  const linkedInvoices = links.length
+    ? await db.select().from(invoices).where(and(eq(invoices.schoolId, input.schoolId), inArray(invoices.id, links.map(link => link.invoiceId))))
+    : [];
+  const outstanding = linkedInvoices
+    .filter(invoice => invoice.status !== "void" && invoice.status !== "draft")
+    .reduce((sum, invoice) => sum + invoiceOutstanding(invoice), 0);
+  const schedule = buildInstalmentSchedule({
+    balance: outstanding,
+    instalments: input.instalments,
+    firstDueOn: input.firstDueOn,
+    cadence: input.cadence,
+    siblingDiscountPercent: input.siblingDiscountPercent ?? 0,
+  });
+  for (const row of schedule.rows) {
+    await db.insert(paymentPromises).values({
+      schoolId: input.schoolId,
+      caseId: input.caseId,
+      promisedAmount: String(row.amount),
+      promisedOn: asDate(row.dueOn)!,
+      note: row.note,
+      recordedBy: input.recordedBy,
+    });
+  }
+  await db.update(cashAssuranceCases)
+    .set({ status: "awaiting_promise", nextActionAt: asDate(schedule.rows[0].dueOn) })
+    .where(eq(cashAssuranceCases.id, input.caseId));
+  await addCashAssuranceEvent({
+    schoolId: input.schoolId,
+    caseId: input.caseId,
+    eventType: "instalment_plan_recorded",
+    actorUserId: input.recordedBy,
+    note: `${schedule.rows.length} instalments, ${schedule.cadence}, payable ${schedule.payable}${schedule.discountAmount > 0 ? ` after sibling discount ${schedule.discountAmount}` : ""}. Reminders stay manual.`,
+  });
+  return {
+    caseId: input.caseId,
+    instalments: schedule.rows.length,
+    payable: schedule.payable,
+    discountAmount: schedule.discountAmount,
+    firstDueOn: schedule.rows[0].dueOn,
+    lastDueOn: schedule.rows[schedule.rows.length - 1].dueOn,
+  };
 }
 
 export async function submitPaymentEvidence(input: { schoolId: number; caseId: number; invoiceId: number; amountClaimed: number; claimedPaidOn?: string; source: "manual_receipt" | "bank_reference" | "provider_event" | "other"; providerReference?: string; note?: string; createdBy: number; evidenceFile?: { key: string; url: string; name: string; mimeType: string; size: number } }) {
