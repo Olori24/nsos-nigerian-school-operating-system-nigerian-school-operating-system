@@ -1,3 +1,4 @@
+import React from "react";
 import type { SVGProps } from "react";
 
 /* NSOS custom icon system. Own shield geometry drawings, consistent
