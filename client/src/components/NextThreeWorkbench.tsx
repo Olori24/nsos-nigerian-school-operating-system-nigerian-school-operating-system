@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Check } from "@/components/icons";
 import { admissionsFunnelCompletion, onboardingChecklist, termRolloverPlan, type GuidedStep } from "../../../shared/nextThreeCore";
+import { safeCsvCell } from "../../../shared/csvCore";
 
 const card = "rounded-lg border border-[#dde7e4] bg-white p-5 dark:border-white/10 dark:bg-[#10294f] sm:p-6";
 const title = "text-lg font-semibold text-[#0b2350] dark:text-white";
@@ -91,7 +92,7 @@ export function AdmissionsFunnelCompletion({ applications, classes }: { applicat
   const funnel = useMemo(() => admissionsFunnelCompletion(applications, classes), [applications, classes]);
   const downloadFollowUp = () => {
     const lines = [["Applicant", "Reference", "Status", "Guardian phone", "Days waiting"], ...funnel.followUp.map(item => [`${item.firstName} ${item.lastName}`, item.applicationNo, item.status, item.guardianPhone, String(item.daysWaiting)])];
-    const blob = new Blob([`${lines.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\n")}\n`], { type: "text/csv" });
+    const blob = new Blob([`${lines.map(row => row.map(safeCsvCell).join(",")).join("\n")}\n`], { type: "text/csv" });
     const href = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = href; anchor.download = "admissions-follow-up.csv"; anchor.click();

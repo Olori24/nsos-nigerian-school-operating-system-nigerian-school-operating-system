@@ -96,6 +96,6 @@ describe("admissions portal core", () => {
 
   it("exports an applications CSV with class names and plain status", () => {
     const csv = applicationsCsv([base], new Map([[3, "Primary 4"]]));
-    expect(csv).toContain("APP-2026-0007,Ada Okafor,+2348031234567,Primary 4,Application received,2026-12-20");
+    expect(csv).toContain("APP-2026-0007,Ada Okafor,'+2348031234567,Primary 4,Application received,2026-12-20");
   });
 });

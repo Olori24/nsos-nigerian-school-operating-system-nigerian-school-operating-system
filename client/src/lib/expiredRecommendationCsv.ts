@@ -1,3 +1,5 @@
+import { safeCsvCell } from "../../../shared/csvCore";
+
 export type ExpiredRecommendationExportRow = {
   recipientName?: string | null;
   classLabel: string;
@@ -7,10 +9,7 @@ export type ExpiredRecommendationExportRow = {
   expiredAt: Date | string | null;
 };
 
-function csvCell(value: string) {
-  const protectedValue = /^[=+\-@]/.test(value.trimStart()) ? `'${value}` : value;
-  return `"${protectedValue.replace(/"/g, '""')}"`;
-}
+const csvCell = safeCsvCell;
 
 function localDateTime(value: Date | string | null) {
   return value ? new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "";

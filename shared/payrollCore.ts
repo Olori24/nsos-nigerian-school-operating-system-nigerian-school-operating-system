@@ -3,6 +3,8 @@
 // the school for accountant review.
 const r2 = (n: number) => Number(n.toFixed(2));
 
+import { safeCsvCell } from "./csvCore";
+
 export type PayrollStatus = "draft" | "approved" | "paid";
 export type PayrollRates = {
   pensionRatePercent: number;
@@ -114,10 +116,7 @@ export function payrollTransition(current: PayrollStatus, next: PayrollStatus) {
   return { ok: true as const, reason: "Recorded." };
 }
 
-const csvCell = (value: unknown) => {
-  const text = String(value ?? "");
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
+const csvCell = safeCsvCell;
 
 export function bankScheduleCsv(month: string, lines: PayrollLine[]) {
   const rows = [

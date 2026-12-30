@@ -1,3 +1,5 @@
+import { safeCsvCell } from "../../../shared/csvCore";
+
 export type FeesLedgerRow = {
   schoolId: number;
   studentName: string;
@@ -6,11 +8,7 @@ export type FeesLedgerRow = {
   paidKobo: number;
 };
 
-function csvCell(value: string | number) {
-  const text = String(value);
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return `"${safe.replaceAll('"', '""')}"`;
-}
+const csvCell = safeCsvCell;
 
 export function buildFeesLedgerCsv(schoolId: number, rows: FeesLedgerRow[]) {
   if (!Number.isInteger(schoolId) || schoolId <= 0) throw new Error("A valid school is required for export.");

@@ -4,6 +4,8 @@
 // with a graduation year) belong in the register. Contact details are never
 // used for outreach without recorded consent, and nothing sends automatically.
 
+import { safeCsvCell } from "./csvCore";
+
 export type AlumniProfileInput = {
   email?: string | null;
   phone?: string | null;
@@ -169,10 +171,7 @@ export function filterAlumni<T extends AlumniRowLike>(rows: T[], input: {
   });
 }
 
-const csvCell = (value: unknown) => {
-  const text = String(value ?? "");
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
+const csvCell = safeCsvCell;
 
 /** CSV for the register. Outreach export must pass outreachOnly so consent is honoured. */
 export function alumniCsv(rows: (AlumniRowLike & { certificateReference?: string | null; classification?: string | null })[], outreachOnly = false) {

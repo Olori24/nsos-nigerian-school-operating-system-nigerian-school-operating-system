@@ -4,6 +4,8 @@
 // automatically and ticket prices are records only: no payment is collected
 // or posted by this module.
 
+import { safeCsvCell } from "./csvCore";
+
 export type ReunionStatus = "draft" | "published" | "cancelled" | "completed";
 export type RsvpStatus = "invited" | "attending" | "maybe" | "declined" | "waitlist" | "checked_in";
 
@@ -202,10 +204,7 @@ export function reunionInviteMessage(input: {
   return `Hello ${input.alumnusName}, you are invited to ${input.event.title}${input.schoolName ? ` at ${input.schoolName}` : ""} on ${when}${where ? `, ${where}` : ""}.${price}${deadline} Reply attending, maybe or declined and we will record it.`;
 }
 
-const csvCell = (value: unknown) => {
-  const text = String(value ?? "");
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
+const csvCell = safeCsvCell;
 
 export type ReunionGuestRow = {
   name: string;

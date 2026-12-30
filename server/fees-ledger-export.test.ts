@@ -9,7 +9,7 @@ describe("fees ledger export", () => {
     ]);
     expect(csv).toContain("Adaeze Synthetic");
     expect(csv).not.toContain("Other School Learner");
-    expect(csv).toContain('"TOTAL","","250000.00","200000.00","50000.00"');
+    expect(csv).toContain('TOTAL,,250000.00,200000.00,50000.00');
   });
 
   it("neutralises spreadsheet formula injection in names", () => {
