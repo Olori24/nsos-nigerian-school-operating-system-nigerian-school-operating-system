@@ -57,12 +57,47 @@ describe("refined School OS UI design", () => {
     expect(home).toContain("<GlobalSearch");
     expect(home).toContain('{ id: "search", label: "Search", icon: Search }');
     expect(home).toContain("mobile-tab-bar");
-    expect(fees).toContain("Fee Recovery");
+    expect(fees).toContain("Fee recovery");
     expect(fees).toContain("Collection by class");
-    expect(fees).toContain("premium-donut");
-    expect(absence).toContain("premium-hero");
+    expect(fees).not.toContain("premium-donut");
+    expect(absence).not.toContain("premium-hero");
     expect(absence).toContain("premium-avatar");
     expect(results).toContain("Absence &amp; Results");
+    expect(results).toContain("Publish results");
+  });
+});
+
+describe("anti AI slop system", () => {
+  it("keeps one accent, large targets, snap, tabular figures and delta only motion", () => {
+    const css = read("../client/src/index.css");
+    expect(css).toContain("--accent-action: #0b6b4f");
+    expect(css).toContain(".premium-gold-rule, .ledger-rule { display: none; }");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain("scroll-snap-type: x proximity");
+    expect(css).toContain(".premium-school-ui [data-slot=\"button\"] { min-height: 48px;");
+    expect(css).toContain(".mobile-tab-bar button { min-height: 56px; }");
+    expect(css).toContain("html { scroll-behavior: auto; }");
+    expect(css).toContain(".nsos-success-pop, .hc-error-shake, .onboarding-completion-confetti,");
+    expect(css).toContain("animation: hc-fade 120ms ease both");
+  });
+
+  it("removes filler from key screens and keeps one focal action each", () => {
+    const brief = read("../client/src/components/MorningBrief.tsx");
+    const fees = read("../client/src/components/FeeDebtorCentre.tsx");
+    const absence = read("../client/src/components/AbsenceAlert.tsx");
+    const results = read("../client/src/components/OneClickResults.tsx");
+    const hub = read("../client/src/components/FeatureHub.tsx");
+    for (const screen of [brief, fees, absence, results, hub]) {
+      expect(screen).not.toContain("#f0cd78");
+      expect(screen).not.toContain("#d8b45a");
+      expect(screen).not.toContain("uppercase tracking");
+      expect(screen).not.toContain("display-face");
+    }
+    expect(brief).not.toContain("premium-donut");
+    expect(fees).toContain("snap-row");
+    expect(hub).toContain("snap-row");
+    expect(fees).toContain("Queue today's reminders");
+    expect(absence).toContain("absence alert");
     expect(results).toContain("Publish results");
   });
 });

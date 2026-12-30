@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { AlertTriangle, BellRing, CalendarClock, Copy, HandCoins, Search, Users, Wallet } from "@/components/icons";
+import { useMemo, useState } from "react";
+import { BellRing, Copy, Search } from "@/components/icons";
 import { toast } from "sonner";
 
 const currency = (amount: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount || 0);
@@ -104,38 +104,31 @@ export function FeeDebtorCentre({ centre, onOpenCase, opening, onQueueReminders,
 
   return <section className="premium-card grid gap-5 overflow-hidden rounded-lg p-4 sm:p-6" aria-label="Fee debtor centre">
     <div className="premium-hero rounded-lg p-5 sm:p-6">
-      <div className="relative z-10 flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[.22em] text-[#f0cd78]">Fee Recovery</p>
-          <p className="mt-3 text-[11px] font-bold uppercase tracking-[.14em] text-[#c9d5ec]">Total collected</p>
-          <p className="mt-1 break-words text-3xl font-semibold tracking-tight sm:text-4xl">{currency(summary.collected)}</p>
-          <p className="mt-3 inline-flex rounded-full bg-[#0b6b4f] px-3 py-1.5 text-[11px] font-semibold text-white">{summary.collectionRate}% of {currency(summary.billed)} billed</p>
-        </div>
-        <div className="premium-donut h-24 w-24 shrink-0 sm:h-32 sm:w-32" style={{ "--premium-progress": `${Math.max(0, Math.min(100, summary.collectionRate))}%` } as React.CSSProperties} role="img" aria-label={`${summary.collectionRate} percent collected`}><span className="text-xl font-semibold sm:text-2xl">{summary.collectionRate}%</span></div>
+      <div className="relative z-10">
+        <p className="text-sm text-[#c9d5ec]">Fee recovery · total collected</p>
+        <p className="mt-1 break-words text-4xl font-semibold tracking-tight">{currency(summary.collected)}</p>
+        <p className="mt-2 text-sm text-[#c9d5ec]">{summary.collectionRate}% of {currency(summary.billed)} billed</p>
+        <div className="premium-progress relative z-10 mt-4 h-2 bg-white/15" role="progressbar" aria-valuenow={summary.collectionRate} aria-valuemin={0} aria-valuemax={100} aria-label={`${summary.collectionRate} percent collected`}><span style={{ width: `${Math.max(0, Math.min(100, summary.collectionRate))}%` }} /></div>
       </div>
-      <div className="relative z-10 mt-5 h-2 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-[#0b2350]" style={{ width: `${Math.max(0, Math.min(100, summary.collectionRate))}%` }} /></div>
     </div>
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <div className="flex items-center gap-2">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[#0b2350] text-[#f0cd78]"><Wallet className="h-4 w-4" /></span>
-          <div>
-            <p className="display-face text-2xl font-semibold text-[#0b2350] dark:text-white">Fee debtor centre</p>
-            <p className="mt-0.5 text-xs text-[#4d6076] dark:text-[#c9d5ec]">Who owes, by class, with part payments and promise dates. Issued invoices only, balances from the existing ledger.</p>
-          </div>
+        <div>
+          <p className="text-xl font-semibold text-[#0b2350] dark:text-white">Fee debtor centre</p>
+          <p className="mt-0.5 text-sm text-[#4d6076] dark:text-[#c9d5ec]">Who owes, by class, with part payments and promise dates. Issued invoices only, balances from the existing ledger.</p>
         </div>
       </div>
-      <button type="button" disabled={queueing || summary.debtorCount === 0} onClick={onQueueReminders} className="inline-flex items-center justify-center gap-2 rounded-md bg-[#0b6b4f] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
+      <button type="button" disabled={queueing || summary.debtorCount === 0} onClick={onQueueReminders} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#0b6b4f] px-5 text-sm font-semibold text-white hover:bg-[#084f3a] disabled:opacity-50">
         <BellRing className="h-4 w-4" /> {queueing ? "Queueing reminders..." : "Queue today's reminders"}
       </button>
     </div>
     <p className="-mt-2 text-[11px] leading-5 text-[#4d6076] dark:text-[#c9d5ec]">One tap opens a follow-up case for overdue invoices that have none and creates reminder proposals for overdue balances and promises due. Every proposal still needs finance approval below. Nothing is sent to parents automatically, and disputed or paused cases are skipped.</p>
 
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <CentreMetric icon={HandCoins} label="Collected" value={currency(summary.collected)} detail={`${summary.collectionRate}% of ${currency(summary.billed)} billed`} />
-      <CentreMetric icon={Wallet} label="Outstanding" value={currency(summary.outstanding)} detail={`${summary.debtorCount} pupils, ${summary.outstandingInvoices} invoices`} />
-      <CentreMetric icon={AlertTriangle} label="Overdue" value={currency(summary.overdue)} detail={`${summary.partPaidDebtors} part paid, ${summary.untouchedDebtors} nothing paid`} />
-      <CentreMetric icon={CalendarClock} label="Defaulters today" value={String(summary.defaultersTodayCount)} detail={`${currency(summary.defaultersTodayAmount)} owed, ${summary.promiseDueCount} promises due, ${summary.dueTodayCount} due today`} />
+      <CentreMetric label="Collected" value={currency(summary.collected)} detail={`${summary.collectionRate}% of ${currency(summary.billed)} billed`} />
+      <CentreMetric label="Outstanding" value={currency(summary.outstanding)} detail={`${summary.debtorCount} pupils, ${summary.outstandingInvoices} invoices`} />
+      <CentreMetric label="Overdue" value={currency(summary.overdue)} detail={`${summary.partPaidDebtors} part paid, ${summary.untouchedDebtors} nothing paid`} />
+      <CentreMetric label="Defaulters today" value={String(summary.defaultersTodayCount)} detail={`${currency(summary.defaultersTodayAmount)} owed, ${summary.promiseDueCount} promises due, ${summary.dueTodayCount} due today`} />
     </div>
 
     <div className="grid gap-3 sm:grid-cols-4" aria-label="Arrears ageing">
@@ -147,28 +140,28 @@ export function FeeDebtorCentre({ centre, onOpenCase, opening, onQueueReminders,
     {summary.discounts > 0 && <p className="text-xs text-[#4d6076] dark:text-[#c9d5ec]">Discounts already applied on issued invoices, including sibling discounts where recorded: <strong>{currency(summary.discounts)}</strong>. {summary.withoutCase} debtors have no follow-up case yet.</p>}
 
     {centre.byClass.length > 0 && <div>
-      <div className="flex items-end justify-between gap-3"><p className="display-face text-xl font-semibold text-[#0b2350] dark:text-white">Collection by class</p><p className="text-[11px] font-bold text-[#4d6076] dark:text-[#c9d5ec]">Tap a class to filter</p></div>
+      <div className="flex items-end justify-between gap-3"><p className="text-lg font-semibold text-[#0b2350] dark:text-white">Collection by class</p><p className="text-xs text-[#4d6076] dark:text-[#c9d5ec]">Tap a class to filter</p></div>
       <div className="mt-3 grid gap-2.5">
-        <button type="button" onClick={() => setClassFilter("")} aria-pressed={!classFilter} className={`min-h-11 rounded-full px-3.5 py-2 text-left text-xs font-bold ${!classFilter ? "bg-[#0b2350] text-white dark:bg-[#f0cd78] dark:text-[#0b2350]" : "bg-white text-[#4d6076] ring-1 ring-[#e5e0d2] dark:bg-[#12294f] dark:text-[#c9d5ec] dark:ring-[#2c4774]"}`}>All classes</button>
-        {centre.byClass.map((row, index) => {
+        <button type="button" onClick={() => setClassFilter("")} aria-pressed={!classFilter} className={`min-h-12 rounded-md px-4 py-2 text-left text-sm font-semibold ${!classFilter ? "bg-[#0b2350] text-white dark:bg-[#0b6b4f] dark:text-white" : "bg-white text-[#4d6076] ring-1 ring-[#e5e0d2] dark:bg-[#12294f] dark:text-[#c9d5ec] dark:ring-[#2c4774]"}`}>All classes</button>
+        {centre.byClass.map(row => {
           const rate = row.billed ? Math.round((row.paid / row.billed) * 100) : 0;
           const active = classFilter === row.className;
-          return <button key={row.className} type="button" onClick={() => setClassFilter(active ? "" : row.className)} aria-pressed={active} className={`grid grid-cols-[2.75rem_1fr_auto] items-center gap-3 rounded-lg border p-3 text-left transition ${active ? "border-[#d8b45a] bg-[#fffaf0] dark:bg-[#2b2110]" : "border-[#e5e0d2] bg-white dark:border-[#2c4774] dark:bg-[#0d2247]"}`}>
-            <span className="grid h-11 w-11 place-items-center rounded-md bg-[#0b2350] text-sm font-semibold text-[#f0cd78]">{row.className.replace(/[^0-9]/g, "").slice(0, 2) || row.className.slice(0, 1)}</span>
-            <span className="min-w-0"><span className="flex flex-wrap justify-between gap-2 text-xs font-semibold text-[#0b2350] dark:text-white"><span>{row.className}</span><span>{rate}%</span></span><span className={`premium-progress mt-2 block h-2 ${index % 3 === 1 ? "premium-progress-gold" : ""}`}><span style={{ width: `${Math.max(0, Math.min(100, rate))}%` }} /></span><span className="mt-1.5 block text-[11px] font-semibold text-[#4d6076] dark:text-[#c9d5ec]">{currency(row.paid)} collected · {currency(row.outstanding)} outstanding · {row.debtors} debtors</span></span>
-            <span aria-hidden="true" className="text-lg font-semibold text-[#b8860b]">›</span>
+          return <button key={row.className} type="button" onClick={() => setClassFilter(active ? "" : row.className)} aria-pressed={active} className={`min-h-12 rounded-md border p-3 text-left ${active ? "border-[#0b6b4f] bg-[#f2f7f4] dark:bg-[#0e3a2e]" : "border-[#e5e0d2] bg-white dark:border-[#2c4774] dark:bg-[#0d2247]"}`}>
+            <span className="flex flex-wrap justify-between gap-2 text-sm font-semibold text-[#0b2350] dark:text-white"><span>{row.className}</span><span>{rate}%</span></span>
+            <span className="premium-progress mt-2 block h-2"><span style={{ width: `${Math.max(0, Math.min(100, rate))}%` }} /></span>
+            <span className="mt-1.5 block text-xs text-[#4d6076] dark:text-[#c9d5ec]">{currency(row.paid)} collected · {currency(row.outstanding)} outstanding · {row.debtors} debtors</span>
           </button>;
         })}
       </div>
     </div>}
 
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex flex-wrap gap-1.5">
-        {filters.map(item => <button key={item.key} type="button" onClick={() => setFilter(item.key)} className={`min-h-11 rounded-full px-3.5 py-2 text-xs font-bold ${filter === item.key ? "bg-[#0b2350] text-white dark:bg-[#f0cd78] dark:text-[#0b2350]" : "bg-white text-[#4d6076] ring-1 ring-[#e5e0d2] dark:bg-[#12294f] dark:text-[#c9d5ec] dark:ring-[#2c4774]"}`}>{item.label}</button>)}
+      <div className="snap-row flex gap-1.5 pb-1">
+        {filters.map(item => <button key={item.key} type="button" onClick={() => setFilter(item.key)} className={`min-h-12 rounded-md px-4 py-2 text-sm font-semibold ${filter === item.key ? "bg-[#0b2350] text-white dark:bg-[#0b6b4f] dark:text-white" : "bg-white text-[#4d6076] ring-1 ring-[#e5e0d2] dark:bg-[#12294f] dark:text-[#c9d5ec] dark:ring-[#2c4774]"}`}>{item.label}</button>)}
       </div>
       <label className="relative block lg:w-72">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4d6076] dark:text-[#c9d5ec]" />
-        <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search pupil, class or guardian" className="min-h-11 w-full rounded-md border border-[#e5e0d2] bg-white pl-9 pr-3 text-sm text-[#0b2350] outline-none focus:border-[#b8860b] dark:border-[#46618f] dark:bg-[#0a1d3d] dark:text-white" />
+        <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search pupil, class or guardian" className="min-h-12 w-full rounded-md border border-[#e5e0d2] bg-white pl-9 pr-3 text-base text-[#0b2350] outline-none focus:border-[#0b6b4f] dark:border-[#46618f] dark:bg-[#0a1d3d] dark:text-white sm:text-sm" />
       </label>
     </div>
 
@@ -180,11 +173,11 @@ export function FeeDebtorCentre({ centre, onOpenCase, opening, onQueueReminders,
             <div className="flex gap-3"><span className="premium-avatar h-11 w-11 text-xs" aria-hidden="true">{debtor.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</span><div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-[#0b2350] dark:text-white">{debtor.name}</p>
-                <span className="rounded-full bg-[#e9eef7] px-2 py-0.5 text-[10px] font-bold text-[#0b2350] dark:bg-[#16305c] dark:text-[#dbeafe]">{debtor.className}</span>
-                {debtor.overdue > 0 && <span className="rounded-full bg-[#fee9e7] px-2 py-0.5 text-[10px] font-semibold text-[#a44738]">{debtor.overdueDays} days overdue</span>}
-                {debtor.dueToday && <span className="rounded-full bg-[#fff4dc] px-2 py-0.5 text-[10px] font-semibold text-[#956821]">Due today</span>}
-                {debtor.promise?.dueNow && <span className="rounded-full bg-[#fff4dc] px-2 py-0.5 text-[10px] font-semibold text-[#956821]">Promise due</span>}
-                {debtor.followUpPaused && <span className="rounded-full bg-[#fff4dc] px-2 py-0.5 text-[10px] font-semibold text-[#956821]">Follow-up paused</span>}
+                <span className="text-xs text-[#4d6076] dark:text-[#c9d5ec]">{debtor.className}</span>
+                {debtor.overdue > 0 && <span className="text-xs font-semibold text-[#a44738] dark:text-[#fda4af]">{debtor.overdueDays} days overdue</span>}
+                {debtor.dueToday && <span className="text-xs font-semibold text-[#0b2350] dark:text-white">Due today</span>}
+                {debtor.promise?.dueNow && <span className="text-xs font-semibold text-[#0b2350] dark:text-white">Promise due</span>}
+                {debtor.followUpPaused && <span className="text-xs font-semibold text-[#0b2350] dark:text-white">Follow-up paused</span>}
               </div>
               <p className="mt-1 text-[11px] text-[#4d6076] dark:text-[#c9d5ec]">
                 {debtor.admissionNo ? `${debtor.admissionNo} · ` : ""}{debtor.invoiceCount} invoice{debtor.invoiceCount === 1 ? "" : "s"}
@@ -192,40 +185,39 @@ export function FeeDebtorCentre({ centre, onOpenCase, opening, onQueueReminders,
                 {debtor.guardianPhone ? <> · <a className="font-semibold text-[#0f5c4f] underline underline-offset-2" href={`tel:${debtor.guardianPhone}`}>{debtor.guardianPhone}</a></> : ""}
               </p>
               {debtor.promise && <p className="mt-1 text-[11px] text-[#4d6076] dark:text-[#c9d5ec]">Promised {currency(debtor.promise.amount)} by {debtor.promise.promisedOn}</p>}
-              {debtor.caseId ? <p className="mt-1 text-[11px] text-[#4d6076] dark:text-[#c9d5ec]">Case #{debtor.caseId} · {String(debtor.caseStatus).replaceAll("_", " ")} · {debtor.casePriority} priority</p> : <p className="mt-1 text-[11px] font-bold text-[#7a5410] dark:text-[#f0cd78]">No follow-up case yet</p>}
+              {debtor.caseId ? <p className="mt-1 text-[11px] text-[#4d6076] dark:text-[#c9d5ec]">Case #{debtor.caseId} · {String(debtor.caseStatus).replaceAll("_", " ")} · {debtor.casePriority} priority</p> : <p className="mt-1 text-xs font-semibold text-[#0b2350] dark:text-white">No follow-up case yet</p>}
             </div></div>
             <div>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-base font-semibold text-[#0b2350] dark:text-[#f0cd78]">{currency(debtor.outstanding)} owed</span>
+                <span className="text-base font-semibold text-[#0b2350] dark:text-white">{currency(debtor.outstanding)} owed</span>
                 <span className="text-[11px] text-[#4d6076] dark:text-[#c9d5ec]">{currency(debtor.paid)} of {currency(debtor.billed)} paid</span>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e9e4d6] dark:bg-[#16305c]" role="progressbar" aria-valuenow={Math.round(debtor.paidPercent)} aria-valuemin={0} aria-valuemax={100} aria-label={`${debtor.name} paid ${debtor.paidPercent} percent`}>
-                <div className="h-full rounded-full bg-[#0b2350]" style={{ width: `${Math.min(100, Math.max(0, debtor.paidPercent))}%` }} />
+                <div className="h-full bg-[#0b6b4f]" style={{ width: `${Math.min(100, Math.max(0, debtor.paidPercent))}%`, transition: "width 240ms ease" }} />
               </div>
               <p className="mt-1.5 text-[11px] text-[#4d6076] dark:text-[#c9d5ec]">{debtor.paidPercent}% paid{debtor.partPaidInvoices > 0 ? ` · ${debtor.partPaidInvoices} part paid invoice${debtor.partPaidInvoices === 1 ? "" : "s"}` : " · nothing paid yet"}{debtor.discount > 0 ? ` · ${currency(debtor.discount)} discount applied` : ""}</p>
             </div>
             <div className="flex flex-wrap gap-2 lg:justify-end">
-              <button type="button" onClick={() => copyReminder(debtor)} className="inline-flex items-center gap-1.5 rounded-lg min-h-11 border border-[#d8b45a]/70 bg-white px-3 py-2 text-xs font-semibold text-[#0b2350] dark:bg-transparent dark:text-white"><Copy className="h-3.5 w-3.5" /> Copy reminder</button>
-              {!debtor.largestInvoiceHasCase && debtor.largestInvoice && <button type="button" disabled={opening} onClick={() => onOpenCase(debtor)} className="min-h-11 rounded-md bg-[#0b2350] px-3 py-2 text-xs font-semibold text-white dark:bg-[#f0cd78] dark:text-[#0b2350] disabled:opacity-50">Open case</button>}
+              <button type="button" onClick={() => copyReminder(debtor)} className="inline-flex min-h-12 items-center gap-1.5 rounded-md border border-[#c9c2b2] bg-white px-4 py-2 text-sm font-semibold text-[#0b2350] dark:border-[#46618f] dark:bg-transparent dark:text-white"><Copy className="h-3.5 w-3.5" /> Copy reminder</button>
+              {!debtor.largestInvoiceHasCase && debtor.largestInvoice && <button type="button" disabled={opening} onClick={() => onOpenCase(debtor)} className="min-h-12 rounded-md border border-[#0b2350] px-4 py-2 text-sm font-semibold text-[#0b2350] dark:border-white dark:text-white disabled:opacity-50">Open case</button>}
             </div>
           </div>)}
         </div>}
-    <p className="flex items-center gap-2 text-[11px] text-[#4d6076] dark:text-[#c9d5ec]"><Users className="h-3.5 w-3.5" /> Balances update from recorded payments only. Recording a part payment stays in the Payment form above, and this centre never posts money by itself.</p>
+    <p className="text-xs text-[#4d6076] dark:text-[#c9d5ec]">Balances update from recorded payments only. Recording a part payment stays in the Payment form above, and this centre never posts money by itself.</p>
   </section>;
 }
 
-function CentreMetric({ icon: Icon, label, value, detail }: { icon: typeof Wallet; label: string; value: string; detail: string }) {
-  return <div className="premium-card rounded-lg p-4">
-    <span className="grid h-8 w-8 place-items-center rounded-md bg-[#dff3e8] text-[#0b6b4f] dark:bg-[#0e3a2e] dark:text-[#6ee7b7]"><Icon className="h-4 w-4" /></span>
-    <p className="mt-4 text-xl font-semibold tracking-tight text-[#0b2350] dark:text-white">{value}</p>
-    <p className="mt-1 text-xs font-semibold text-[#0b2350] dark:text-[#f0cd78]">{label}</p>
-    <p className="mt-1 text-[10px] leading-4 text-[#4d6076] dark:text-[#c9d5ec]">{detail}</p>
+function CentreMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <div className="border-t-2 border-[#0b2350] py-3 dark:border-white">
+    <p className="text-xs text-[#4d6076] dark:text-[#c9d5ec]">{label}</p>
+    <p className="mt-1 text-xl font-semibold tracking-tight text-[#0b2350] dark:text-white">{value}</p>
+    <p className="mt-1 text-xs leading-5 text-[#4d6076] dark:text-[#c9d5ec]">{detail}</p>
   </div>;
 }
 
 function Ageing({ label, value, danger = false }: { label: string; value: number; danger?: boolean }) {
   return <div className={`rounded-md border p-3 ${danger && value > 0 ? "border-[#f0c9c3] bg-[#fff5f3] dark:border-[#7f3a4a] dark:bg-[#331a22]" : "border-[#e5e0d2] bg-[#fbf8f1] dark:border-[#2c4774] dark:bg-[#12294f]"}`}>
     <p className="text-sm font-semibold text-[#0b2350] dark:text-white">{currency(value)}</p>
-    <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#4d6076] dark:text-[#c9d5ec]">{label}</p>
+    <p className="mt-0.5 text-xs text-[#4d6076] dark:text-[#c9d5ec]">{label}</p>
   </div>;
 }

@@ -59,7 +59,7 @@ describe("Absence alert before 9am core", () => {
     const home = readFileSync(new URL("../client/src/pages/Home.tsx", import.meta.url), "utf8");
     const core = readFileSync(new URL("./db/core.ts", import.meta.url), "utf8");
     expect(home).toContain("<AbsenceAlert schoolId={schoolId}");
-    expect(panel).toContain("Absence alert before 9am");
+    expect(panel).toContain("Absence alerts for parents");
     expect(panel).toContain("Nothing sends automatically");
     expect(panel).toContain("Excused pupils are never alerted");
     expect(panel).toContain("Register not complete yet");

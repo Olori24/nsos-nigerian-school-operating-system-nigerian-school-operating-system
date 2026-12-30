@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Search } from "@/components/icons";
+import { Search } from "@/components/icons";
 import { featureCategories, featuresForRole, searchFeatures, type FeatureCategory, type FeatureEntry, type FeatureRole } from "@/lib/featureCatalog";
 
 export function FeatureHub({ role, onOpen }: { role: FeatureRole; onOpen: (feature: FeatureEntry) => void }) {
@@ -13,18 +13,17 @@ export function FeatureHub({ role, onOpen }: { role: FeatureRole; onOpen: (featu
   return (
     <div className="grid gap-6">
       <section className="premium-hero rounded-lg p-6 sm:p-8">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#f0cd78]">Feature hub</p>
-        <h1 className="display-face mt-2 max-w-2xl text-[34px] font-semibold leading-[1.02] tracking-tight sm:text-3xl">All features</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#dbeafe]">{available.length} features for your {role} role. Search what you want to do, tap once, and open the right screen. Use search to find a feature quickly.</p>
-        <label className="mt-6 flex min-h-14 items-center gap-3 rounded-lg bg-white px-4 text-[#0b2350] focus-within:ring-4 focus-within:ring-[#d8b45a]/50">
-          <Search className="h-5 w-5 shrink-0 text-[#0b6b4f] dark:text-[#6ee7b7]" aria-hidden="true" />
+        <h1 className="max-w-2xl text-2xl font-semibold leading-tight">All features</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#c9d5ec]">{available.length} features for your {role} role. Search what you want to do, then tap once to open it.</p>
+        <label className="mt-6 flex min-h-14 items-center gap-3 rounded-lg bg-white px-4 text-[#0b2350] focus-within:outline focus-within:outline-2 focus-within:outline-[#0b6b4f]">
+          <Search className="h-5 w-5 shrink-0 text-[#4d6076]" aria-hidden="true" />
           <span className="sr-only">Search features</span>
           <input id="feature-hub-search" autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="Try: who owes fees, report card, reunion, WhatsApp" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#4d6076] sm:text-sm" />
-          {query && <button type="button" onClick={() => setQuery("")} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#0b6b4f] dark:text-[#6ee7b7]">Clear</button>}
+          {query && <button type="button" onClick={() => setQuery("")} className="min-h-12 shrink-0 rounded-md px-3 text-sm font-semibold text-[#0b2350]">Clear</button>}
         </label>
-        <div className="mt-4 flex flex-wrap gap-2" aria-label="Feature categories">
+        <div className="snap-row mt-4 flex gap-2 pb-1" aria-label="Feature categories">
           {(["All", ...visibleCategories] as const).map(item => (
-            <button key={item} type="button" onClick={() => setCategory(item)} aria-pressed={category === item} className={`min-h-11 rounded-full px-4 py-2 text-xs font-bold transition ${category === item ? "bg-[#f0cd78] text-[#0b2350]" : "bg-white/10 text-white hover:bg-white/20"}`}>{item}</button>
+            <button key={item} type="button" onClick={() => setCategory(item)} aria-pressed={category === item} className={`min-h-12 rounded-md px-4 py-2 text-sm font-semibold ${category === item ? "bg-[#0b6b4f] text-white" : "border border-white/40 text-white hover:bg-white/10"}`}>{item}</button>
           ))}
         </div>
       </section>
@@ -33,27 +32,23 @@ export function FeatureHub({ role, onOpen }: { role: FeatureRole; onOpen: (featu
 
       {!grouped.length && (
         <section className="premium-card rounded-lg p-8 text-center">
-          <h2 className="display-face text-2xl font-semibold text-[#0b2350] dark:text-white">No feature matches that search</h2>
+          <h2 className="text-xl font-semibold text-[#0b2350] dark:text-white">No feature matches that search</h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">Try a plain word like fees, results, parents, homework or backup. Features outside your role stay hidden.</p>
-          <button type="button" onClick={() => { setQuery(""); setCategory("All"); }} className="mt-5 min-h-11 rounded-md bg-[#0b2350] px-5 py-2.5 text-sm font-semibold text-white dark:bg-[#f0cd78] dark:text-[#0b2350]">Show all my features</button>
+          <button type="button" onClick={() => { setQuery(""); setCategory("All"); }} className="mt-5 min-h-12 rounded-md bg-[#0b6b4f] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#084f3a]">Show all my features</button>
         </section>
       )}
 
       {grouped.map(group => (
         <section key={group.category} aria-label={group.category}>
           <div className="mb-3 flex items-end justify-between gap-4">
-            <h2 className="display-face text-2xl font-semibold text-[#0b2350] dark:text-white">{group.category}</h2>
+            <h2 className="text-lg font-semibold text-[#0b2350] dark:text-white">{group.category}</h2>
             <span className="text-xs font-bold text-[#4d6076] dark:text-[#c9d5ec]">{group.features.length}</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {group.features.map(feature => (
-              <button key={feature.id} type="button" onClick={() => onOpen(feature)} className="group min-h-32 premium-card rounded-lg p-5 text-left transition hover:border-[#d8b45a]">
-                <span className="flex items-start justify-between gap-3">
-                  <span className="text-[15px] font-semibold leading-6 text-[#0b2350] dark:text-white">{feature.name}</span>
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#edf3ed] text-[#0b6b4f] dark:text-[#6ee7b7] transition group-hover:bg-[#0f5c4f] group-hover:text-white"><ArrowUpRight className="h-4 w-4" aria-hidden="true" /></span>
-                </span>
-                <span className="mt-2 block text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">{feature.plain}</span>
-                <span className="mt-4 block text-xs font-bold text-[#0b6b4f] dark:text-[#6ee7b7]">Open {feature.name.toLowerCase()}</span>
+              <button key={feature.id} type="button" onClick={() => onOpen(feature)} className="premium-card min-h-24 rounded-lg p-5 text-left hover:border-[#0b6b4f]">
+                <span className="block text-[15px] font-semibold leading-6 text-[#0b2350] dark:text-white">{feature.name}</span>
+                <span className="mt-1 block text-sm leading-6 text-[#4d6076] dark:text-[#c9d5ec]">{feature.plain}</span>
               </button>
             ))}
           </div>
