@@ -11,14 +11,14 @@ describe("school website live preview", () => {
     expect(website).toContain("export function SchoolWebsitePreview");
     expect(website).toContain("function SchoolWebsiteLayout");
     expect(website).toContain("<SchoolWebsiteLayout site={site} preview highlightedSection={highlightedSection} />");
-    expect(website).toContain("Live draft preview — not yet public");
+    expect(website).toContain("Live draft preview. Not yet public.");
   });
 
   it("renders the current studio form as a clearly labelled, scrollable draft-safe preview", () => {
     expect(studio).toContain('import { SchoolWebsitePreview, type WebsitePreviewSection } from "@/pages/SchoolWebsite"');
     expect(studio).toContain("Live website preview");
     expect(studio).toContain("Draft-safe preview");
-    expect(studio).toContain("<SchoolWebsitePreview school={config.data.school} website={{ ...form, logoUrl: site.logoUrl, heroUrl: site.heroUrl, websiteContent: websiteContentFromForm(form) }} admissionsEnabled={form.admissionsEnabled} highlightedSection={previewHighlight} />");
+    expect(studio).toContain("publicData={config.data.publicData}");
     expect(studio).toContain("max-h-[780px] overflow-y-auto");
   });
 

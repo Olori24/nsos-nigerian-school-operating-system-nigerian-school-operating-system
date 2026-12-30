@@ -26,7 +26,7 @@ describe("website media library interface", () => {
     expect(publicWebsite).toContain("website.heroUrl && <div");
     expect(publicWebsite).toContain("src={website.heroUrl}");
     expect(publicWebsite).toContain("School-provided website hero");
-    expect(publicWebsite).toContain("<GraduationCap");
+    expect(publicWebsite).toContain('id="gallery"');
     expect(publicWebsite).toContain("const visualTheme = website.visualTheme ?? \"modern\"");
     expect(publicWebsite).toContain("data-visual-theme={visualTheme}");
     expect(publicWebsite).toContain("Education with purpose");
