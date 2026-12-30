@@ -54,8 +54,8 @@ describe("premium School OS UI design", () => {
     const absence = read("../client/src/components/AbsenceAlert.tsx");
     const results = read("../client/src/components/OneClickResults.tsx");
     expect(home).toContain("premium-school-ui");
-    expect(home).toContain("Search students, fees, reports...");
-    expect(home).toContain('{ id: "reports", label: "Reports", icon: FileText }');
+    expect(home).toContain("<GlobalSearch");
+    expect(home).toContain('{ id: "search", label: "Search", icon: Search }');
     expect(home).toContain("mobile-tab-bar");
     expect(fees).toContain("Fee Recovery");
     expect(fees).toContain("Collection by class");
