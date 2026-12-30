@@ -5724,6 +5724,31 @@ export const nsosRouter = router({
         });
         return result;
       }),
+    recordInstalmentPlan: managementProcedure("finance.write")
+      .input(
+        schoolInput.extend({
+          caseId: z.number().int().positive(),
+          instalments: z.number().int().min(2).max(12),
+          firstDueOn: z.string().min(10).max(10),
+          cadence: z.enum(["weekly", "fortnightly", "monthly"]),
+          siblingDiscountPercent: z.number().min(0).max(50).default(0),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        const result = await db.recordInstalmentPlan({
+          ...input,
+          recordedBy: ctx.user.id,
+        });
+        await db.recordSecurityAuditEvent({
+          schoolId: input.schoolId,
+          actorUserId: ctx.user.id,
+          eventType: "cash_assurance_instalment_plan_recorded",
+          targetType: "cash_assurance_case",
+          targetId: input.caseId,
+          metadata: { instalments: result.instalments, cadence: input.cadence, siblingDiscountPercent: input.siblingDiscountPercent, remindersManual: true },
+        });
+        return result;
+      }),
     submitEvidence: managementProcedure("finance.write")
       .input(
         schoolInput.extend({

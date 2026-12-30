@@ -3,6 +3,7 @@ import { AlertTriangle, BadgeCheck, CircleDollarSign, FileClock, HandCoins, Shie
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { FeeDebtorCentre } from "@/components/FeeDebtorCentre";
+import { InstalmentPlans } from "@/components/InstalmentPlans";
 
 const inputClass = "h-10 w-full rounded-lg border border-[#dde7e4] bg-white px-3 text-sm text-[#125941] outline-none transition focus:border-[#0f5c4f]";
 const selectClass = inputClass;
@@ -100,6 +101,7 @@ export function CashAssuranceWorkbench({ schoolId, invoices, payments, students,
       </div>
 
       {data.data?.debtorCentre && <FeeDebtorCentre centre={data.data.debtorCentre} opening={openCase.isPending} queueing={queueTodaysReminders.isPending} onQueueReminders={() => queueTodaysReminders.mutate({ schoolId })} onOpenCase={debtor => { if (debtor.largestInvoice) openCase.mutate({ schoolId, invoiceId: debtor.largestInvoice.id, studentId: debtor.studentId, priority: debtor.overdueDays > 60 ? "urgent" : debtor.overdueDays > 30 ? "high" : "normal" }); }} />}
+      <div id="feature-instalment-plans"><InstalmentPlans schoolId={schoolId} cases={data.data?.cases ?? []} promises={data.data?.promises ?? []} studentName={studentName} onSaved={refresh} /></div>
 
       <div className="grid gap-5 xl:grid-cols-[.85fr_1.15fr]"><div className="rounded-lg border border-[#deebe7] bg-white p-5"><p className="text-sm font-semibold text-[#125941]">Open a controlled case</p><p className="mt-1 text-xs leading-5 text-[#5b739a]">Link one outstanding invoice to a finance follow-up case. This does not edit the invoice, balance, or receipt history.</p><form onSubmit={submitCase} className="mt-5 grid gap-3"><LabelledField label="Outstanding invoice"><select required className={selectClass} value={invoiceId} onChange={event => setInvoiceId(event.target.value)}><option value="">Select invoice</option>{eligibleInvoices.map(invoice => <option key={invoice.id} value={invoice.id}>{invoice.invoiceNo} · {studentName(invoice.studentId)} · {currency(Number(invoice.total) - Number(invoice.amountPaid))}</option>)}</select></LabelledField><LabelledField label="Follow-up priority"><select className={selectClass} value={priority} onChange={event => setPriority(event.target.value as typeof priority)}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></LabelledField><button disabled={openCase.isPending} className="mt-1 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">{openCase.isPending ? "Opening case…" : "Open Cash Assurance case"}</button></form></div>
 
