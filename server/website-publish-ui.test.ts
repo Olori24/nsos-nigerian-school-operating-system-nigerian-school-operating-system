@@ -22,8 +22,8 @@ describe("school website publishing and theme presentation", () => {
     expect(studio).toContain("visualTheme: form.visualTheme");
     expect(studio).toContain("School story & content");
     expect(studio).toContain("websiteContent:");
-    expect(studio).toContain("Programmes / learning areas");
-    expect(studio).toContain("FAQs — one per line: Question | Answer");
+    expect(studio).toContain("Programmes or learning areas");
+    expect(studio).toContain("FAQs, one per line: Question | Answer");
   });
 
   it("routes platform hosts to NSOS and custom domains to the school website resolver", () => {

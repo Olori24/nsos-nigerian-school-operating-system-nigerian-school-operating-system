@@ -717,6 +717,7 @@ export type SchoolWebsiteContent = {
   programmes?: string[];
   faqs?: Array<{ question: string; answer: string }>;
   socialLinks?: Array<{ label: string; url: string }>;
+  showContact?: boolean;
 };
 
 export const schoolWebsites = mysqlTable(
