@@ -57,7 +57,7 @@ describe("refined School OS UI design", () => {
     expect(home).toContain("<GlobalSearch");
     expect(home).toContain('{ id: "search", label: "Search", icon: Search }');
     expect(home).toContain("mobile-tab-bar");
-    expect(fees).toContain("Fee Recovery");
+    expect(fees).toContain("Fee recovery");
     expect(fees).toContain("Collection by class");
     expect(fees).not.toContain("premium-donut");
     expect(absence).not.toContain("premium-hero");
