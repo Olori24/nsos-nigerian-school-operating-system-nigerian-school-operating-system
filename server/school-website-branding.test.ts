@@ -13,9 +13,10 @@ describe("school public website branding", () => {
     expect(page).toContain('alt={`${school.name} logo`}');
   });
 
-  it("uses a colourful hero with readable white headline text", () => {
-    expect(page).toContain("linear-gradient(125deg");
-    expect(page).toContain("text-white drop-shadow-sm");
+  it("uses a flat brand hero with readable white headline text", () => {
+    expect(page).not.toContain("linear-gradient");
+    expect(page).toContain("backgroundColor: brand");
+    expect(page).not.toContain("drop-shadow");
     expect(page).toContain("text-white/90");
     expect(page).not.toContain("text-[#14251e]");
   });
@@ -26,7 +27,7 @@ describe("school public website branding", () => {
     expect(css).not.toContain(".dark .school-public-site { background: #0e1713");
   });
 
-  it("validates the brand colour before using it in gradients", () => {
+  it("validates the brand colour before using it", () => {
     expect(page).toContain("safeBrandColor");
   });
 });

@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { ArrowUpRight, BookOpen, Eye, GraduationCap, Loader2, MapPin, Phone, School, Sparkles, Users } from "@/components/icons";
+import { ArrowUpRight, BookOpen, Eye, GraduationCap, Loader2, MapPin, Phone, School, Users } from "@/components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { useRoute } from "wouter";
 import { isEnzonicStagingHost } from "@/lib/hostRouting";
@@ -29,7 +29,7 @@ function SchoolEmblem({ school, logoUrl, brand, size = "md" }: { school: { name:
   return <span aria-label={`${school.name} emblem`} role="img" className={`relative grid ${box} shrink-0 place-items-center overflow-hidden font-semibold tracking-tight text-white ring-2 ring-white/70`} style={{ background: `var(--brand,#0b2350)` }}>
     <span className="absolute -right-3 -top-3 h-10 w-10 rounded-full bg-[#f59e0b]/70" aria-hidden />
     <span className="absolute -bottom-4 -left-2 h-10 w-10 rounded-full bg-[#ec4899]/50" aria-hidden />
-    <span className="relative drop-shadow">{schoolMonogram(school.name)}</span>
+    <span className="relative">{schoolMonogram(school.name)}</span>
   </span>;
 }
 

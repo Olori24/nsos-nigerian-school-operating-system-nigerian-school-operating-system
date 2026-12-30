@@ -53,14 +53,6 @@ const pains = [
   },
 ];
 
-const ticker = [
-  "Fees owing",
-  "Registers late",
-  "Result week chaos",
-  "Parents calling your phone",
-  "Enquiries forgotten",
-  "Problems reaching you last",
-];
 
 const day = [
   ["7:00 am", "The gate opens", "New enquiries and returning families meet a front desk that can find records fast."],
