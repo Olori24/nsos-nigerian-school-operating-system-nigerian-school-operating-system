@@ -70,7 +70,7 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
     update.mutate({ schoolId, requestId: row.requestId, ...patch } as any);
 
   return (
-    <section className="rounded-2xl border border-[#dfe5df] bg-white p-4 sm:p-6">
+    <section className="rounded-lg border border-[#dfe5df] bg-white p-4 sm:p-6">
       <div>
         <h2 className="text-lg font-bold text-[#17382e]">Transcript request</h2>
         <p className="mt-1 max-w-2xl text-sm text-[#62726a]">
@@ -101,7 +101,7 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
               ["Delivered", data.summary.delivered],
               ["Fees paid record", naira(data.summary.feesPaidNgn)],
             ].map(([title, value]) => (
-              <div key={String(title)} className="rounded-xl bg-[#f4f7f4] p-3">
+              <div key={String(title)} className="rounded-md bg-[#f4f7f4] p-3">
                 <p className="text-xl font-bold text-[#17382e]">{value}</p>
                 <p className="text-xs font-semibold text-[#62726a]">{title}</p>
               </div>
@@ -110,7 +110,7 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
           <p className="mt-3 text-xs text-[#62726a]">{data.summary.note}</p>
 
           <form
-            className="mt-5 rounded-xl bg-[#f4f7f4] p-4"
+            className="mt-5 rounded-md bg-[#f4f7f4] p-4"
             onSubmit={event => {
               event.preventDefault();
               if (!draft.studentId) { toast.error("Choose an alumnus first."); return; }
@@ -238,7 +238,7 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
           ) : (
             <div className="mt-4 grid gap-3">
               {rows.map((row: any) => (
-                <article key={row.requestId} className="rounded-xl border border-[#e3eae4] p-4">
+                <article key={row.requestId} className="rounded-md border border-[#e3eae4] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="font-bold text-[#17382e]">{row.alumnusName}</h3>
@@ -284,7 +284,7 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
           )}
 
           {open ? (
-            <div className="mt-5 rounded-xl bg-[#f4f7f4] p-4">
+            <div className="mt-5 rounded-md bg-[#f4f7f4] p-4">
               <h3 className="font-bold text-[#17382e]">Manage {open.reference}: {open.alumnusName}</h3>
               <p className="mt-1 text-xs text-[#62726a]">
                 Tick identity and clearance before approval. Mark the fee paid or waived before dispatch.

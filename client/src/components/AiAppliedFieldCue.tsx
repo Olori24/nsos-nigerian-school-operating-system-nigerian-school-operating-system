@@ -7,7 +7,7 @@ export function AiAppliedFieldCue({ applied }: { applied?: boolean }) {
 }
 
 export function aiAppliedFieldClass(applied?: boolean) {
-  return cn(applied && "rounded-xl border border-[#e3b550] bg-[#fffbee] p-2 shadow-[0_0_0_3px_rgba(227,181,80,0.12)] dark:border-[#bc9638] dark:bg-[#3a321c]");
+  return cn(applied && "rounded-md border border-[#e3b550] bg-[#fffbee] p-2 dark:border-[#bc9638] dark:bg-[#3a321c]");
 }
 
 export function suggestedFieldKeys(values: Record<string, unknown>) {

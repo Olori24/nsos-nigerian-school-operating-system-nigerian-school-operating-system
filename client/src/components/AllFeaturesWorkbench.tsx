@@ -8,8 +8,8 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const btn = "min-h-11 rounded-xl bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const card = "min-w-0 rounded-[1.2rem] border border-[#e0e5df] bg-white p-5 shadow-sm sm:p-6";
+const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
+const card = "min-w-0 rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6";
 const note = "mt-1 text-xs leading-5 text-[#68776e]";
 
 function Section({ id, title, children, hint }: { id?: string; title: string; hint: string; children: React.ReactNode }) {

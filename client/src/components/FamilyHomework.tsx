@@ -53,7 +53,7 @@ export function FamilyHomework({
   };
 
   return (
-    <section className="overflow-hidden rounded-[1.4rem] border border-[#dce7df] bg-white shadow-[0_10px_28px_rgba(25,58,42,.04)]" aria-labelledby="family-homework-title">
+    <section className="overflow-hidden rounded-lg border border-[#dce7df] bg-white" aria-labelledby="family-homework-title">
       <div className="bg-[#0b3d33] px-5 py-6 text-white sm:px-7">
         <p className="mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#a6d7b5]">Homework portal</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
@@ -78,7 +78,7 @@ export function FamilyHomework({
                 role="tab"
                 aria-selected={item.studentId === child.studentId}
                 onClick={() => setSelectedId(item.studentId)}
-                className={`rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-[.97] ${item.studentId === child.studentId ? "bg-white text-[#0b3d33]" : "bg-white/10 text-white hover:bg-white/20"}`}
+                className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${item.studentId === child.studentId ? "bg-white text-[#0b3d33]" : "bg-white/10 text-white hover:bg-white/20"}`}
               >
                 {item.name}{item.dueCount ? ` (${item.dueCount})` : ""}
               </button>
@@ -92,7 +92,7 @@ export function FamilyHomework({
           const answerKey = `${child.studentId}:${item.homework.id}`; const answer = answers[answerKey] ?? item.submission?.answer ?? "";
           const canSubmit = role === "student" && item.homework.status === "open" && item.submission?.status !== "marked";
           return (
-            <article key={item.homework.id} className="rounded-2xl border border-[#e2e9e3] bg-[#fbfcfa] p-4">
+            <article key={item.homework.id} className="rounded-lg border border-[#e2e9e3] bg-[#fbfcfa] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#203c31]">{item.homework.subjectName}: {item.homework.title}</p>
@@ -108,20 +108,20 @@ export function FamilyHomework({
               <p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-[#40554b]">{item.homework.instructions}</p>
 
               {item.submission?.status === "marked" && (
-                <div className="mt-3 rounded-xl bg-[#f2faf4] px-3.5 py-3 text-xs leading-5 text-[#176145]">
+                <div className="mt-3 rounded-md bg-[#f2faf4] px-3.5 py-3 text-xs leading-5 text-[#176145]">
                   <p className="font-bold">Score {item.submission.score} of {item.homework.maxScore}{item.submission.late ? ", submitted late" : ""}.</p>
                   {item.submission.feedback && <p className="mt-1">Teacher feedback: {item.submission.feedback}</p>}
                 </div>
               )}
               {item.submission?.answer && role === "parent" && (
-                <p className="mt-3 whitespace-pre-wrap rounded-xl bg-white p-3 text-xs leading-5 text-[#40554b]">{item.submission.answer}</p>
+                <p className="mt-3 whitespace-pre-wrap rounded-md bg-white p-3 text-xs leading-5 text-[#40554b]">{item.submission.answer}</p>
               )}
 
               {canSubmit && (
                 <div className="mt-3 grid gap-2">
                   <textarea
                     aria-label={`Answer for ${item.homework.title}`}
-                    className="min-h-28 w-full min-w-0 rounded-xl border border-[#dfe5df] bg-white px-3 py-3 text-base sm:text-sm"
+                    className="min-h-28 w-full min-w-0 rounded-md border border-[#dfe5df] bg-white px-3 py-3 text-base sm:text-sm"
                     placeholder="Write your answer here. You can update it until your teacher marks it."
                     value={answer}
                     onChange={e => setAnswers({ ...answers, [answerKey]: e.target.value })}
@@ -130,7 +130,7 @@ export function FamilyHomework({
                     type="button"
                     disabled={answer.trim().length < 2 || submit.isPending}
                     onClick={() => submit.mutate({ schoolId, homeworkId: item.homework.id, studentId: child.studentId, answer })}
-                    className="min-h-11 rounded-xl bg-[#0f5c4f] px-4 text-sm font-bold text-white transition hover:bg-[#0c4e43] active:scale-[.97] disabled:opacity-50"
+                    className="min-h-11 rounded-md bg-[#0f5c4f] px-4 text-sm font-bold text-white transition hover:bg-[#0c4e43] disabled:opacity-50"
                   >
                     {item.submission?.answer ? "Update answer" : "Submit homework"}
                   </button>
@@ -148,7 +148,7 @@ export function FamilyHomework({
                       type="button"
                       disabled={acknowledge.isPending}
                       onClick={() => acknowledge.mutate({ schoolId, homeworkId: item.homework.id, studentId: child.studentId })}
-                      className="min-h-11 rounded-xl border border-[#cfdcd2] bg-white px-4 text-xs font-bold text-[#17382e] transition hover:bg-[#f5f7f4] active:scale-[.97] disabled:opacity-50"
+                      className="min-h-11 rounded-md border border-[#cfdcd2] bg-white px-4 text-xs font-bold text-[#17382e] transition hover:bg-[#f5f7f4] disabled:opacity-50"
                     >
                       Confirm homework seen
                     </button>
@@ -163,8 +163,8 @@ export function FamilyHomework({
         )}
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={copySummary} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0f5c4f] px-4 text-xs font-bold text-white transition hover:bg-[#0c4e43] active:scale-[.97]"><Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy homework summary</button>
-          <button type="button" onClick={downloadSummary} className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#dce4dc] px-4 text-xs font-bold text-[#527064] transition hover:bg-[#f5f7f4] active:scale-[.97]"><Download className="h-3.5 w-3.5" aria-hidden="true" /> Download</button>
+          <button type="button" onClick={copySummary} className="inline-flex h-10 items-center gap-2 rounded-md bg-[#0f5c4f] px-4 text-xs font-bold text-white transition hover:bg-[#0c4e43]"><Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy homework summary</button>
+          <button type="button" onClick={downloadSummary} className="inline-flex h-10 items-center gap-2 rounded-md border border-[#dce4dc] px-4 text-xs font-bold text-[#527064] transition hover:bg-[#f5f7f4]"><Download className="h-3.5 w-3.5" aria-hidden="true" /> Download</button>
         </div>
         <p className="text-[10px] leading-5 text-[#87938c]">Only linked ward homework is shown. Marks appear here after the teacher saves them.</p>
       </div>

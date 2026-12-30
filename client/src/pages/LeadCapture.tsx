@@ -11,7 +11,7 @@ const PAINS = ["Fees owing", "Attendance", "Results", "Parent calls", "Admission
 const BEST_TIMES = ["Morning", "Afternoon", "Evening", "Saturday"] as const;
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-white/12 bg-white/[.08] px-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#b8e3c1]";
+  "h-11 w-full rounded-md border border-white/12 bg-white/[.08] px-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#b8e3c1]";
 const selectClass = `${inputClass} [&>option]:bg-[#123328] [&>option]:text-white`;
 const labelClass = "grid gap-1.5 text-xs font-semibold text-white/75";
 
@@ -55,10 +55,10 @@ export default function LeadCapture() {
 
   return (
     <main className="min-h-screen bg-[#0b1715] px-5 py-8 pb-44 text-white sm:px-8 lg:px-12 lg:pb-8">
-      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col overflow-hidden rounded-[1.8rem] border border-white/10 bg-[radial-gradient(circle_at_76%_18%,rgba(47,113,92,0.4),transparent_28%),linear-gradient(115deg,#10251f_0%,#0b1715_62%,#123328_100%)] shadow-2xl">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0b2350]">
         <header className="flex items-center justify-between gap-2 px-4 py-5 min-[400px]:px-6 sm:px-9 sm:py-6">
           <a href="/" className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="NSOS home">
-            <NsosLogo className="h-9 w-9 shrink-0 rounded-xl" />
+            <NsosLogo className="h-9 w-9 shrink-0 rounded-md" />
             <span className="shrink-0"><strong className="block whitespace-nowrap text-sm">NSOS</strong><span className="hidden whitespace-nowrap text-[9px] font-semibold uppercase tracking-[.15em] text-white/45 min-[520px]:block">Nigerian School OS</span></span>
           </a>
           <nav className="flex shrink-0 items-center gap-2 sm:gap-4" aria-label="NSOS links"><a href={NSOS_BRAND.socialLinks[0].url} target="_blank" rel="noreferrer" className="hidden whitespace-nowrap text-xs font-semibold text-white/65 hover:text-white min-[520px]:inline">{NSOS_BRAND.socialLinks[0].label}</a><a href="/app" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-white/25 px-3.5 text-xs font-bold text-white hover:bg-white/10">Sign in</a></nav>
@@ -76,9 +76,9 @@ export default function LeadCapture() {
             </div>
           </section>
 
-          <section className="rounded-[1.4rem] border border-white/12 bg-white/[.07] p-6 shadow-2xl backdrop-blur-sm sm:p-7">
+          <section className="rounded-lg border border-white/12 bg-white/[.07] p-6 sm:p-7">
             {!submitted ? <>
-            <div className="flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#dcefe1] text-[#123b31]"><School className="h-5 w-5" /></span><div><p className="text-sm font-semibold">Book your School OS walkthrough</p><p className="mt-1 text-xs leading-5 text-white/45">Tell us where your school is leaking time or fees. We will show you the exact NSOS screen that fixes it.</p></div></div>
+            <div className="flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#dcefe1] text-[#123b31]"><School className="h-5 w-5" /></span><div><p className="text-sm font-semibold">Book your School OS walkthrough</p><p className="mt-1 text-xs leading-5 text-white/45">Tell us where your school is leaking time or fees. We will show you the exact NSOS screen that fixes it.</p></div></div>
             <form onSubmit={submit} className="mt-6 grid gap-3 sm:grid-cols-2">
               <label className={labelClass}><span>Full name</span><input required maxLength={120} autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} className={inputClass} placeholder="Your full name" /></label>
               <label className={labelClass}><span>WhatsApp number</span><input required type="tel" inputMode="tel" autoComplete="tel" maxLength={32} value={whatsapp} onChange={e => setWhatsapp(e.target.value)} className={inputClass} placeholder="0803 000 0000" /></label>
@@ -89,11 +89,11 @@ export default function LeadCapture() {
               <label className={labelClass}><span>Biggest pain today</span><select required value={biggestPain} onChange={e => setBiggestPain(e.target.value as typeof biggestPain)} className={selectClass}><option value="">Select biggest pain</option>{PAINS.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
               <label className={labelClass}><span>Best time to talk</span><select value={bestTime} onChange={e => setBestTime(e.target.value as typeof bestTime)} className={selectClass}><option value="">Any time</option>{BEST_TIMES.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
               <label className="flex items-start gap-2 pt-1 text-[11px] leading-5 text-white/55 sm:col-span-2"><input required type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#a6d7b5]" /><span>I agree to be contacted about my walkthrough on WhatsApp and email. I can opt out at any time. See <a href="/privacy" className="underline underline-offset-2 hover:text-white">Privacy</a> and <a href="/terms" className="underline underline-offset-2 hover:text-white">Terms</a>.</span></label>
-              <button disabled={capture.isPending || !consent} className="mt-2 flex h-12 items-center justify-center gap-2 rounded-xl bg-[#d8b45a] px-4 text-sm font-black text-[#171106] transition hover:bg-[#f0cd78] disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2">{capture.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{capture.isPending ? "Booking..." : "Book my walkthrough"}<ArrowRight className="h-4 w-4" /></button>
+              <button disabled={capture.isPending || !consent} className="mt-2 flex h-12 items-center justify-center gap-2 rounded-md bg-[#d8b45a] px-4 text-sm font-semibold text-[#171106] transition hover:bg-[#f0cd78] disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2">{capture.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{capture.isPending ? "Booking..." : "Book my walkthrough"}<ArrowRight className="h-4 w-4" /></button>
             </form>
             <p className="mt-4 text-[10px] leading-4 text-white/30">No password is created by this form. We contact you only about your walkthrough unless you agree to updates.</p>
             </> : <div className="py-6">
-              <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#dcefe1] text-[#123b31]"><Sparkles className="h-6 w-6" /></div>
+              <div className="grid h-12 w-12 place-items-center rounded-lg bg-[#dcefe1] text-[#123b31]"><Sparkles className="h-6 w-6" /></div>
               <p className="mt-5 text-xl font-semibold">Walkthrough request received.</p>
               <p className="mt-2 text-sm leading-6 text-white/60">Thank you{fullName ? `, ${fullName.trim().split(/\s+/)[0]}` : ""}. We will contact you on WhatsApp{bestTime ? ` (${bestTime.toLowerCase()} preferred)` : ""} to fix your walkthrough time, prepared around {biggestPain ? biggestPain.toLowerCase() : "your biggest pain"} at {schoolName || "your school"}.</p>
               <p className="mt-3 text-[10px] leading-4 text-white/30">No password was created. We contact you only about your walkthrough unless you agree to updates.</p>

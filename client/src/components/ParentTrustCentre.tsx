@@ -94,10 +94,10 @@ function buildEvents(data: any): TrustEvent[] {
 export function ParentTrustCentre({ data, paymentEvidenceNotifications = [] }: { data?: any; paymentEvidenceNotifications?: any[] }) {
   const timeline = buildEvents({ ...data, paymentEvidenceNotifications });
   return (
-    <section className="overflow-hidden rounded-[1.4rem] border border-[#dce7df] bg-white shadow-[0_10px_28px_rgba(25,58,42,.04)]" aria-labelledby="parent-trust-centre-title">
+    <section className="overflow-hidden rounded-lg border border-[#dce7df] bg-white" aria-labelledby="parent-trust-centre-title">
       <div className="border-b border-[#e7ede8] bg-[#f7fbf8] px-5 py-5 sm:px-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#dcefe3] text-[#0f5c4f]"><ShieldCheck className="h-5 w-5" /></span>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#dcefe3] text-[#0f5c4f]"><ShieldCheck className="h-5 w-5" /></span>
           <div>
             <p className="mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#4f7667]">Parent Trust Centre</p>
             <h2 id="parent-trust-centre-title" className="mt-1 text-xl font-bold tracking-[-.03em] text-[#203c31]">One trustworthy timeline for school life.</h2>
@@ -109,7 +109,7 @@ export function ParentTrustCentre({ data, paymentEvidenceNotifications = [] }: {
         <div className="divide-y divide-[#edf0eb]">
           {timeline.map(item => (
             <article key={item.id} className="flex gap-3 px-5 py-4 sm:px-6">
-              <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tone(item.kind)}`}>{icon(item.kind)}</span>
+              <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-md ${tone(item.kind)}`}>{icon(item.kind)}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -119,7 +119,7 @@ export function ParentTrustCentre({ data, paymentEvidenceNotifications = [] }: {
                   <time className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#87938c]"><CalendarDays className="h-3 w-3" />{displayDate(item.date)}</time>
                 </div>
               </div>
-              {item.status && <span className="hidden shrink-0 rounded-full bg-[#f1f4f0] px-2 py-1 text-[9px] font-extrabold capitalize text-[#617168] sm:inline-flex">{String(item.status).replaceAll("_", " ")}</span>}
+              {item.status && <span className="hidden shrink-0 rounded-full bg-[#f1f4f0] px-2 py-1 text-[9px] font-semibold capitalize text-[#617168] sm:inline-flex">{String(item.status).replaceAll("_", " ")}</span>}
             </article>
           ))}
         </div>

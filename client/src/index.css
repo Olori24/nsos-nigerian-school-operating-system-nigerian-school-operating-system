@@ -519,3 +519,30 @@ input, select, textarea { color-scheme: light; }
   .premium-school-ui table thead th { background: #fff; color: #000 !important; }
   .premium-school-ui section[class*="rounded"], .premium-school-ui article[class*="rounded"] { box-shadow: none; }
 }
+
+/* Refined editorial system, 30 Dec 2026. Bolaji asked for everything that
+   looks AI generated to be removed. Rules: flat colour only, no gradients,
+   no glow, no glass, no grain, no grid pattern, no decorative rings,
+   hairline borders instead of shadows, small radius, plain headings,
+   tabular numbers. Navy, emerald and a restrained gold rule remain from
+   the shield logo. This layer wins over the earlier premium layer. */
+:root { --radius: 0.5rem; --background: #faf9f6; --border: #ddd8cc; --input: #c9c2b2; }
+.dark { --background: #0a1830; --border: #2c4774; }
+body { letter-spacing: 0; font-feature-settings: "tnum" 1, "cv05" 1; }
+.app-grid, .dark .app-grid, .premium-school-ui .app-grid, .dark .premium-school-ui .app-grid { background-image: none; }
+.noise::after { content: none; }
+.premium-school-ui { background: var(--background); }
+.premium-hero { background: #0b2350; box-shadow: none; border: 1px solid #0b2350; border-radius: 0.5rem; }
+.premium-hero::before, .premium-hero::after { content: none; }
+.premium-card, .premium-panel { box-shadow: none; border-radius: 0.5rem; }
+.premium-progress, .premium-donut { filter: none; }
+.ledger-rule { background-image: none; background: #d8b45a; }
+.nsos-skeleton::after { content: none; }
+.hc-shimmer-text { background: none; color: inherit; animation: none; }
+.soft-enter { animation: none; }
+.display-face { font-weight: 560; letter-spacing: -0.01em; }
+[class*="shadow-"] { box-shadow: none !important; }
+button, a, input, select, textarea { transition-property: background-color, border-color, color, opacity; transition-duration: 120ms; }
+table { font-variant-numeric: tabular-nums; }
+html, body { overflow-x: clip; }
+img, video { max-width: 100%; }

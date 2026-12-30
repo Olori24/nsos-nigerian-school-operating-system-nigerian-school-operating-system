@@ -121,7 +121,7 @@ function InternalBiodataAutofillLauncher() {
       : ["firstName", "lastName", "stateOfOrigin", "localGovernmentOfOrigin"]
   ) as Array<keyof BiodataAutofillProposal>;
   return (
-    <div className="fixed bottom-5 left-5 z-[70] w-[min(28rem,calc(100vw-2.5rem))] shadow-[0_16px_40px_rgba(14,39,29,0.18)]">
+    <div className="fixed bottom-5 left-5 z-[70] w-[min(28rem,calc(100vw-2.5rem))]">
       <Suspense fallback={null}>
       <BiodataDocumentAutofill
         allowedKeys={allowedKeys}

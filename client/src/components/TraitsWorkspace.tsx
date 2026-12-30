@@ -67,7 +67,7 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
   }, [studentId, records]);
 
   return (
-    <section className="rounded-[1.2rem] border border-[#e0e5df] bg-white p-5 shadow-sm sm:p-6" aria-label="Affective and psychomotor traits">
+    <section className="rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6" aria-label="Affective and psychomotor traits">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-bold text-[#17382e]">Affective and psychomotor traits</h3>
@@ -77,7 +77,7 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
           </p>
         </div>
         {summary ? (
-          <div className="rounded-xl bg-[#eef6f0] px-4 py-3 text-sm font-bold text-[#24493a]">
+          <div className="rounded-md bg-[#eef6f0] px-4 py-3 text-sm font-bold text-[#24493a]">
             {summary.complete} of {summary.pupils} complete ({summary.completionRate}%)
           </div>
         ) : null}
@@ -108,9 +108,9 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
         </label>
       </div>
 
-      {overview.error ? <p className="mt-4 rounded-xl bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{overview.error.message}</p> : null}
+      {overview.error ? <p className="mt-4 rounded-md bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{overview.error.message}</p> : null}
       {termId && !overview.isLoading && !pupils.length ? (
-        <p className="mt-4 rounded-xl bg-[#f7faf7] p-4 text-sm text-[#68776e]">No pupils are enrolled for this term{classId ? " in this class" : ""} yet. Enrol pupils first, then rate traits here.</p>
+        <p className="mt-4 rounded-md bg-[#f7faf7] p-4 text-sm text-[#68776e]">No pupils are enrolled for this term{classId ? " in this class" : ""} yet. Enrol pupils first, then rate traits here.</p>
       ) : null}
       {summary && pupils.length ? (
         <p className="mt-3 text-xs font-semibold text-[#68776e]">
@@ -122,7 +122,7 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
       {studentId ? (
         <>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-[#e0e5df] bg-[#fbfcfa] p-4">
+            <div className="rounded-md border border-[#e0e5df] bg-[#fbfcfa] p-4">
               <h4 className="text-sm font-bold text-[#17382e]">Affective traits</h4>
               <p className="mt-1 text-xs text-[#68776e]">Character, conduct and attitude in school.</p>
               <div className="mt-2">
@@ -131,7 +131,7 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
                 ))}
               </div>
             </div>
-            <div className="rounded-xl border border-[#e0e5df] bg-[#fbfcfa] p-4">
+            <div className="rounded-md border border-[#e0e5df] bg-[#fbfcfa] p-4">
               <h4 className="text-sm font-bold text-[#17382e]">Psychomotor traits</h4>
               <p className="mt-1 text-xs text-[#68776e]">Practical, physical and creative skills.</p>
               <div className="mt-2">
@@ -148,7 +148,7 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
           </label>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
-              className="min-h-11 rounded-xl bg-[#0f5c4f] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+              className="min-h-11 rounded-md bg-[#0f5c4f] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50"
               disabled={save.isPending || assessed === 0}
               onClick={() => save.mutate({ schoolId, studentId: Number(studentId), termId: Number(termId), affective, psychomotor, teacherNote: teacherNote.trim() || undefined })}
             >
@@ -160,7 +160,7 @@ export function TraitsWorkspace({ schoolId, terms, classes }: { schoolId: number
           </div>
         </>
       ) : termId && pupils.length ? (
-        <p className="mt-4 rounded-xl bg-[#f7faf7] p-4 text-sm text-[#68776e]">Select a pupil to rate affective and psychomotor traits. Pupils already rated show complete or partly rated in the list.</p>
+        <p className="mt-4 rounded-md bg-[#f7faf7] p-4 text-sm text-[#68776e]">Select a pupil to rate affective and psychomotor traits. Pupils already rated show complete or partly rated in the list.</p>
       ) : null}
     </section>
   );

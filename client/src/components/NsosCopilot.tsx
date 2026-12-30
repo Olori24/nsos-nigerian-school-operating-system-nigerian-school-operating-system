@@ -221,7 +221,7 @@ export function NsosCopilot({
       <DialogTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#c0d9c8] bg-[#eff8f0] px-3 text-xs font-bold text-[#176145] shadow-sm transition hover:border-[#8eb9a0] hover:bg-[#e3f3e6] active:scale-[0.97]"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#c0d9c8] bg-[#eff8f0] px-3 text-xs font-bold text-[#176145] transition hover:border-[#8eb9a0] hover:bg-[#e3f3e6]"
           aria-label="Open NSOS Guide"
           aria-keyshortcuts="Control+K Meta+K"
           title="Open NSOS Guide (Ctrl/⌘ K)"
@@ -233,10 +233,10 @@ export function NsosCopilot({
           </kbd>
         </button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto border-[#d8e5db] bg-[#f9fcf8] p-0 sm:rounded-[1.3rem]">
+      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto border-[#d8e5db] bg-[#f9fcf8] p-0 sm:rounded-lg">
         <DialogHeader className="border-b border-[#dce8df] bg-[#eff7f0] px-5 py-5 text-left">
           <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0f5c4f] text-white shadow-sm">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#0f5c4f] text-white">
               <Compass className="h-5 w-5" />
             </span>
             <div>
@@ -280,7 +280,7 @@ export function NsosCopilot({
                     key={item.id}
                     type="button"
                     onClick={() => send(item.query)}
-                    className={`max-w-full truncate rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition active:scale-[0.97] ${activeRecentIndex === index ? "border-[#448967] bg-[#e9f6eb] text-[#1b6043] ring-2 ring-[#b9dfc4]" : "border-[#d9e5dc] bg-[#f9fcf9] text-[#406156] hover:border-[#add0b8] hover:bg-[#eff8f0]"}`}
+                    className={`max-w-full truncate rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition ${activeRecentIndex === index ? "border-[#448967] bg-[#e9f6eb] text-[#1b6043] ring-2 ring-[#b9dfc4]" : "border-[#d9e5dc] bg-[#f9fcf9] text-[#406156] hover:border-[#add0b8] hover:bg-[#eff8f0]"}`}
                     title={`Repeat: ${item.query}`}
                   >
                     {item.query}
@@ -315,7 +315,7 @@ export function NsosCopilot({
             className="rounded-none border-0 bg-transparent shadow-none"
           />
           {plan && (
-            <div className="mx-4 mb-4 rounded-xl border border-[#bcd8c4] bg-[#f2faf3] p-3 shadow-sm">
+            <div className="mx-4 mb-4 rounded-md border border-[#bcd8c4] bg-[#f2faf3] p-3">
               <div className="flex items-start gap-3">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-[#176145]">
                   <Compass className="h-4 w-4" />
@@ -350,7 +350,7 @@ export function NsosCopilot({
                   <button
                     type="button"
                     onClick={goToDestination}
-                    className="shrink-0 rounded-lg bg-[#0f5c4f] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#0b4b40] active:scale-[0.97]"
+                    className="shrink-0 rounded-lg bg-[#0f5c4f] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#0b4b40]"
                   >
                     Open workspace
                   </button>
@@ -358,7 +358,7 @@ export function NsosCopilot({
                   <button
                     type="button"
                     onClick={openPreparation}
-                    className="shrink-0 rounded-lg bg-[#0f5c4f] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#0b4b40] active:scale-[0.97]"
+                    className="shrink-0 rounded-lg bg-[#0f5c4f] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#0b4b40]"
                   >
                     Review preparation
                   </button>

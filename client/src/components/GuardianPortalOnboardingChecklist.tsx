@@ -76,16 +76,16 @@ export function GuardianPortalOnboardingChecklist({ data }: { data?: GuardianPor
   const completionPercent = Math.round((completedCount / steps.length) * 100);
 
   return (
-    <section aria-label="Guardian portal onboarding" className="overflow-hidden rounded-[1.2rem] border border-[#cfe2d3] bg-[#f7fcf7] shadow-[0_10px_32px_rgba(16,45,35,0.03)]">
-      <div className="grid gap-4 border-b border-[#dceadf] bg-[linear-gradient(118deg,#e8f5e9_0%,#f9fcf8_72%)] px-5 py-5 sm:grid-cols-[1fr_auto] sm:items-center sm:px-6">
+    <section aria-label="Guardian portal onboarding" className="overflow-hidden rounded-lg border border-[#cfe2d3] bg-[#f7fcf7]">
+      <div className="grid gap-4 border-b border-[#dceadf] bg-white px-5 py-5 sm:grid-cols-[1fr_auto] sm:items-center sm:px-6">
         <div className="flex gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0f5c4f] text-white shadow-sm"><ShieldCheck className="h-5 w-5" /></span>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-[#0f5c4f] text-white"><ShieldCheck className="h-5 w-5" /></span>
           <div>
             <p className="text-sm font-semibold text-[#1d4031]">First steps in your guardian portal</p>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-[#5c7668]">This read-only guide uses the information already shared with your verified portal. It never creates or changes a learner, guardian, fee, or school update.</p>
           </div>
         </div>
-        <div className="rounded-xl border border-[#d1e3d4] bg-white/85 px-3 py-2 text-right shadow-sm">
+        <div className="rounded-md border border-[#d1e3d4] bg-white/85 px-3 py-2 text-right">
           <p className="mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#4f7864]">Portal readiness</p>
           <p className="mt-0.5 text-sm font-bold text-[#1b4d39]">{completedCount} of {steps.length} available · {completionPercent}%</p>
         </div>
@@ -94,7 +94,7 @@ export function GuardianPortalOnboardingChecklist({ data }: { data?: GuardianPor
         {steps.map((step, index) => {
           const Icon = step.icon;
           return <div key={step.id} className="flex gap-3 px-5 py-4 sm:px-6">
-            <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${step.complete ? "bg-[#def0e2] text-[#176145]" : "bg-[#f1f4f0] text-[#718178]"}`}><Icon className="h-4 w-4" /></span>
+            <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-md ${step.complete ? "bg-[#def0e2] text-[#176145]" : "bg-[#f1f4f0] text-[#718178]"}`}><Icon className="h-4 w-4" /></span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7b8c82]">Step {index + 1}</span>

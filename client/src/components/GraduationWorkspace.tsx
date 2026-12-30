@@ -92,7 +92,7 @@ export function GraduationWorkspace({ schoolId, sessions, classes, role, onDone 
   };
 
   return (
-    <section className="rounded-[1.2rem] border border-[#e0e5df] bg-white p-5 shadow-sm sm:p-6" aria-label="Graduation engine">
+    <section className="rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6" aria-label="Graduation engine">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-bold text-[#17382e]">Graduation engine</h3>
@@ -134,7 +134,7 @@ export function GraduationWorkspace({ schoolId, sessions, classes, role, onDone 
         </label>
       </div>
 
-      <details className="mt-4 rounded-xl border border-[#e2e9e3] bg-[#fbfcfa] p-4">
+      <details className="mt-4 rounded-md border border-[#e2e9e3] bg-[#fbfcfa] p-4">
         <summary className="cursor-pointer text-xs font-bold text-[#2d4439]">Graduation rules for this school</summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {([
@@ -153,30 +153,30 @@ export function GraduationWorkspace({ schoolId, sessions, classes, role, onDone 
         </div>
       </details>
 
-      {!ready ? <p className="mt-4 rounded-xl bg-[#f7faf7] p-4 text-sm text-[#68776e]">Choose final session and final year class to build the graduation list.</p> : null}
+      {!ready ? <p className="mt-4 rounded-md bg-[#f7faf7] p-4 text-sm text-[#68776e]">Choose final session and final year class to build the graduation list.</p> : null}
       {overview.isLoading ? <p className="mt-4 text-sm text-[#68776e]">Building graduation recommendations...</p> : null}
-      {overview.error ? <p className="mt-4 rounded-xl bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{overview.error.message}</p> : null}
+      {overview.error ? <p className="mt-4 rounded-md bg-[#fff1e8] p-3 text-sm text-[#7a3b12]">{overview.error.message}</p> : null}
 
       {data ? (
         <>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7faf7] p-4">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-[#f7faf7] p-4">
             <p className="max-w-2xl text-xs leading-5 text-[#52635a]">{data.gate.note} {data.note}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={download} className="min-h-11 rounded-xl border border-[#dce4dc] px-4 text-xs font-bold text-[#40554b]">Download graduation list</button>
+              <button type="button" onClick={download} className="min-h-11 rounded-md border border-[#dce4dc] px-4 text-xs font-bold text-[#40554b]">Download graduation list</button>
               {canApprove && data.counts.approved > 0 ? (
-                <button type="button" disabled={reverse.isPending} onClick={() => reverse.mutate({ schoolId, sessionId: Number(sessionId), classId: Number(classId), ...(nextSessionId ? { nextSessionId: Number(nextSessionId) } : {}) })} className="min-h-11 rounded-xl border border-[#e5c4c0] px-4 text-xs font-bold text-[#8c352d] disabled:opacity-50">
+                <button type="button" disabled={reverse.isPending} onClick={() => reverse.mutate({ schoolId, sessionId: Number(sessionId), classId: Number(classId), ...(nextSessionId ? { nextSessionId: Number(nextSessionId) } : {}) })} className="min-h-11 rounded-md border border-[#e5c4c0] px-4 text-xs font-bold text-[#8c352d] disabled:opacity-50">
                   Reverse approval
                 </button>
               ) : null}
               {canApprove ? (
-                <button type="button" disabled={!data.gate.ready || approve.isPending || data.counts.approved === data.rows.length} onClick={() => approve.mutate(selection)} className="min-h-11 rounded-xl bg-[#0f5c4f] px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="button" disabled={!data.gate.ready || approve.isPending || data.counts.approved === data.rows.length} onClick={() => approve.mutate(selection)} className="min-h-11 rounded-md bg-[#0f5c4f] px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
                   Approve graduations
                 </button>
-              ) : <span className="rounded-xl bg-[#eef1ef] px-4 py-3 text-xs font-bold text-[#52635a]">Owner or admin approval required</span>}
+              ) : <span className="rounded-md bg-[#eef1ef] px-4 py-3 text-xs font-bold text-[#52635a]">Owner or admin approval required</span>}
             </div>
           </div>
 
-          {!data.rows.length ? <p className="mt-4 rounded-xl bg-[#f7faf7] p-4 text-sm text-[#68776e]">No pupils are enrolled in this final year class for the selected session.</p> : null}
+          {!data.rows.length ? <p className="mt-4 rounded-md bg-[#f7faf7] p-4 text-sm text-[#68776e]">No pupils are enrolled in this final year class for the selected session.</p> : null}
           <div className="mt-4 grid gap-3">
             {data.rows.map((row: any) => {
               const local = decisions[row.studentId] ?? {
@@ -186,7 +186,7 @@ export function GraduationWorkspace({ schoolId, sessions, classes, role, onDone 
               };
               const needsDecision = row.recommendation !== "blocked" && row.status !== "approved";
               return (
-                <article key={row.studentId} className="rounded-2xl border border-[#e2e9e3] bg-[#fbfcfa] p-4">
+                <article key={row.studentId} className="rounded-lg border border-[#e2e9e3] bg-[#fbfcfa] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-bold text-[#203c31]">{row.name} <span className="font-semibold text-[#718178]">({row.admissionNo})</span></p>
@@ -221,7 +221,7 @@ export function GraduationWorkspace({ schoolId, sessions, classes, role, onDone 
                       <label className={label}>Fee clearance waiver reason, if any
                         <input aria-label={`Clearance waiver for ${row.name}`} className={input} value={local.waiver} placeholder="Only if certificate should release with balance" onChange={e => setDecisions({ ...decisions, [row.studentId]: { ...local, waiver: e.target.value } })} />
                       </label>
-                      <button type="button" disabled={save.isPending} onClick={() => save.mutate({ ...selection, studentId: row.studentId, decision: local.decision, reason: local.reason, clearanceWaiverReason: local.waiver })} className="min-h-11 self-end rounded-xl bg-[#17382e] px-4 text-xs font-bold text-white disabled:opacity-50">
+                      <button type="button" disabled={save.isPending} onClick={() => save.mutate({ ...selection, studentId: row.studentId, decision: local.decision, reason: local.reason, clearanceWaiverReason: local.waiver })} className="min-h-11 self-end rounded-md bg-[#17382e] px-4 text-xs font-bold text-white disabled:opacity-50">
                         Save decision
                       </button>
                     </div>
