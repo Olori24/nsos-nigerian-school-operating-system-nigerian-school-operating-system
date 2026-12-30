@@ -97,7 +97,7 @@ function useReveal() {
 export default function EcosystemHome() {
   const ref = useReveal();
   return (
-    <><a className="skip-link" href="#main-content">Skip to main content</a><main id="main-content" ref={ref} className="sl min-h-screen overflow-hidden bg-[#05100b] text-white">
+    <><a className="skip-link" href="#main-content">Skip to main content</a><main id="main-content" ref={ref} className="sl min-h-screen overflow-hidden bg-[#04110d] text-white">
       <style>{`.sl .display-face{font-family:"Newsreader",Georgia,serif}`}</style>
 
       {/* Hero */}
@@ -109,7 +109,7 @@ export default function EcosystemHome() {
             className="h-full w-full object-cover object-[68%_center]"
             loading="eager" fetchPriority="high" decoding="async"
           />
-          <div className="absolute inset-0 bg-[#0b2350]/82 to-[#05100b]/18" />
+          <div className="absolute inset-0 bg-[#0b2350]/82 to-[#04110d]/18" />
           <div className="absolute inset-0 bg-[#0b2350]/55" />
         </div>
 
@@ -119,7 +119,7 @@ export default function EcosystemHome() {
               <NsosLogo className="h-9 w-9 shrink-0 rounded-md ring-1 ring-white/25 sm:h-10 sm:w-10" />
               <span className="shrink-0">
                 <span data-testid="brand-name" className="block whitespace-nowrap text-sm font-semibold tracking-[0.14em] sm:text-base sm:tracking-[0.08em]">NSOS</span>
-                <span className="hidden whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.2em] text-[#b7e2c8] min-[760px]:block sm:text-[9px] sm:tracking-[0.08em]">School Operating System</span>
+                <span className="hidden whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.2em] text-[#bbded2] min-[760px]:block sm:text-[9px] sm:tracking-[0.08em]">School Operating System</span>
               </span>
             </a>
             <nav className="hidden items-center gap-9 text-sm font-medium text-white/75 lg:flex" aria-label="Main navigation">
@@ -157,7 +157,7 @@ export default function EcosystemHome() {
             </a>
           </div>
 
-          <div className="mt-12 rounded-lg border border-white/18 bg-[#05100b]/62 p-5 sm:p-6">
+          <div className="mt-12 rounded-lg border border-white/18 bg-[#04110d]/62 p-5 sm:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#f0cd78]">Owner view</p>
               <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-white/45">Illustrative owner view</p>
@@ -169,7 +169,7 @@ export default function EcosystemHome() {
                 ["Admissions", "Every enquiry queued, none forgotten"],
               ].map(([title, text]) => (
                 <div key={title} className="rounded-lg bg-white/[0.07] px-4 py-4 ring-1 ring-white/10">
-                  <p className="display-face text-2xl text-[#b7e2c8]">{title}</p>
+                  <p className="display-face text-2xl text-[#bbded2]">{title}</p>
                   <p className="mt-1 text-sm leading-6 text-white/72">{text}</p>
                 </div>
               ))}
@@ -201,7 +201,7 @@ export default function EcosystemHome() {
                   {String(index + 1).padStart(2, "0")}
                 </p>
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9bd6b2]">{label}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#a1d0c0]">{label}</p>
                   <h3 className="display-face mt-3 text-3xl font-medium leading-snug tracking-tight sm:text-4xl">{pain}</h3>
                 </div>
                 <div className="lg:pt-9">
@@ -215,10 +215,10 @@ export default function EcosystemHome() {
       </section>
 
       {/* Solution */}
-      <section id="solution" className="scroll-mt-10 border-y border-white/10 bg-[#0a1f16] px-5 py-24 sm:px-8 lg:px-10 lg:py-36">
+      <section id="solution" className="scroll-mt-10 border-y border-white/10 bg-[#072219] px-5 py-24 sm:px-8 lg:px-10 lg:py-36">
         <div className="mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-2">
           <div className="sl-reveal">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9bd6b2]">One system. One truth.</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#a1d0c0]">One system. One truth.</p>
             <h2 className="display-face mt-5 text-5xl font-medium leading-[1.02] tracking-tight sm:text-6xl">
               Open one screen. <em className="text-[#e9c96f]">Know your school.</em>
             </h2>
@@ -241,10 +241,10 @@ export default function EcosystemHome() {
 
           <div className="sl-reveal relative">
             <div className="pointer-events-none absolute -inset-8 rounded-[3rem] bg-[#d8b45a]/10 blur-3xl" />
-            <div className="relative overflow-hidden rounded-lg border border-white/15 bg-[#05100b]">
+            <div className="relative overflow-hidden rounded-lg border border-white/15 bg-[#04110d]">
               <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-white/55">Owner morning brief</p>
-                <span className="rounded-full bg-[#9bd6b2]/12 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9bd6b2]">Illustrative</span>
+                <span className="rounded-full bg-[#a1d0c0]/12 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#a1d0c0]">Illustrative</span>
               </div>
               <div className="space-y-3 p-6">
                 {[
@@ -254,7 +254,7 @@ export default function EcosystemHome() {
                   ["Results", "Scores connected to each learner, ready to review"],
                 ].map(([title, text]) => (
                   <div key={title} className="flex items-start gap-4 rounded-lg bg-white/[0.045] px-5 py-4 ring-1 ring-white/8">
-                    <BadgeCheck className="mt-0.5 shrink-0 text-[#9bd6b2]" size={20} />
+                    <BadgeCheck className="mt-0.5 shrink-0 text-[#a1d0c0]" size={20} />
                     <div>
                       <p className="font-bold">{title}</p>
                       <p className="mt-0.5 text-sm leading-6 text-white/60">{text}</p>
@@ -273,7 +273,7 @@ export default function EcosystemHome() {
             <ul className="relative mt-6 grid gap-x-8 gap-y-3 sm:grid-cols-2">
               {modules.slice(2).map(([Icon, title, text]) => (
                 <li key={title} className="flex gap-3 text-sm leading-6 text-white/62">
-                  <Icon size={18} className="mt-1 shrink-0 text-[#9bd6b2]" />
+                  <Icon size={18} className="mt-1 shrink-0 text-[#a1d0c0]" />
                   <span><strong className="text-white">{title}.</strong> {text}</span>
                 </li>
               ))}
@@ -306,18 +306,18 @@ export default function EcosystemHome() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#f0cd78]">The old way</p>
               <ul className="mt-7 space-y-5">
                 {["Fee balances argued from memory", "Registers and results rebuilt under pressure", "Admission enquiries forgotten in chats", "Parents depend on the proprietor phone", "Problems reach the owner after damage is done"].map((item) => (
-                  <li key={item} className="display-face flex gap-4 text-xl leading-snug text-[#d8cbb2]">
+                  <li key={item} className="display-face flex gap-4 text-xl leading-snug text-[#b2c1d8]">
                     <span aria-hidden="true" className="text-[#d8b45a]">×</span>{item}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="bg-[#123328] p-8 sm:p-12">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9bd6b2]">The NSOS way</p>
+            <div className="bg-[#0c392a] p-8 sm:p-12">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#a1d0c0]">The NSOS way</p>
               <ul className="mt-7 space-y-5">
                 {["One fee record for every family", "Attendance and results connected to students", "One admissions queue with clear follow up", "Staff answer parents from shared facts", "Owner sees exceptions early and acts calmly"].map((item) => (
-                  <li key={item} className="display-face flex gap-4 text-xl leading-snug text-[#e4f0e7]">
-                    <BadgeCheck className="mt-1 shrink-0 text-[#9bd6b2]" size={20} />{item}
+                  <li key={item} className="display-face flex gap-4 text-xl leading-snug text-[#e1f3ed]">
+                    <BadgeCheck className="mt-1 shrink-0 text-[#a1d0c0]" size={20} />{item}
                   </li>
                 ))}
               </ul>
@@ -327,19 +327,19 @@ export default function EcosystemHome() {
       </section>
 
       {/* Straight answers */}
-      <section className="bg-[#f4efe3] px-5 py-24 text-[#142c22] sm:px-8 lg:px-10 lg:py-32">
+      <section className="bg-[#f4efe3] px-5 py-24 text-[#0b3527] sm:px-8 lg:px-10 lg:py-32">
         <div className="mx-auto grid max-w-7xl gap-14 lg:grid-cols-[0.85fr_1.15fr]">
           <div className="sl-reveal">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#145b46]">Before you decide</p>
             <h2 className="display-face mt-5 text-5xl font-medium leading-[1.02] tracking-tight sm:text-6xl">
               Serious questions. <em>Straight answers.</em>
             </h2>
-            <p className="mt-7 max-w-md text-base leading-8 text-[#52675b]">
+            <p className="mt-7 max-w-md text-base leading-8 text-[#445775]">
               You should not buy software because a page sounded sweet. Bring your hardest school problem
               to the walkthrough and judge NSOS against your real term.
             </p>
           </div>
-          <div className="sl-reveal divide-y divide-[#142c22]/12 border-y border-[#142c22]/12">
+          <div className="sl-reveal divide-y divide-[#0b3527]/12 border-y border-[#0b3527]/12">
             {[
               ["My staff are not very technical.", "Start with the few daily jobs that matter most: students, attendance, fees and follow up. Roles keep each person focused on their own work."],
               ["We already have records in books and spreadsheets.", "Bring what you have to the setup conversation. The goal is a clean starting record, not pretending your history does not exist."],
@@ -348,7 +348,7 @@ export default function EcosystemHome() {
             ].map(([question, answer]) => (
               <article key={question} className="py-7">
                 <h3 className="display-face text-2xl font-medium leading-snug">{question}</h3>
-                <p className="mt-2 max-w-2xl leading-8 text-[#52675b]">{answer}</p>
+                <p className="mt-2 max-w-2xl leading-8 text-[#445775]">{answer}</p>
               </article>
             ))}
           </div>
@@ -358,7 +358,7 @@ export default function EcosystemHome() {
       {/* Final call */}
       <section id="start" className="relative scroll-mt-10 overflow-hidden px-5 py-28 sm:px-8 lg:px-10 lg:py-40">
         <img src={schoolHeroImage} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-[70%_center] opacity-35" decoding="async" loading="lazy" />
-        <div className="absolute inset-0 bg-[#0b2350]/78 to-[#05100b]" />
+        <div className="absolute inset-0 bg-[#0b2350]/78 to-[#04110d]" />
         <div className="sl-reveal relative mx-auto max-w-4xl text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#f0cd78]">Founding school setup</p>
           <h2 className="display-face mt-6 text-5xl font-medium leading-[1.02] tracking-tight sm:text-7xl">
@@ -378,7 +378,7 @@ export default function EcosystemHome() {
           </div>
           <p className="mt-7 text-sm text-white/60">
             Already using NSOS?{" "}
-            <a href="/app" className="font-bold text-[#b7e2c8] underline underline-offset-4">Sign in to your school</a>
+            <a href="/app" className="font-bold text-[#bbded2] underline underline-offset-4">Sign in to your school</a>
           </p>
         </div>
       </section>
@@ -396,7 +396,7 @@ export default function EcosystemHome() {
         </div>
       </footer>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#05100b]/92 p-3 md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#04110d]/92 p-3 md:hidden">
         <a href="/start" className="flex min-h-14 items-center justify-center gap-2 rounded-md bg-[#d8b45a] px-6 font-semibold text-[#171106]">
           Book a walkthrough <ArrowRight size={18} />
         </a>

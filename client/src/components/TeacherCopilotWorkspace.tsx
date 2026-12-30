@@ -2,10 +2,10 @@ import { trpc } from "@/lib/trpc";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
+const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
 const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const ghost = "min-h-11 rounded-md border border-[#cfdcd2] bg-white px-4 py-2.5 text-sm font-bold text-[#17382e] disabled:opacity-50";
-const note = "mt-1 text-xs leading-5 text-[#68776e]";
+const ghost = "min-h-11 rounded-md border border-[#cae1d9] bg-white px-4 py-2.5 text-sm font-bold text-[#0d4230] disabled:opacity-50";
+const note = "mt-1 text-xs leading-5 text-[#53698c]";
 const err = (e: { message: string }) => toast.error(e.message);
 type Tab = "lesson" | "scheme" | "comments";
 
@@ -93,8 +93,8 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
     URL.revokeObjectURL(url);
   };
 
-  return <section className="min-w-0 overflow-hidden rounded-lg border border-[#e0e5df] bg-white" aria-label="Teacher Copilot">
-    <div className="bg-[#10231d] p-5 text-white sm:p-6">
+  return <section className="min-w-0 overflow-hidden rounded-lg border border-[#dde7e4] bg-white" aria-label="Teacher Copilot">
+    <div className="bg-[#092a1f] p-5 text-white sm:p-6">
       <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#d8b45a]">Phase 2 Teacher Copilot</p>
       <h3 className="mt-1 text-2xl font-semibold">Lesson notes, scheme and report comments in minutes</h3>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-white/75">
@@ -109,7 +109,7 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
     </div>
 
     <div className="grid gap-5 p-5 sm:p-6">
-      {overview.isLoading && <p className="text-sm text-[#68776e]">Loading your classes and subjects...</p>}
+      {overview.isLoading && <p className="text-sm text-[#53698c]">Loading your classes and subjects...</p>}
       {overview.data && (!overview.data.classes.length || !overview.data.subjects.length) && (
         <p className="rounded-md bg-[#fff8e6] p-4 text-sm text-[#7a5b00]">Add at least one class and one subject in Academics first. The copilot then uses your real scheme, scores and attendance.</p>
       )}
@@ -147,8 +147,8 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
         </label>
       </div>
 
-      {tab === "lesson" && <div className="grid gap-3 rounded-lg bg-[#f7faf7] p-4">
-        <p className="text-sm font-bold text-[#17382e]">Pick the week. If your scheme has that week, the topic, objectives and materials come from it.</p>
+      {tab === "lesson" && <div className="grid gap-3 rounded-lg bg-[#f6fbf9] p-4">
+        <p className="text-sm font-bold text-[#0d4230]">Pick the week. If your scheme has that week, the topic, objectives and materials come from it.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="grid gap-1 text-xs font-bold">Week<input aria-label="Copilot week" type="number" min={1} max={20} className={input} value={weekNo} onChange={e => setWeekNo(Number(e.target.value))} /></label>
           <label className="grid gap-1 text-xs font-bold">Minutes<input aria-label="Copilot duration" type="number" min={20} max={120} className={input} value={duration} onChange={e => setDuration(Number(e.target.value))} /></label>
@@ -156,13 +156,13 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
         </div>
       </div>}
 
-      {tab === "scheme" && <div className="grid gap-3 rounded-lg bg-[#f7faf7] p-4">
-        <p className="text-sm font-bold text-[#17382e]">Type your topics, one per line, in teaching order. Leave blank to clean up the scheme already in School OS. The copilot will not invent your curriculum.</p>
+      {tab === "scheme" && <div className="grid gap-3 rounded-lg bg-[#f6fbf9] p-4">
+        <p className="text-sm font-bold text-[#0d4230]">Type your topics, one per line, in teaching order. Leave blank to clean up the scheme already in School OS. The copilot will not invent your curriculum.</p>
         <textarea aria-label="Copilot scheme topics" className={`${input} min-h-32 py-3`} value={topics} onChange={e => setTopics(e.target.value)} placeholder={"Fractions\nDecimals\nPercentages\nRatio and proportion"} />
         <label className="grid max-w-40 gap-1 text-xs font-bold">Start week<input aria-label="Copilot start week" type="number" min={1} max={20} className={input} value={weekNo} onChange={e => setWeekNo(Number(e.target.value))} /></label>
       </div>}
 
-      {tab === "comments" && <p className="rounded-lg bg-[#f7faf7] p-4 text-sm leading-6 text-[#40554b]">
+      {tab === "comments" && <p className="rounded-lg bg-[#f6fbf9] p-4 text-sm leading-6 text-[#183f7d]">
         One comment per enrolled pupil, from assessed scores and attendance only. Pupils with no scores get a plain no-scores comment, never an invented remark.
         Choose a subject for subject comments, or leave All subjects for a general class comment with strongest and weakest subject.
       </p>}
@@ -171,9 +171,9 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
         {generating ? "Building draft from class data..." : tab === "lesson" ? "Build lesson note draft" : tab === "scheme" ? "Build scheme draft" : "Build report comments"}
       </button>
 
-      {!!evidence.length && <div className="rounded-lg bg-[#eef6f0] p-4 text-sm">
-        <p className="font-semibold text-[#17382e]">Evidence used</p>
-        {evidence.map(e => <p key={e} className="mt-1 text-[#40554b]">- {e}</p>)}
+      {!!evidence.length && <div className="rounded-lg bg-[#edf7f4] p-4 text-sm">
+        <p className="font-semibold text-[#0d4230]">Evidence used</p>
+        {evidence.map(e => <p key={e} className="mt-1 text-[#183f7d]">- {e}</p>)}
         {warnings.map(w => <p key={w} className="mt-1 font-semibold text-[#9a3412]">Gap: {w}</p>)}
       </div>}
 
@@ -183,7 +183,7 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
           <textarea aria-label="Copilot draft body" className={`${input} min-h-96 py-3 font-mono text-[13px] leading-6`} value={body} onChange={e => { setBody(e.target.value); setReviewed(false); }} />
         </label>
         <p className={note}>{body.length.toLocaleString()} characters. Save limit is 20,000 characters per record. For a very large class, download the text or split the comments.</p>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md bg-[#f7faf7] px-4 text-sm font-bold text-[#17382e]">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md bg-[#f6fbf9] px-4 text-sm font-bold text-[#0d4230]">
           <input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} />
           I am the teacher. I have read and edited this draft and I approve it.
         </label>
@@ -197,13 +197,13 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
           <button className={ghost} onClick={() => void navigator.clipboard.writeText(body).then(() => toast.success("Draft copied."))}>Copy draft</button>
           <button className={ghost} onClick={download}>Download text</button>
         </div>
-        {savedNote && <p className="rounded-md bg-[#eef6f0] p-4 text-sm font-semibold text-[#17382e]" role="status">{savedNote}</p>}
+        {savedNote && <p className="rounded-md bg-[#edf7f4] p-4 text-sm font-semibold text-[#0d4230]" role="status">{savedNote}</p>}
       </div>}
 
       {!!overview.data?.savedDrafts.length && <details>
         <summary className="cursor-pointer text-sm font-bold text-[#0f5c4f]">Saved approved drafts ({overview.data.savedDrafts.length})</summary>
         <ul className="mt-2 grid gap-2">
-          {overview.data.savedDrafts.map(d => <li key={d.recordId} className="rounded-lg bg-[#f7faf7] p-3 text-sm"><b>{String(d.title)}</b><br /><span className="text-xs text-[#68776e]">{String(d.kind)} · {String(d.status)} · {new Date(d.updatedAt).toLocaleString()}</span></li>)}
+          {overview.data.savedDrafts.map(d => <li key={d.recordId} className="rounded-lg bg-[#f6fbf9] p-3 text-sm"><b>{String(d.title)}</b><br /><span className="text-xs text-[#53698c]">{String(d.kind)} · {String(d.status)} · {new Date(d.updatedAt).toLocaleString()}</span></li>)}
         </ul>
       </details>}
     </div>

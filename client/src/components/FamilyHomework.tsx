@@ -53,9 +53,9 @@ export function FamilyHomework({
   };
 
   return (
-    <section className="overflow-hidden rounded-lg border border-[#dce7df] bg-white" aria-labelledby="family-homework-title">
+    <section className="overflow-hidden rounded-lg border border-[#d8ebe5] bg-white" aria-labelledby="family-homework-title">
       <div className="bg-[#0b3d33] px-5 py-6 text-white sm:px-7">
-        <p className="mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#a6d7b5]">Homework portal</p>
+        <p className="mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#a9d4c6]">Homework portal</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="family-homework-title" className="display-face text-[30px] font-semibold leading-none tracking-[-.04em]">
@@ -67,7 +67,7 @@ export function FamilyHomework({
               {child.markedCount ? ` · ${child.markedCount} marked` : ""}
             </p>
           </div>
-          <BookOpenCheck className="h-9 w-9 text-[#a6d7b5]" aria-hidden="true" />
+          <BookOpenCheck className="h-9 w-9 text-[#a9d4c6]" aria-hidden="true" />
         </div>
         {children.length > 1 && (
           <div className="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Choose child homework">
@@ -92,36 +92,36 @@ export function FamilyHomework({
           const answerKey = `${child.studentId}:${item.homework.id}`; const answer = answers[answerKey] ?? item.submission?.answer ?? "";
           const canSubmit = role === "student" && item.homework.status === "open" && item.submission?.status !== "marked";
           return (
-            <article key={item.homework.id} className="rounded-lg border border-[#e2e9e3] bg-[#fbfcfa] p-4">
+            <article key={item.homework.id} className="rounded-lg border border-[#dfece8] bg-[#f9fdfc] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#203c31]">{item.homework.subjectName}: {item.homework.title}</p>
-                  <p className="mt-1 text-[11px] text-[#718178]">
+                  <p className="text-sm font-bold text-[#104c38]">{item.homework.subjectName}: {item.homework.title}</p>
+                  <p className="mt-1 text-[11px] text-[#5a7298]">
                     Due {item.homework.dueDate} · {urgencyLabel(item.urgency)} · Maximum score {item.homework.maxScore}
                     {item.homework.teacherName ? ` · Set by ${item.homework.teacherName}` : ""}
                   </p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${item.submission?.status === "marked" ? "bg-[#eef6f0] text-[#176145]" : item.urgency === "overdue" && !item.submission?.answer ? "bg-[#fdf3f1] text-[#8c352d]" : "bg-[#fdf8ea] text-[#7a5a10]"}`}>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${item.submission?.status === "marked" ? "bg-[#edf7f4] text-[#176145]" : item.urgency === "overdue" && !item.submission?.answer ? "bg-[#fdf3f1] text-[#8c352d]" : "bg-[#fdf8ea] text-[#7a5a10]"}`}>
                   {item.stateLabel}
                 </span>
               </div>
-              <p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-[#40554b]">{item.homework.instructions}</p>
+              <p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-[#183f7d]">{item.homework.instructions}</p>
 
               {item.submission?.status === "marked" && (
-                <div className="mt-3 rounded-md bg-[#f2faf4] px-3.5 py-3 text-xs leading-5 text-[#176145]">
+                <div className="mt-3 rounded-md bg-[#f2faf7] px-3.5 py-3 text-xs leading-5 text-[#176145]">
                   <p className="font-bold">Score {item.submission.score} of {item.homework.maxScore}{item.submission.late ? ", submitted late" : ""}.</p>
                   {item.submission.feedback && <p className="mt-1">Teacher feedback: {item.submission.feedback}</p>}
                 </div>
               )}
               {item.submission?.answer && role === "parent" && (
-                <p className="mt-3 whitespace-pre-wrap rounded-md bg-white p-3 text-xs leading-5 text-[#40554b]">{item.submission.answer}</p>
+                <p className="mt-3 whitespace-pre-wrap rounded-md bg-white p-3 text-xs leading-5 text-[#183f7d]">{item.submission.answer}</p>
               )}
 
               {canSubmit && (
                 <div className="mt-3 grid gap-2">
                   <textarea
                     aria-label={`Answer for ${item.homework.title}`}
-                    className="min-h-28 w-full min-w-0 rounded-md border border-[#dfe5df] bg-white px-3 py-3 text-base sm:text-sm"
+                    className="min-h-28 w-full min-w-0 rounded-md border border-[#dde7e4] bg-white px-3 py-3 text-base sm:text-sm"
                     placeholder="Write your answer here. You can update it until your teacher marks it."
                     value={answer}
                     onChange={e => setAnswers({ ...answers, [answerKey]: e.target.value })}
@@ -148,25 +148,25 @@ export function FamilyHomework({
                       type="button"
                       disabled={acknowledge.isPending}
                       onClick={() => acknowledge.mutate({ schoolId, homeworkId: item.homework.id, studentId: child.studentId })}
-                      className="min-h-11 rounded-md border border-[#cfdcd2] bg-white px-4 text-xs font-bold text-[#17382e] transition hover:bg-[#f5f7f4] disabled:opacity-50"
+                      className="min-h-11 rounded-md border border-[#cae1d9] bg-white px-4 text-xs font-bold text-[#0d4230] transition hover:bg-[#f2f9f7] disabled:opacity-50"
                     >
                       Confirm homework seen
                     </button>
                   )}
-                  {!item.submission?.answer && <p className="text-[11px] text-[#718178]">Your ward submits the answer from the pupil portal.</p>}
+                  {!item.submission?.answer && <p className="text-[11px] text-[#5a7298]">Your ward submits the answer from the pupil portal.</p>}
                 </div>
               )}
             </article>
           );
         }) : (
-          <p className="text-xs leading-5 text-[#718178]">No homework shared yet. When the teacher sets homework for this class, it appears here with the due date, instructions and mark.</p>
+          <p className="text-xs leading-5 text-[#5a7298]">No homework shared yet. When the teacher sets homework for this class, it appears here with the due date, instructions and mark.</p>
         )}
 
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={copySummary} className="inline-flex h-10 items-center gap-2 rounded-md bg-[#0f5c4f] px-4 text-xs font-bold text-white transition hover:bg-[#0c4e43]"><Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy homework summary</button>
-          <button type="button" onClick={downloadSummary} className="inline-flex h-10 items-center gap-2 rounded-md border border-[#dce4dc] px-4 text-xs font-bold text-[#527064] transition hover:bg-[#f5f7f4]"><Download className="h-3.5 w-3.5" aria-hidden="true" /> Download</button>
+          <button type="button" onClick={downloadSummary} className="inline-flex h-10 items-center gap-2 rounded-md border border-[#d9e7e2] px-4 text-xs font-bold text-[#485b7a] transition hover:bg-[#f2f9f7]"><Download className="h-3.5 w-3.5" aria-hidden="true" /> Download</button>
         </div>
-        <p className="text-[10px] leading-5 text-[#87938c]">Only linked ward homework is shown. Marks appear here after the teacher saves them.</p>
+        <p className="text-[10px] leading-5 text-[#6f86ab]">Only linked ward homework is shown. Marks appear here after the teacher saves them.</p>
       </div>
     </section>
   );

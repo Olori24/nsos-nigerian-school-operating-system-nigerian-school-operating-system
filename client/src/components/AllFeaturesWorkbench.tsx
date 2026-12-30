@@ -7,13 +7,13 @@ import { loadOfflineQueue, queueOfflineItem, saveOfflineQueue, type OfflineItem,
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
+const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
 const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const card = "min-w-0 rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6";
-const note = "mt-1 text-xs leading-5 text-[#68776e]";
+const card = "min-w-0 rounded-lg border border-[#dde7e4] bg-white p-5 sm:p-6";
+const note = "mt-1 text-xs leading-5 text-[#53698c]";
 
 function Section({ id, title, children, hint }: { id?: string; title: string; hint: string; children: React.ReactNode }) {
-  return <section id={id} className={`${card} scroll-mt-24`}><h3 className="font-bold text-[#17382e]">{title}</h3><p className={note}>{hint}</p><div className="mt-4 grid gap-3">{children}</div></section>;
+  return <section id={id} className={`${card} scroll-mt-24`}><h3 className="font-bold text-[#0d4230]">{title}</h3><p className={note}>{hint}</p><div className="mt-4 grid gap-3">{children}</div></section>;
 }
 const err = (e: { message: string }) => toast.error(e.message);
 
@@ -54,10 +54,10 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
 
   return <div className="grid min-w-0 gap-5">
     <section className={card} aria-label="Operations plus overview">
-      <h2 className="text-xl font-bold text-[#17382e]">Operations Plus</h2>
+      <h2 className="text-xl font-bold text-[#0d4230]">Operations Plus</h2>
       <p className={note}>Fees references, parent messaging queue, offline work, CBT mocks, teacher copilot drafts, timetable clashes, payroll preview, transport, campuses, pickup PIN, privacy workflow, report remarks, support and restore drill. Provider sending, live collection, payout and GPS stay gated and are labelled honestly.</p>
-      {overview.data && <div className="mt-4 flex flex-wrap gap-2">{Object.entries(overview.data.byKind).map(([k, v]) => <span key={k} className="rounded-full bg-[#eef6f0] px-3 py-1 text-xs font-semibold text-[#24493a]">{k}: {v}</span>)}{!Object.keys(overview.data.byKind).length && <span className="text-sm text-[#68776e]">No operations records yet. Create the first one below.</span>}</div>}
-      {group.data && <p className="mt-3 text-sm text-[#40554b]">Institution: {group.data.institution.students} pupils, collected NGN {group.data.institution.collected.toLocaleString()} of NGN {group.data.institution.invoiced.toLocaleString()} invoiced. Campuses: {group.data.campuses.length ? group.data.campuses.map(c => `${c.name} (${c.taggedRecords})`).join(", ") : "none added yet"}.</p>}
+      {overview.data && <div className="mt-4 flex flex-wrap gap-2">{Object.entries(overview.data.byKind).map(([k, v]) => <span key={k} className="rounded-full bg-[#edf7f4] px-3 py-1 text-xs font-semibold text-[#135a42]">{k}: {v}</span>)}{!Object.keys(overview.data.byKind).length && <span className="text-sm text-[#53698c]">No operations records yet. Create the first one below.</span>}</div>}
+      {group.data && <p className="mt-3 text-sm text-[#183f7d]">Institution: {group.data.institution.students} pupils, collected NGN {group.data.institution.collected.toLocaleString()} of NGN {group.data.institution.invoiced.toLocaleString()} invoiced. Campuses: {group.data.campuses.length ? group.data.campuses.map(c => `${c.name} (${c.taggedRecords})`).join(", ") : "none added yet"}.</p>}
     </section>
 
     {(role === "owner" || role === "admin") && <div id="feature-admin-control" className="scroll-mt-24"><AdminControlWorkbench schoolId={schoolId} /></div>}
@@ -81,7 +81,7 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
       <Section title="Offline queue on this device" hint="Attendance, scores, pickup and fee lookups save on the device, survive restart, ignore duplicates, and flag conflicts before sync.">
         <div className="grid gap-3 sm:grid-cols-2"><input aria-label="Offline entity" className={input} placeholder="Entity e.g. class-3-2026-12-24" value={f.offlineEntity ?? ""} onChange={set("offlineEntity")} /><input aria-label="Offline value" className={input} placeholder="Value e.g. present" value={f.offlineValue ?? ""} onChange={set("offlineValue")} /></div>
         <div className="flex flex-wrap gap-2">{(["attendance", "score", "pickup", "fee_lookup"] as OfflineKind[]).map(k => <button key={k} className={btn} onClick={() => addOffline(k)}>Queue {k.replace("_", " ")}</button>)}</div>
-        <ul className="grid gap-2" aria-label="Offline queue">{offline.length ? offline.map(i => <li key={i.idempotencyKey} className="rounded-lg bg-[#f7faf7] p-3 text-sm break-words">{i.kind} · {i.entityKey} · {i.status} · {new Date(i.queuedAt).toLocaleString()}</li>) : <li className="text-sm text-[#68776e]">Queue is empty on this device.</li>}</ul>
+        <ul className="grid gap-2" aria-label="Offline queue">{offline.length ? offline.map(i => <li key={i.idempotencyKey} className="rounded-lg bg-[#f6fbf9] p-3 text-sm break-words">{i.kind} · {i.entityKey} · {i.status} · {new Date(i.queuedAt).toLocaleString()}</li>) : <li className="text-sm text-[#53698c]">Queue is empty on this device.</li>}</ul>
         {!!offline.length && <button className={btn} onClick={() => { setOffline([]); saveOfflineQueue([]); }}>Clear device queue after sync review</button>}
       </Section>
 
@@ -134,7 +134,7 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
       </Section>
 
       <Section title="Report remarks, absent and exempt" hint="Affective and psychomotor traits are rated per pupil and term in Results, above Report card print, and print on the card. Absent and exempt scores are excluded from averages and shown separately, never counted as zero.">
-        <p className="text-sm text-[#43534c]">Open Results to rate traits. Sample trait values are never saved to a real pupil record.</p>
+        <p className="text-sm text-[#183f7e]">Open Results to rate traits. Sample trait values are never saved to a real pupil record.</p>
       </Section>
 
       <Section id="feature-support" title="In app support tickets" hint="Create, list, prioritise and update support tickets inside School OS instead of relying on email.">
@@ -142,7 +142,7 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         <textarea aria-label="Ticket details" className={input} placeholder="What do you need help with?" value={f.ticketBody ?? ""} onChange={set("ticketBody")} />
         <select aria-label="Ticket priority" className={input} value={f.ticketPriority ?? "normal"} onChange={set("ticketPriority")}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select>
         <button className={btn} disabled={!f.ticketTitle || !f.ticketBody} onClick={() => ticket.mutate({ schoolId, title: f.ticketTitle, body: f.ticketBody, priority: (f.ticketPriority ?? "normal") as any })}>Open ticket</button>
-        <ul className="grid gap-2">{(tickets.data ?? []).slice(0, 8).map(t => <li key={t.recordId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f7faf7] p-3 text-sm"><span className="min-w-0 break-words">{String(t.payload.title)} · {String(t.payload.priority)} · {String(t.payload.status)}</span><button className={btn} onClick={() => ticketStatus.mutate({ schoolId, ticketId: t.recordId, status: t.payload.status === "resolved" ? "closed" : "resolved" })}>{t.payload.status === "resolved" ? "Close" : "Resolve"}</button></li>)}</ul>
+        <ul className="grid gap-2">{(tickets.data ?? []).slice(0, 8).map(t => <li key={t.recordId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f6fbf9] p-3 text-sm"><span className="min-w-0 break-words">{String(t.payload.title)} · {String(t.payload.priority)} · {String(t.payload.status)}</span><button className={btn} onClick={() => ticketStatus.mutate({ schoolId, ticketId: t.recordId, status: t.payload.status === "resolved" ? "closed" : "resolved" })}>{t.payload.status === "resolved" ? "Close" : "Resolve"}</button></li>)}</ul>
       </Section>
 
       <Section id="feature-restore" title="Restore drill proof" hint="Synthetic export, import, SHA-256 checksum, tamper rejection and rollback proof. Production restore still needs its scheduled infrastructure drill.">

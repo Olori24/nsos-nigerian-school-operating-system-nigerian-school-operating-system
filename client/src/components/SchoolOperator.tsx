@@ -38,7 +38,7 @@ type WorkflowPreferences = {
 };
 
 const tone: Record<string, string> = {
-  info: "border-[#c7e4d1] bg-[#f2fbf5] text-[#216044]",
+  info: "border-[#c7e4da] bg-[#f3faf8] text-[#166b4f]",
   attention: "border-[#ead9a6] bg-[#fffaf0] text-[#785f2c]",
   review: "border-[#efc6be] bg-[#fff5f2] text-[#8d4137]",
 };
@@ -156,7 +156,7 @@ export function SchoolOperator({
 
   if (workspace.isLoading)
     return (
-      <div className="grid min-h-80 place-items-center rounded-lg border border-[#dce8e0] bg-white">
+      <div className="grid min-h-80 place-items-center rounded-lg border border-[#d8ece5] bg-white">
         <Loader2 className="h-6 w-6 animate-spin text-[#087158] motion-reduce:animate-none" />
       </div>
     );
@@ -237,7 +237,7 @@ export function SchoolOperator({
             label: "No recorded delivery failure",
             detail:
               "This reflects current NSOS delivery records only; it is not a guarantee that every external service is healthy.",
-            className: "border-[#c7e4d1] bg-[#f2fbf5] text-[#216044]",
+            className: "border-[#c7e4da] bg-[#f3faf8] text-[#166b4f]",
           };
   const visibleInsights = data.insights.filter(
     (item: any) =>
@@ -292,21 +292,21 @@ export function SchoolOperator({
   return (
     <div className="grid gap-6">
       <SchoolSuccessLoop data={data} onNavigate={onNavigate} />
-      <section className="rounded-lg border border-[#d9e8df] bg-white p-5 sm:p-6">
+      <section className="rounded-lg border border-[#d6ebe4] bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#167457]">
               Owner Morning Brief
             </p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-.04em] text-[#203d31]">
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-.04em] text-[#104d39]">
               Start with what matters today.
             </h2>
-            <p className="mt-2 max-w-2xl text-xs leading-5 text-[#718279]">
+            <p className="mt-2 max-w-2xl text-xs leading-5 text-[#5a7299]">
               A short action list built from the school's current records. NSOS
               does not guess, predict, or execute anything from this brief.
             </p>
           </div>
-          <span className="rounded-full border border-[#d9e8df] bg-[#f5faf7] px-3 py-1.5 text-[10px] font-semibold text-[#286148]">
+          <span className="rounded-full border border-[#d6ebe4] bg-[#f4fbf9] px-3 py-1.5 text-[10px] font-semibold text-[#177254]">
             {morningActions.length} action
             {morningActions.length === 1 ? "" : "s"} surfaced
           </span>
@@ -318,15 +318,15 @@ export function SchoolOperator({
                 key={action.label}
                 type="button"
                 onClick={() => onNavigate(action.destination)}
-                className="group rounded-lg border border-[#dce9e1] bg-[#fbfdfb] p-4 text-left transition hover:border-[#9bd4bb] hover:"
+                className="group rounded-lg border border-[#d9ece6] bg-[#fbfdfc] p-4 text-left transition hover:border-[#8ee1c5] hover:"
               >
-                <p className="text-[9px] font-semibold uppercase tracking-[.1em] text-[#718279]">
+                <p className="text-[9px] font-semibold uppercase tracking-[.1em] text-[#5a7299]">
                   {action.label}
                 </p>
-                <p className="mt-2 truncate text-xl font-semibold tracking-[-.035em] text-[#244b39]">
+                <p className="mt-2 truncate text-xl font-semibold tracking-[-.035em] text-[#135c44]">
                   {action.value}
                 </p>
-                <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#66776e]">
+                <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#52688b]">
                   {action.detail}
                 </p>
                 <span className="mt-3 inline-flex items-center text-[9px] font-semibold text-[#176b4d]">
@@ -336,11 +336,11 @@ export function SchoolOperator({
               </button>
             ))
           ) : (
-            <div className="rounded-lg border border-[#c7e4d1] bg-[#f2fbf5] p-5 sm:col-span-2 xl:col-span-4">
-              <p className="text-sm font-semibold text-[#216044]">
+            <div className="rounded-lg border border-[#c7e4da] bg-[#f3faf8] p-5 sm:col-span-2 xl:col-span-4">
+              <p className="text-sm font-semibold text-[#166b4f]">
                 No immediate exception surfaced.
               </p>
-              <p className="mt-1 text-[10px] leading-5 text-[#5f7569]">
+              <p className="mt-1 text-[10px] leading-5 text-[#4e6486]">
                 Keep using NSOS as the school's source of record; this brief
                 will change when the underlying records change.
               </p>
@@ -348,21 +348,21 @@ export function SchoolOperator({
           )}
         </div>
       </section>
-      <section className="overflow-hidden rounded-lg border border-[#9bd4bb] bg-[#0b2350] p-5 text-white sm:p-7">
+      <section className="overflow-hidden rounded-lg border border-[#8ee1c5] bg-[#0b2350] p-5 text-white sm:p-7">
         <div className="grid gap-5 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
           <div>
             <div className="flex items-center gap-2">
               <span className="grid h-10 w-10 place-items-center rounded-md bg-[#d8fae8] text-[#075541]">
                 <BrainCircuit className="h-5 w-5" />
               </span>
-              <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#c9f0dc]">
+              <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#d1e8e0]">
                 AI School Operator
               </p>
             </div>
             <h2 className="mt-4 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">
               What needs your attention?
             </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cce9da]">
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#cee7df]">
               NSOS turns current, tenant-scoped operational data into
               explainable private recommendations. It never predicts individual
               outcomes, sends messages, changes records, or runs a consequential
@@ -404,19 +404,19 @@ export function SchoolOperator({
           Refresh private insights
         </button>
       </section>
-      <section className="rounded-lg border border-[#b9dccc] bg-white p-5">
+      <section className="rounded-lg border border-[#b9dcd0] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-[#284c3d]">
+            <p className="text-base font-semibold text-[#146047]">
               Ask My School
             </p>
-            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
+            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#576e94]">
               Ask about the current operating state. NSOS answers only from
               tenant-scoped evidence it can verify; it does not invent missing
               data.
             </p>
           </div>
-          <span className="rounded-full bg-[#edf8f1] px-3 py-1 text-[10px] font-semibold text-[#1f704f]">
+          <span className="rounded-full bg-[#edf8f4] px-3 py-1 text-[10px] font-semibold text-[#187757]">
             Evidence-first
           </span>
         </div>
@@ -426,7 +426,7 @@ export function SchoolOperator({
             onChange={event => setQuestion(event.target.value)}
             maxLength={500}
             placeholder="e.g. What needs my attention right now?"
-            className="min-h-11 flex-1 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 text-xs text-[#244236] outline-none focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
+            className="min-h-11 flex-1 rounded-md border border-[#d5ebe4] bg-[#fbfdfc] px-3 text-xs text-[#11553e] outline-none focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
           />
           <button
             type="button"
@@ -439,17 +439,17 @@ export function SchoolOperator({
           </button>
         </div>
         {ask.data && question.trim().length >= 2 && (
-          <article className="mt-4 rounded-md border border-[#dce9e1] bg-[#f7fcf8] p-4">
+          <article className="mt-4 rounded-md border border-[#d9ece6] bg-[#f7fcfa] p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-white px-2 py-1 text-[9px] font-semibold uppercase tracking-[.08em] text-[#286148]">
+              <span className="rounded-full bg-white px-2 py-1 text-[9px] font-semibold uppercase tracking-[.08em] text-[#177254]">
                 {ask.data.confidence} confidence
               </span>
-              <span className="text-[9px] font-semibold text-[#718279]">
+              <span className="text-[9px] font-semibold text-[#5a7299]">
                 {ask.data.evidence.length} evidence item
                 {ask.data.evidence.length === 1 ? "" : "s"}
               </span>
             </div>
-            <p className="mt-3 text-sm font-bold leading-6 text-[#284c3d]">
+            <p className="mt-3 text-sm font-bold leading-6 text-[#146047]">
               {ask.data.answer}
             </p>
             {ask.data.evidence.length > 0 && (
@@ -457,15 +457,15 @@ export function SchoolOperator({
                 {ask.data.evidence.slice(0, 4).map((item: any) => (
                   <div
                     key={item.metric}
-                    className="rounded-lg border border-[#dce9e1] bg-white p-3"
+                    className="rounded-lg border border-[#d9ece6] bg-white p-3"
                   >
-                    <p className="text-[9px] font-semibold uppercase tracking-[.08em] text-[#718279]">
+                    <p className="text-[9px] font-semibold uppercase tracking-[.08em] text-[#5a7299]">
                       {item.metric.replaceAll("_", " ")}
                     </p>
-                    <p className="mt-1 text-xs font-semibold text-[#284c3d]">
+                    <p className="mt-1 text-xs font-semibold text-[#146047]">
                       {String(item.value)}
                     </p>
-                    <p className="mt-1 text-[9px] text-[#718279]">
+                    <p className="mt-1 text-[9px] text-[#5a7299]">
                       {item.source}
                     </p>
                   </div>
@@ -485,7 +485,7 @@ export function SchoolOperator({
               </button>
             )}
             {ask.data.limitations.length > 0 && (
-              <p className="mt-3 text-[10px] leading-5 text-[#6b8075]">
+              <p className="mt-3 text-[10px] leading-5 text-[#576e94]">
                 Limit: {ask.data.limitations[0]}
               </p>
             )}
@@ -496,31 +496,31 @@ export function SchoolOperator({
         {metrics.map(metric => (
           <div
             key={metric.label}
-            className="rounded-lg border border-[#dce9e1] bg-white p-4"
+            className="rounded-lg border border-[#d9ece6] bg-white p-4"
           >
             <metric.icon className="h-4 w-4 text-[#167457]" />
-            <p className="mt-3 text-2xl font-semibold tracking-[-.04em] text-[#244b39]">
+            <p className="mt-3 text-2xl font-semibold tracking-[-.04em] text-[#135c44]">
               {metric.value}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-[.08em] text-[#718279]">
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[.08em] text-[#5a7299]">
               {metric.label}
             </p>
           </div>
         ))}
       </section>
       <section className="grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
-        <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
+        <section className="rounded-lg border border-[#d9ece6] bg-white p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-base font-semibold text-[#284c3d]">
+              <p className="text-base font-semibold text-[#146047]">
                 School Health
               </p>
-              <p className="mt-1 text-[11px] leading-5 text-[#6b8075]">
+              <p className="mt-1 text-[11px] leading-5 text-[#576e94]">
                 A compact operating picture built from current tenant-scoped
                 records. These are review cues, not ratings or forecasts.
               </p>
             </div>
-            <span className="rounded-full bg-[#edf8f1] px-3 py-1 text-[10px] font-semibold text-[#1f704f]">
+            <span className="rounded-full bg-[#edf8f4] px-3 py-1 text-[10px] font-semibold text-[#187757]">
               {
                 data.healthSignals.filter(
                   (signal: any) => signal.status === "healthy"
@@ -539,7 +539,7 @@ export function SchoolOperator({
             ))}
           </div>
         </section>
-        <section className="rounded-lg border border-[#dce9e1] bg-[#102a24] p-5 text-white">
+        <section className="rounded-lg border border-[#d9ece6] bg-[#0a3023] p-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-base font-semibold">Attention queue</p>
@@ -610,14 +610,14 @@ export function SchoolOperator({
         readiness={data.launchReadiness}
         onNavigate={onNavigate}
       />
-      <section className="rounded-lg border border-[#d4e4da] bg-[#f7fcf8] p-4">
+      <section className="rounded-lg border border-[#d0e8e0] bg-[#f7fcfa] p-4">
         <div className="flex items-start gap-3">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#176b4d]" />
           <div>
-            <p className="text-xs font-semibold text-[#315946]">
+            <p className="text-xs font-semibold text-[#177354]">
               Owner authority stays on
             </p>
-            <p className="mt-1 text-[11px] leading-5 text-[#587165]">
+            <p className="mt-1 text-[11px] leading-5 text-[#4a5e7f]">
               AI can prepare private planning and show current aggregate
               evidence. Your protected review remains required for every
               consequential action.
@@ -643,12 +643,12 @@ export function SchoolOperator({
           </div>
         </div>
       </section>
-      <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
+      <section className="rounded-lg border border-[#d9ece6] bg-white p-5">
         <div>
-          <p className="text-base font-semibold text-[#284c3d]">
+          <p className="text-base font-semibold text-[#146047]">
             Approval-first workflow preferences
           </p>
-          <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
+          <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#576e94]">
             Set how this private review workspace presents current insights.
             These settings do not schedule a refresh, remove confirmation gates,
             bypass roles or rate limits, execute a handoff, or change the
@@ -707,7 +707,7 @@ export function SchoolOperator({
               { value: "concise", label: "Concise source label" },
             ]}
           />
-          <label className="flex min-h-11 items-center gap-2 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 text-[11px] font-semibold text-[#52695d]">
+          <label className="flex min-h-11 items-center gap-2 rounded-md border border-[#d5ebe4] bg-[#fbfdfc] px-3 text-[11px] font-semibold text-[#455876]">
             <input
               type="checkbox"
               checked={workflowPreferences.showDismissedInsights}
@@ -722,7 +722,7 @@ export function SchoolOperator({
             Also show locally dismissed insights
           </label>
         </div>
-        <p className="mt-3 rounded-md border border-[#d8e8df] bg-[#f5fbf7] p-3 text-[10px] leading-5 text-[#547166]">
+        <p className="mt-3 rounded-md border border-[#d5ebe4] bg-[#f5fbf9] p-3 text-[10px] leading-5 text-[#495d7c]">
           A review cue is a planning preference only. NSOS does not schedule,
           monitor, refresh, message, retry, or execute work in the background
           from this setting.
@@ -756,20 +756,20 @@ export function SchoolOperator({
           Save workflow preferences
         </button>
       </section>
-      <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
+      <section className="rounded-lg border border-[#d9ece6] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-[#284c3d]">
+            <p className="text-base font-semibold text-[#146047]">
               Private recommendations
             </p>
-            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
+            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#576e94]">
               Each recommendation states its current evidence source and opens a
               protected workspace. A missing insight is not proof that a problem
               does not exist; NSOS does not invent trends or individual risk
               labels.
             </p>
           </div>
-          <span className="rounded-full bg-[#edf8f1] px-3 py-1 text-[10px] font-semibold text-[#1f704f]">
+          <span className="rounded-full bg-[#edf8f4] px-3 py-1 text-[10px] font-semibold text-[#187757]">
             {data.insights.filter((item: any) => item.status === "open").length}{" "}
             open
           </span>
@@ -845,7 +845,7 @@ export function SchoolOperator({
             </article>
           ))}
           {!visibleInsights.length && (
-            <p className="rounded-md border border-dashed border-[#d9e7de] bg-[#fbfdfb] p-5 text-xs leading-5 text-[#6d8277]">
+            <p className="rounded-md border border-dashed border-[#d5ebe4] bg-[#fbfdfc] p-5 text-xs leading-5 text-[#587097]">
               No refreshed insights yet. Use the explicit refresh above to
               assess the current tenant-scoped operational state. It will not
               change any institution record.
@@ -853,12 +853,12 @@ export function SchoolOperator({
           )}
         </div>
       </section>
-      <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
+      <section className="rounded-lg border border-[#d9ece6] bg-white p-5">
         <div>
-          <p className="text-base font-semibold text-[#284c3d]">
+          <p className="text-base font-semibold text-[#146047]">
             Institution operating memory
           </p>
-          <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
+          <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#576e94]">
             Save the owner-approved context that future private planning should
             respect. Do not enter passwords, provider keys, banking details,
             learner records, staff identities, or sensitive personal
@@ -949,8 +949,8 @@ export function SchoolOperator({
           Save private operating memory
         </button>
       </section>
-      <section className="rounded-md border border-[#dce9e1] bg-[#f7fcf8] p-4 text-[10px] leading-5 text-[#587165]">
-        <p className="font-semibold text-[#315946]">Current limits</p>
+      <section className="rounded-md border border-[#d9ece6] bg-[#f7fcfa] p-4 text-[10px] leading-5 text-[#4a5e7f]">
+        <p className="font-semibold text-[#177354]">Current limits</p>
         <ul className="mt-2 grid gap-1.5">
           {data.limitations.map((limit: string) => (
             <li key={limit}>• {limit}</li>
@@ -969,7 +969,7 @@ function HealthSignal({
   onNavigate: (destination: Destination) => void;
 }) {
   const style: Record<string, string> = {
-    healthy: "border-[#cfe6d7] bg-[#f5fbf7] text-[#286148]",
+    healthy: "border-[#cee7df] bg-[#f5fbf9] text-[#177254]",
     watch: "border-[#ead9a6] bg-[#fffaf0] text-[#785f2c]",
     attention: "border-[#efc6be] bg-[#fff5f2] text-[#8d4137]",
   };
@@ -1020,21 +1020,21 @@ function Field({
   multiline?: boolean;
 }) {
   return (
-    <label className="grid gap-1.5 text-[10px] font-semibold text-[#52695d]">
+    <label className="grid gap-1.5 text-[10px] font-semibold text-[#455876]">
       <span>{label}</span>
       {multiline ? (
         <textarea
           value={value}
           onChange={event => onChange(event.target.value)}
           maxLength={1600}
-          className="min-h-24 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 py-2 text-xs font-normal leading-5 text-[#244236] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
+          className="min-h-24 rounded-md border border-[#d5ebe4] bg-[#fbfdfc] px-3 py-2 text-xs font-normal leading-5 text-[#11553e] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
         />
       ) : (
         <input
           value={value}
           onChange={event => onChange(event.target.value)}
           maxLength={180}
-          className="min-h-10 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 text-xs font-normal text-[#244236] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
+          className="min-h-10 rounded-md border border-[#d5ebe4] bg-[#fbfdfc] px-3 text-xs font-normal text-[#11553e] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
         />
       )}
     </label>
@@ -1042,9 +1042,9 @@ function Field({
 }
 function PolicyItem({ title, detail }: { title: string; detail: string }) {
   return (
-    <div className="rounded-md border border-[#d9e8df] bg-white p-3">
-      <p className="text-[10px] font-semibold text-[#345a48]">{title}</p>
-      <p className="mt-1 text-[10px] leading-4 text-[#627b6e]">{detail}</p>
+    <div className="rounded-md border border-[#d6ebe4] bg-white p-3">
+      <p className="text-[10px] font-semibold text-[#187657]">{title}</p>
+      <p className="mt-1 text-[10px] leading-4 text-[#52688b]">{detail}</p>
     </div>
   );
 }
@@ -1056,7 +1056,7 @@ function AcademyLaunchReadiness({
   onNavigate: (destination: Destination) => void;
 }) {
   const statusStyle: Record<string, string> = {
-    ready: "border-[#bfe2cb] bg-[#f2fbf5] text-[#216044]",
+    ready: "border-[#c1e0d6] bg-[#f3faf8] text-[#166b4f]",
     warning: "border-[#ead9a6] bg-[#fffaf0] text-[#785f2c]",
     blocked: "border-[#efc6be] bg-[#fff5f2] text-[#8d4137]",
   };
@@ -1066,13 +1066,13 @@ function AcademyLaunchReadiness({
     blocked: "BLOCKED",
   };
   return (
-    <section className="rounded-lg border border-[#dce9e1] bg-white p-5">
+    <section className="rounded-lg border border-[#d9ece6] bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-base font-semibold text-[#284c3d]">
+          <p className="text-base font-semibold text-[#146047]">
             Academy Launch Readiness
           </p>
-          <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6b8075]">
+          <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#576e94]">
             This deterministic checklist reads current tenant configuration
             evidence only. It does not publish, activate a course, send a
             message, charge, enroll, issue a credential, or approve a launch.
@@ -1130,7 +1130,7 @@ function AcademyLaunchReadiness({
           </article>
         ))}
       </div>
-      <p className="mt-4 rounded-md border border-[#d7e7dc] bg-[#f7fcf8] p-3 text-[10px] leading-5 text-[#527366]">
+      <p className="mt-4 rounded-md border border-[#d4eae3] bg-[#f7fcfa] p-3 text-[10px] leading-5 text-[#495d7c]">
         A status of READY means only that the named configuration evidence is
         present. It is not a declaration that the academy, payments,
         communications, certificates, legal policies, or capacity are
@@ -1149,16 +1149,16 @@ function ReadinessMetric({
   tone: string;
 }) {
   const colour: Record<string, string> = {
-    ready: "text-[#216044]",
+    ready: "text-[#166b4f]",
     warning: "text-[#785f2c]",
     blocked: "text-[#8d4137]",
   };
   return (
-    <div className="rounded-md border border-[#dce9e1] bg-[#fbfdfb] p-3">
+    <div className="rounded-md border border-[#d9ece6] bg-[#fbfdfc] p-3">
       <p className={`text-xl font-semibold ${colour[tone] ?? colour.warning}`}>
         {value}
       </p>
-      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[.08em] text-[#718279]">
+      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[.08em] text-[#5a7299]">
         {label}
       </p>
     </div>
@@ -1176,12 +1176,12 @@ function SelectField({
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <label className="grid gap-1.5 text-[10px] font-semibold text-[#52695d]">
+    <label className="grid gap-1.5 text-[10px] font-semibold text-[#455876]">
       <span>{label}</span>
       <select
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="min-h-11 rounded-md border border-[#d9e7df] bg-[#fbfdfb] px-3 text-xs font-semibold text-[#244236] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
+        className="min-h-11 rounded-md border border-[#d5ebe4] bg-[#fbfdfc] px-3 text-xs font-semibold text-[#11553e] outline-none transition focus:border-[#087158] focus:ring-2 focus:ring-[#087158]/10"
       >
         {options.map(option => (
           <option key={option.value} value={option.value}>

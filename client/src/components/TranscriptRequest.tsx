@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { transcriptCsv, transcriptDispatchMessage, transcriptNextStatuses } from "../../../shared/transcriptCore";
 
-const input = "min-h-11 w-full rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
-const label = "grid gap-1.5 text-xs font-semibold text-[#43534c]";
+const input = "min-h-11 w-full rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
+const label = "grid gap-1.5 text-xs font-semibold text-[#183f7e]";
 const primary = "min-h-11 rounded-lg bg-[#0f5c4f] px-4 text-sm font-semibold text-white disabled:opacity-60";
 const ghost = "min-h-10 rounded-lg border border-[#0f5c4f] px-3 text-sm font-semibold text-[#0f5c4f] disabled:opacity-60";
 
@@ -70,10 +70,10 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
     update.mutate({ schoolId, requestId: row.requestId, ...patch } as any);
 
   return (
-    <section className="rounded-lg border border-[#dfe5df] bg-white p-4 sm:p-6">
+    <section className="rounded-lg border border-[#dde7e4] bg-white p-4 sm:p-6">
       <div>
-        <h2 className="text-lg font-bold text-[#17382e]">Transcript request</h2>
-        <p className="mt-1 max-w-2xl text-sm text-[#62726a]">
+        <h2 className="text-lg font-bold text-[#0d4230]">Transcript request</h2>
+        <p className="mt-1 max-w-2xl text-sm text-[#4e6486]">
           Log alumni transcript requests and track them to delivery. Approval needs verified identity
           and clearance, dispatch needs the fee marked paid or waived. Fees are office records only:
           nothing is collected or posted here, and messages are manual.
@@ -81,11 +81,11 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
       </div>
 
       {!canManage ? (
-        <p className="mt-4 rounded-lg bg-[#f1f4f0] p-4 text-sm text-[#43534c]">
+        <p className="mt-4 rounded-lg bg-[#edf7f4] p-4 text-sm text-[#183f7e]">
           Transcript requests hold alumni contact and destination details. Only the school owner and administrators can open them.
         </p>
       ) : overview.isLoading ? (
-        <p className="mt-4 text-sm text-[#62726a]">Loading transcript requests...</p>
+        <p className="mt-4 text-sm text-[#4e6486]">Loading transcript requests...</p>
       ) : overview.isError ? (
         <p className="mt-4 rounded-lg bg-[#fdecea] p-4 text-sm text-[#8c352d]">{overview.error.message}</p>
       ) : data ? (
@@ -101,16 +101,16 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
               ["Delivered", data.summary.delivered],
               ["Fees paid record", naira(data.summary.feesPaidNgn)],
             ].map(([title, value]) => (
-              <div key={String(title)} className="rounded-md bg-[#f4f7f4] p-3">
-                <p className="text-xl font-bold text-[#17382e]">{value}</p>
-                <p className="text-xs font-semibold text-[#62726a]">{title}</p>
+              <div key={String(title)} className="rounded-md bg-[#f2f9f7] p-3">
+                <p className="text-xl font-bold text-[#0d4230]">{value}</p>
+                <p className="text-xs font-semibold text-[#4e6486]">{title}</p>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-[#62726a]">{data.summary.note}</p>
+          <p className="mt-3 text-xs text-[#4e6486]">{data.summary.note}</p>
 
           <form
-            className="mt-5 rounded-md bg-[#f4f7f4] p-4"
+            className="mt-5 rounded-md bg-[#f2f9f7] p-4"
             onSubmit={event => {
               event.preventDefault();
               if (!draft.studentId) { toast.error("Choose an alumnus first."); return; }
@@ -132,7 +132,7 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
               });
             }}
           >
-            <h3 className="font-bold text-[#17382e]">Log transcript request</h3>
+            <h3 className="font-bold text-[#0d4230]">Log transcript request</h3>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <label className={`${label} sm:col-span-2`}>Alumnus
                 <select className={input} value={draft.studentId} onChange={e => setDraft({ ...draft, studentId: e.target.value })}>
@@ -193,7 +193,7 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
                 <input className={input} value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} />
               </label>
             </div>
-            <p className="mt-2 text-xs text-[#62726a]">
+            <p className="mt-2 text-xs text-[#4e6486]">
               Total fee record: {naira(Number(draft.copies || 1) * Number(draft.feePerCopyNgn || 0))}. Record only, no payment is taken here.
             </p>
             <button type="submit" disabled={create.isPending} className={`${primary} mt-3`}>
@@ -238,28 +238,28 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
           ) : (
             <div className="mt-4 grid gap-3">
               {rows.map((row: any) => (
-                <article key={row.requestId} className="rounded-md border border-[#e3eae4] p-4">
+                <article key={row.requestId} className="rounded-md border border-[#ddf0ea] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-bold text-[#17382e]">{row.alumnusName}</h3>
-                      <p className="text-xs text-[#62726a]">
+                      <h3 className="font-bold text-[#0d4230]">{row.alumnusName}</h3>
+                      <p className="text-xs text-[#4e6486]">
                         {row.reference} · {row.admissionNo}
                         {row.graduationYear ? ` · Class of ${row.graduationYear}` : ""}
                         {` · ${pretty(row.kind)} · ${row.copies} ${row.copies === 1 ? "copy" : "copies"} · ${pretty(row.delivery)}`}
                         {row.destinationName ? ` to ${row.destinationName}` : ""}
                       </p>
-                      <p className="mt-1 text-xs text-[#62726a]">
+                      <p className="mt-1 text-xs text-[#4e6486]">
                         Fee {naira(row.totalFeeNgn)} ({pretty(row.paymentStatus ?? "unpaid")})
                         {row.dueDate ? ` · Due ${row.dueDate}` : ""}
                         {row.overdue ? " · Overdue" : ""}
                         {row.trackingReference ? ` · Tracking ${row.trackingReference}` : ""}
                         {row.certificateReady === false ? " · Certificate withheld, clearance needed" : ""}
                       </p>
-                      <p className="text-xs font-semibold text-[#43534c]">
+                      <p className="text-xs font-semibold text-[#183f7e]">
                         Identity {row.identityVerified ? "verified" : "not verified"} · Clearance {row.feeClearance || row.certificateReady || row.clearanceWaiverReason ? "recorded" : "missing"}
                       </p>
                     </div>
-                    <span className="rounded-full bg-[#eef1ef] px-2.5 py-1 text-xs font-semibold capitalize text-[#43534c]">{pretty(row.status)}</span>
+                    <span className="rounded-full bg-[#ecf3f1] px-2.5 py-1 text-xs font-semibold capitalize text-[#183f7e]">{pretty(row.status)}</span>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" className={ghost} onClick={() => { setOpenId(openId === row.requestId ? null : row.requestId); setTracking(row.trackingReference ?? ""); setWaiver(row.clearanceWaiverReason ?? ""); }}>
@@ -284,18 +284,18 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
           )}
 
           {open ? (
-            <div className="mt-5 rounded-md bg-[#f4f7f4] p-4">
-              <h3 className="font-bold text-[#17382e]">Manage {open.reference}: {open.alumnusName}</h3>
-              <p className="mt-1 text-xs text-[#62726a]">
+            <div className="mt-5 rounded-md bg-[#f2f9f7] p-4">
+              <h3 className="font-bold text-[#0d4230]">Manage {open.reference}: {open.alumnusName}</h3>
+              <p className="mt-1 text-xs text-[#4e6486]">
                 Tick identity and clearance before approval. Mark the fee paid or waived before dispatch.
                 Courier dispatch needs a tracking reference. Reject and cancel need a reason.
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <label className="flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 text-sm font-semibold text-[#43534c]">
+                <label className="flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 text-sm font-semibold text-[#183f7e]">
                   <input type="checkbox" checked={Boolean(open.identityVerified)} onChange={e => act(open, { identityVerified: e.target.checked })} />
                   Identity verified
                 </label>
-                <label className="flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 text-sm font-semibold text-[#43534c]">
+                <label className="flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 text-sm font-semibold text-[#183f7e]">
                   <input type="checkbox" checked={Boolean(open.feeClearance)} onChange={e => act(open, { feeClearance: e.target.checked })} />
                   Fees cleared
                 </label>
@@ -331,10 +331,10 @@ export function TranscriptRequest({ schoolId, role }: { schoolId: number; role: 
                   </button>
                 ))}
                 {!transcriptNextStatuses(open.status).length ? (
-                  <p className="text-sm text-[#62726a]">This request is closed. Terminal states do not move again.</p>
+                  <p className="text-sm text-[#4e6486]">This request is closed. Terminal states do not move again.</p>
                 ) : null}
               </div>
-              {open.statusReason ? <p className="mt-3 text-xs text-[#62726a]">Recorded reason: {open.statusReason}</p> : null}
+              {open.statusReason ? <p className="mt-3 text-xs text-[#4e6486]">Recorded reason: {open.statusReason}</p> : null}
             </div>
           ) : null}
         </>

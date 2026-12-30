@@ -27,7 +27,7 @@ describe("refined School OS UI design", () => {
       ["#ffffff", "#0b2350"],
       ["#f0cd78", "#0b2350"],
       ["#ffffff", "#0b6b4f"],
-      ["#073d2c", "#dff3e8"],
+      ["#073d2c", "#e0f2ec"],
       ["#f4f7ff", "#0d2247"],
       ["#c9d5ec", "#0d2247"],
       ["#0b2350", "#f0cd78"],
@@ -57,7 +57,7 @@ describe("refined School OS UI design", () => {
     expect(home).toContain("<GlobalSearch");
     expect(home).toContain('{ id: "search", label: "Search", icon: Search }');
     expect(home).toContain("mobile-tab-bar");
-    expect(fees).toContain("Fee recovery");
+    expect(fees).toContain("Fees ledger");
     expect(fees).toContain("Collection by class");
     expect(fees).not.toContain("premium-donut");
     expect(absence).not.toContain("premium-hero");
@@ -96,8 +96,30 @@ describe("anti AI slop system", () => {
     expect(brief).not.toContain("premium-donut");
     expect(fees).toContain("snap-row");
     expect(hub).toContain("snap-row");
-    expect(fees).toContain("Queue today's reminders");
+    expect(fees).toContain("Queue reminders for approval");
+    expect(fees).toContain("Fees ledger");
+    expect(brief).toContain("Needs attention");
+    expect(brief).toContain('queueCard("AbsenceQueueCard"');
+    expect(brief).toContain('queueCard("ParentDeskCard"');
+    expect(brief).toContain('queueCard("ResultsReadinessCard"');
     expect(absence).toContain("absence alert");
     expect(results).toContain("Publish results");
+  });
+});
+
+describe("shield palette, no old olive", () => {
+  it("key screens carry no sage or olive grey hex values", () => {
+    const screens = [
+      "../client/src/components/MorningBrief.tsx",
+      "../client/src/components/FeeDebtorCentre.tsx",
+      "../client/src/components/AbsenceAlert.tsx",
+      "../client/src/components/OneClickResults.tsx",
+      "../client/src/components/FeatureHub.tsx",
+    ].map(read).join("\n");
+    for (const old of ["#758079", "#43534c", "#68776e", "#dfe5df", "#e0e5df", "#edf0eb", "#e5e0d2", "#2d4439", "#15201c"]) {
+      expect(screens.toLowerCase()).not.toContain(old);
+    }
+    expect(screens).toContain("#0b2350");
+    expect(screens).toContain("#0b6b4f");
   });
 });

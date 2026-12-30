@@ -49,8 +49,8 @@ function RouteFallback() {
         minHeight: "100vh",
         display: "grid",
         placeItems: "center",
-        background: "#07130f",
-        color: "#c2d4c8",
+        background: "#041610",
+        color: "#bbdbd0",
         fontFamily: "system-ui, sans-serif",
       }}
     >

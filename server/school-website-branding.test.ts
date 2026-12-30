@@ -18,13 +18,13 @@ describe("school public website branding", () => {
     expect(page).toContain("backgroundColor: brand");
     expect(page).not.toContain("drop-shadow");
     expect(page).toContain("text-white/90");
-    expect(page).not.toContain("text-[#14251e]");
+    expect(page).not.toContain("text-[#0a2f23]");
   });
 
   it("keeps the public site in its designed scheme under app dark mode", () => {
     expect(css).toContain(".school-public-site { color-scheme: light; }");
-    expect(css).toContain(".dark .school-public-site { background: #f5f7f4 !important;");
-    expect(css).not.toContain(".dark .school-public-site { background: #0e1713");
+    expect(css).toContain(".dark .school-public-site { background: #f2f9f7 !important;");
+    expect(css).not.toContain(".dark .school-public-site { background: #061f17");
   });
 
   it("validates the brand colour before using it", () => {

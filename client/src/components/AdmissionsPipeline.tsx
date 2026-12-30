@@ -32,13 +32,13 @@ export function AdmissionsPipeline({
   };
 
   return (
-    <section className="overflow-hidden rounded-lg border border-[#e0e5df] bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7ebe6] px-5 py-4">
+    <section className="overflow-hidden rounded-lg border border-[#dde7e4] bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2efeb] px-5 py-4">
         <div>
-          <p className="text-sm font-semibold text-[#20342c]">
+          <p className="text-sm font-semibold text-[#0e4633]">
             Admissions pipeline
           </p>
-          <p className="mt-0.5 text-xs text-[#758079]">
+          <p className="mt-0.5 text-xs text-[#5b739a]">
             Parents apply on the public link, track with reference and phone,
             and accepted pupils enrol into a created pupil record.
           </p>
@@ -47,13 +47,13 @@ export function AdmissionsPipeline({
           type="button"
           onClick={downloadCsv}
           disabled={!applications.length}
-          className="inline-flex items-center gap-2 rounded-md border border-[#dfe5df] px-3.5 py-2 text-xs font-bold text-[#315247] disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md border border-[#dde7e4] px-3.5 py-2 text-xs font-bold text-[#166d50] disabled:opacity-50"
         >
           <Download className="h-3.5 w-3.5" /> Applications CSV
         </button>
       </div>
       {pipeline.isLoading ? (
-        <p className="flex items-center gap-2 px-5 py-6 text-xs text-[#758079]">
+        <p className="flex items-center gap-2 px-5 py-6 text-xs text-[#5b739a]">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading pipeline
         </p>
       ) : data ? (
@@ -69,12 +69,12 @@ export function AdmissionsPipeline({
             ].map(([label, value]) => (
               <div
                 key={String(label)}
-                className="rounded-lg bg-[#f4f7f2] px-4 py-3"
+                className="rounded-lg bg-[#f0f9f6] px-4 py-3"
               >
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#758079]">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#5b739a]">
                   {label}
                 </p>
-                <p className="mt-1 text-2xl font-semibold tracking-tight text-[#123b31]">
+                <p className="mt-1 text-2xl font-semibold tracking-tight text-[#0d402f]">
                   {value}
                 </p>
               </div>
@@ -82,7 +82,7 @@ export function AdmissionsPipeline({
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
-              <p className="text-xs font-bold text-[#30443b]">
+              <p className="text-xs font-bold text-[#133161]">
                 Class demand
               </p>
               {data.classDemand.length ? (
@@ -90,23 +90,23 @@ export function AdmissionsPipeline({
                   {data.classDemand.slice(0, 6).map(item => (
                     <li
                       key={String(item.classId)}
-                      className="flex items-center justify-between rounded-md bg-[#fbfcfa] px-3 py-2 text-xs text-[#526259]"
+                      className="flex items-center justify-between rounded-md bg-[#f9fdfc] px-3 py-2 text-xs text-[#435571]"
                     >
                       <span>{item.className}</span>
-                      <strong className="text-[#123b31]">
+                      <strong className="text-[#0d402f]">
                         {item.applications}
                       </strong>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-xs text-[#758079]">
+                <p className="mt-2 text-xs text-[#5b739a]">
                   No applications yet. Share the public admissions link.
                 </p>
               )}
             </div>
             <div>
-              <p className="text-xs font-bold text-[#30443b]">
+              <p className="text-xs font-bold text-[#133161]">
                 Waiting 7 days or more
               </p>
               {data.stale.length ? (
@@ -124,7 +124,7 @@ export function AdmissionsPipeline({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-xs text-[#758079]">
+                <p className="mt-2 text-xs text-[#5b739a]">
                   Nothing is stale. Every waiting application is under 7 days
                   old.
                 </p>

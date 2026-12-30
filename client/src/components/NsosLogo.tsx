@@ -39,24 +39,24 @@ export function NsosLogo({
       <title>{title}</title>
       <defs>
         <linearGradient id={navy} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#16386E" />
-          <stop offset=".55" stopColor="#0B2350" />
+          <stop offset="0" stopColor="#16386e" />
+          <stop offset=".55" stopColor="#0b2350" />
           <stop offset="1" stopColor="#061635" />
         </linearGradient>
         <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#F6DC8F" />
-          <stop offset=".5" stopColor="#E3B84F" />
-          <stop offset="1" stopColor="#C9962E" />
+          <stop offset="0" stopColor="#f6dc8f" />
+          <stop offset=".5" stopColor="#e3b84f" />
+          <stop offset="1" stopColor="#c9962e" />
         </linearGradient>
         <linearGradient id={emer} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#12B285" />
-          <stop offset="1" stopColor="#06755A" />
+          <stop offset="0" stopColor="#12b285" />
+          <stop offset="1" stopColor="#06755a" />
         </linearGradient>
       </defs>
       <rect width="512" height="512" rx="112" fill={`url(#${navy})`} />
       <path
         d="M256 72 L396 120 V248 C396 348 338 412 256 450 C174 412 116 348 116 248 V120 Z"
-        fill="#0C2653"
+        fill="#0c2653"
         fillOpacity="0.62"
         stroke={`url(#${gold})`}
         strokeWidth="11"
@@ -96,7 +96,7 @@ export function NsosLogo({
         <path d="M269 338 L284 358 V381" />
         <path d="M256 341 V391" />
       </g>
-      <g fill="#0A1F44" stroke={`url(#${gold})`} strokeWidth="7">
+      <g fill="#0a1f44" stroke={`url(#${gold})`} strokeWidth="7">
         {nodes.map(([cx, cy]) => (
           <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="11" />
         ))}

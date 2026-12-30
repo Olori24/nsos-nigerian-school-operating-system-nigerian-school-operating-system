@@ -28,6 +28,10 @@ describe("owner morning brief", () => {
     expect(program).not.toContain("RawHTML");
     expect(program).toContain("NGN 125,000");
     expect(program).toContain("fees = FeeRecoveryCard(");
+    expect(program).toContain("absence = AbsenceQueueCard(");
+    expect(program).toContain("whatsapp = ParentDeskCard(");
+    expect(program).toContain("results = ResultsReadinessCard(");
+    expect(program).toContain("Absent today|3 pupils");
   });
 
   it("escapes school and pupil names so data cannot break the program", () => {

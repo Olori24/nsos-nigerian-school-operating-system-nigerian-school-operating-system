@@ -18,7 +18,7 @@ describe("inline biodata validation", () => {
   });
 
   it("adds visual control styles for valid and invalid states", () => {
-    expect(validationControlClass("base", { state: "valid" })).toContain("border-[#6aa77a]");
+    expect(validationControlClass("base", { state: "valid" })).toContain("border-[#44cd9f]");
     expect(validationControlClass("base", { state: "invalid" })).toContain("border-[#d98a82]");
   });
 });

@@ -3,10 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { homeworkUrgency, urgencyLabel } from "../../../shared/homeworkCore";
 
-const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dfe5df] bg-[#fbfcfa] px-3 text-base sm:text-sm";
+const input = "min-h-11 w-full min-w-0 rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
 const btn = "min-h-11 rounded-md bg-[#0f5c4f] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
-const ghost = "min-h-11 rounded-md border border-[#cfdcd2] bg-white px-4 py-2.5 text-sm font-bold text-[#17382e] disabled:opacity-50";
-const note = "mt-1 text-xs leading-5 text-[#68776e]";
+const ghost = "min-h-11 rounded-md border border-[#cae1d9] bg-white px-4 py-2.5 text-sm font-bold text-[#0d4230] disabled:opacity-50";
+const note = "mt-1 text-xs leading-5 text-[#53698c]";
 const err = (e: { message: string }) => toast.error(e.message);
 
 export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
@@ -53,8 +53,8 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
   }, [data]);
 
   return (
-    <section className="min-w-0 rounded-lg border border-[#e0e5df] bg-white p-5 sm:p-6" aria-label="Homework portal">
-      <h3 className="font-bold text-[#17382e]">Homework portal</h3>
+    <section className="min-w-0 rounded-lg border border-[#dde7e4] bg-white p-5 sm:p-6" aria-label="Homework portal">
+      <h3 className="font-bold text-[#0d4230]">Homework portal</h3>
       <p className={note}>
         Set homework for a class. Pupils submit typed answers in the portal, parents see due work and marks for their linked ward only, and you mark with feedback here. Nothing is sent automatically.
       </p>
@@ -67,9 +67,9 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
             ["Awaiting marking", data.summary.awaitingMarking],
             ["Average mark", data.summary.averagePercent !== null ? `${data.summary.averagePercent}%` : "None yet"],
           ].map(([label, value]) => (
-            <div key={String(label)} className="rounded-md bg-[#f2faf4] px-3.5 py-3">
-              <p className="text-lg font-bold text-[#17382e]">{value}</p>
-              <p className="text-[11px] text-[#68776e]">{label}</p>
+            <div key={String(label)} className="rounded-md bg-[#f2faf7] px-3.5 py-3">
+              <p className="text-lg font-bold text-[#0d4230]">{value}</p>
+              <p className="text-[11px] text-[#53698c]">{label}</p>
             </div>
           ))}
         </div>
@@ -77,12 +77,12 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
 
       <div className="mt-5 grid gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-xs font-bold text-[#40554b]">Class
+          <label className="grid gap-1 text-xs font-bold text-[#183f7d]">Class
             <select aria-label="Homework class" className={input} value={classId} onChange={e => setClassId(Number(e.target.value))}>
               {(data?.classes ?? []).map(item => <option key={item.id} value={item.id}>{item.name} ({item.pupils} pupils)</option>)}
             </select>
           </label>
-          <label className="grid gap-1 text-xs font-bold text-[#40554b]">Subject
+          <label className="grid gap-1 text-xs font-bold text-[#183f7d]">Subject
             <select aria-label="Homework subject" className={input} value={subjectId} onChange={e => setSubjectId(Number(e.target.value))}>
               {(data?.subjects ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
@@ -91,10 +91,10 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
         <input aria-label="Homework title" className={input} placeholder="Title e.g. Fractions worksheet, pages 12 to 14" value={title} onChange={e => setTitle(e.target.value)} />
         <textarea aria-label="Homework instructions" className={`${input} min-h-24 py-3`} placeholder="Instructions pupils and parents will read. Say exactly what to do and how to submit." value={instructions} onChange={e => setInstructions(e.target.value)} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-xs font-bold text-[#40554b]">Due date
+          <label className="grid gap-1 text-xs font-bold text-[#183f7d]">Due date
             <input aria-label="Homework due date" type="date" className={input} value={dueDate} onChange={e => setDueDate(e.target.value)} />
           </label>
-          <label className="grid gap-1 text-xs font-bold text-[#40554b]">Maximum score
+          <label className="grid gap-1 text-xs font-bold text-[#183f7d]">Maximum score
             <input aria-label="Homework maximum score" type="number" min={1} max={1000} className={input} value={maxScore} onChange={e => setMaxScore(Number(e.target.value))} />
           </label>
         </div>
@@ -115,16 +115,16 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
           const own = submissionsByHomework.get(item.id) ?? [];
           const isOpen = openId === item.id;
           return (
-            <article key={item.id} className="rounded-lg border border-[#e2e9e3] bg-[#fbfcfa] p-4">
+            <article key={item.id} className="rounded-lg border border-[#dfece8] bg-[#f9fdfc] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#203c31]">{item.subjectName}: {item.title}</p>
-                  <p className="mt-1 text-[11px] leading-5 text-[#718178]">
+                  <p className="text-sm font-bold text-[#104c38]">{item.subjectName}: {item.title}</p>
+                  <p className="mt-1 text-[11px] leading-5 text-[#5a7298]">
                     {item.className} · Due {item.dueDate} · {urgencyLabel(urgency)} · Submitted {item.submitted} of {item.classPupils} · Marked {item.marked} · Parent seen {item.parentSeen}
                   </p>
-                  <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-[#40554b]">{item.instructions}</p>
+                  <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-[#183f7d]">{item.instructions}</p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${urgency === "overdue" ? "bg-[#fdf3f1] text-[#8c352d]" : urgency === "closed" ? "bg-[#eef1ee] text-[#68776e]" : "bg-[#eef6f0] text-[#176145]"}`}>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${urgency === "overdue" ? "bg-[#fdf3f1] text-[#8c352d]" : urgency === "closed" ? "bg-[#ecf3f1] text-[#53698c]" : "bg-[#edf7f4] text-[#176145]"}`}>
                   {urgencyLabel(urgency)}
                 </span>
               </div>
@@ -144,11 +144,11 @@ export function HomeworkWorkspace({ schoolId }: { schoolId: number }) {
                   {own.filter(entry => entry.answer).length ? own.filter(entry => entry.answer).map(entry => {
                     const draft = marks[entry.id] ?? { score: entry.score !== null ? String(entry.score) : "", feedback: entry.feedback ?? "" };
                     return (
-                      <div key={entry.id} className="rounded-md border border-[#e2e9e3] bg-white p-4">
-                        <p className="text-xs font-bold text-[#30473b]">
+                      <div key={entry.id} className="rounded-md border border-[#dfece8] bg-white p-4">
+                        <p className="text-xs font-bold text-[#133264]">
                           {entry.studentName} · {entry.status === "marked" ? `Marked ${entry.score} of ${item.maxScore}` : "Awaiting marking"}{entry.late ? " · Late" : ""}{entry.parentSeenAt ? " · Parent seen" : ""}
                         </p>
-                        <p className="mt-2 whitespace-pre-wrap rounded-lg bg-[#f7faf7] p-3 text-xs leading-5 text-[#40554b]">{entry.answer}</p>
+                        <p className="mt-2 whitespace-pre-wrap rounded-lg bg-[#f6fbf9] p-3 text-xs leading-5 text-[#183f7d]">{entry.answer}</p>
                         <div className="mt-3 grid gap-2 sm:grid-cols-[120px_1fr_auto]">
                           <input
                             aria-label={`Score for ${entry.studentName}`}
