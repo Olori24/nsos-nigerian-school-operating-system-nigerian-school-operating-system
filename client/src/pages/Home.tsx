@@ -31,6 +31,7 @@ import { AbsenceAlert } from "@/components/AbsenceAlert";
 import { OfflineSyncCentre } from "@/components/OfflineSyncCentre";
 import { queueScoreEntry } from "@/lib/offlineQueue";
 import { TrustPack } from "@/components/TrustPack";
+import { BackupRestore } from "@/components/BackupRestore";
 import { ProviderConfigurationCenter } from "@/components/ProviderConfigurationCenter";
 import { PlatformRevenueConsole } from "@/components/PlatformRevenueConsole";
 import { SubscriptionStatusCard } from "@/components/SubscriptionStatusCard";
@@ -669,7 +670,7 @@ function Workspace({ view, schoolId, schoolName, operatingType, role, summary, a
   if (view === "ai-tutors") return role === "student" ? <StudentAiTutorHub schoolId={schoolId} /> : <AiTutorWorkspace schoolId={schoolId} />;
   if (view === "tutor-analytics") return <TeacherAiTutorAnalytics schoolId={schoolId} />;
   if (view === "portal") return <><FeatureAnchor id="feature-family-portal"><FamilyPortalWithDetails schoolId={schoolId} role={role} guardian={guardianPortal} student={studentPortal} paymentEvidenceNotifications={paymentEvidenceNotifications} onRefresh={onRefresh} /></FeatureAnchor>{role === "student" && <LearnerProgramProgress schoolId={schoolId} items={studentPortal.data?.programProgress ?? []} onChanged={onRefresh} />}<FeatureAnchor id="feature-parent-results"><PortalResults data={role === "parent" ? guardianPortal.data : studentPortal.data} /></FeatureAnchor></>;
-  return <>{(role === "owner" || role === "admin") && <FeatureAnchor id="feature-trust-pack"><TrustPack schoolId={schoolId} /></FeatureAnchor>}<FeatureAnchor id="feature-reports"><Reports schoolId={schoolId} summary={summary} applications={applications} finance={finance} attendance={attendance} /></FeatureAnchor></>;
+  return <>{role === "owner" && <FeatureAnchor id="feature-backup-restore"><BackupRestore schoolId={schoolId} /></FeatureAnchor>}{(role === "owner" || role === "admin") && <FeatureAnchor id="feature-trust-pack"><TrustPack schoolId={schoolId} /></FeatureAnchor>}<FeatureAnchor id="feature-reports"><Reports schoolId={schoolId} summary={summary} applications={applications} finance={finance} attendance={attendance} /></FeatureAnchor></>;
 }
 
 function AccountSecurity({ activeInstitutionId, onSwitchInstitution }: { activeInstitutionId?: number; onSwitchInstitution?: (institutionId: number) => void } = {}) {

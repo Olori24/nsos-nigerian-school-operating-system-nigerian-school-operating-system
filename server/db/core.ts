@@ -12,6 +12,7 @@ import { reportPrintGate, reportSubjectRow, reportVerification, safeHttpsImageUr
 import { canMarkQueueItem, consentState, deskSummary, normalizeWhatsappPhone, queueDecision, renderWhatsappTemplate, whatsappLink, type ConsentState, type WhatsappDeskTemplateKey } from "../../shared/whatsappDeskCore";
 import { absenceAlertKey, absenceAlertWindow, absenceDateLabel, absenceQueueDecision, classRegisterGaps, registerSummary, renderAbsenceAlert } from "../../shared/absenceAlertCore";
 import { auditCategory, auditCategoryCounts, auditEventLabel, backupFileName, backupFreshness, backupManifestSummary, stripSensitiveBackupFields, TRUST_ROLE_ROWS } from "../../shared/trustPackCore";
+import { restoreConfirmationOk, validateBackupRestore, type BackupFileShape } from "../../shared/backupRestoreCore";
 import { buildLessonNote, buildReportComments, buildSchemeDraft, percent, type ClassSnapshot, type PupilCommentInput } from "../../shared/teacherCopilotCore";
 import { isLateSubmission, summariseHomework, validateHomework, type Homework, type HomeworkSubmission } from "../../shared/homeworkCore";
 import { buildTraitsRecord, normaliseTraitsPayload, summariseTraitsClass, traitsForPrint, type TraitsRecord } from "../../shared/traitsCore";
@@ -4601,6 +4602,74 @@ export async function trustPackOverview(schoolId: number) {
   };
 }
 
+// Backup restore, owner only at the router. Validation, preview and dry run
+// never write school records. Destructive restore stays gated until a
+// scheduled restore window with a verified rollback file kept outside
+// School OS. A rollback snapshot record is created before any restore
+// request can be recorded, and no live record is deleted here.
+export async function backupRestoreOverview(schoolId: number) {
+  const db = await database();
+  const [schoolRows, historyRows, snapshots] = await Promise.all([
+    db.select({ name: schools.name }).from(schools).where(eq(schools.id, schoolId)).limit(1),
+    db.select({ eventType: securityAuditEvents.eventType, metadata: securityAuditEvents.metadata, occurredAt: securityAuditEvents.occurredAt })
+      .from(securityAuditEvents)
+      .where(and(eq(securityAuditEvents.schoolId, schoolId), inArray(securityAuditEvents.eventType, ["school_data_exported", "backup_snapshot_created", "backup_restore_validated", "backup_restore_dry_run", "backup_restore_requested"])))
+      .orderBy(desc(securityAuditEvents.occurredAt)).limit(30),
+    opsList(schoolId, "backup_snapshot"),
+  ]);
+  const { manifest } = await schoolBackupTables(schoolId, true);
+  return {
+    schoolName: schoolRows[0]?.name ?? "School",
+    manifest,
+    manifestSummary: backupManifestSummary(manifest),
+    history: historyRows.map(row => ({ eventType: row.eventType, metadata: row.metadata, occurredAt: row.occurredAt.toISOString() })),
+    snapshots: snapshots.map(row => ({ recordId: row.recordId, ...row.payload, updatedAt: row.updatedAt })),
+    note: "Manual backup only. School OS does not claim automatic cloud backup here. Keep backup files outside this phone or computer.",
+  };
+}
+
+export async function createBackupSnapshot(schoolId: number, actorUserId: number, reason: "manual" | "rollback" = "manual") {
+  const backup = await exportSchoolData(schoolId, actorUserId);
+  const recordId = `${reason}-${Date.now()}`;
+  await opsPut({ schoolId, actorUserId, kind: "backup_snapshot", recordId, payload: {
+    status: reason === "rollback" ? "rollback_snapshot" : "snapshot_created",
+    reason, fileName: backup.fileName, exportedAt: backup.exportedAt,
+    checksum: backup.checksum.slice(0, 16), tables: backup.summary.tables,
+    totalRecords: backup.summary.totalRecords,
+  } });
+  await recordSecurityAuditEvent({ schoolId, actorUserId, eventType: "backup_snapshot_created", targetType: "school", targetId: schoolId, metadata: { reason, totalRecords: backup.summary.totalRecords, checksum: backup.checksum.slice(0, 16) } });
+  return { recordId, backup };
+}
+
+async function validateRestoreFile(schoolId: number, backup: BackupFileShape) {
+  const { schoolName, manifest } = await schoolBackupTables(schoolId, true);
+  const tables = backup && typeof backup === "object" ? (backup as BackupFileShape).tables : null;
+  const computedChecksum = createHash("sha256").update(canonicalJson(tables ?? null)).digest("hex");
+  return validateBackupRestore({ backup, expectedSchoolId: schoolId, expectedSchoolName: schoolName, computedChecksum, currentManifest: manifest });
+}
+
+export async function dryRunBackupRestore(schoolId: number, actorUserId: number, backup: BackupFileShape) {
+  const validation = await validateRestoreFile(schoolId, backup);
+  await recordSecurityAuditEvent({ schoolId, actorUserId, eventType: "backup_restore_dry_run", targetType: "school", targetId: schoolId, metadata: { ok: validation.ok, errors: validation.errors.length, totalIncoming: validation.totalIncoming, totalCurrent: validation.totalCurrent } });
+  return { ...validation, dryRun: true as const, recordsChanged: 0 };
+}
+
+export async function requestBackupRestore(schoolId: number, actorUserId: number, backup: BackupFileShape, confirmation: string) {
+  const validation = await validateRestoreFile(schoolId, backup);
+  if (!validation.ok) throw new Error(validation.errors[0] ?? "Backup file did not pass validation.");
+  const { schoolName } = await schoolBackupTables(schoolId, true);
+  if (!restoreConfirmationOk(confirmation, schoolName)) throw new Error("Type the exact school name to confirm.");
+  const rollback = await createBackupSnapshot(schoolId, actorUserId, "rollback");
+  const recordId = `restore-${Date.now()}`;
+  await opsPut({ schoolId, actorUserId, kind: "backup_restore", recordId, payload: {
+    status: "gated_waiting_restore_window", rollbackRecordId: rollback.recordId,
+    incomingRecords: validation.totalIncoming, currentRecords: validation.totalCurrent,
+    checksumOk: validation.checksumOk, recordsChanged: 0,
+  } });
+  await recordSecurityAuditEvent({ schoolId, actorUserId, eventType: "backup_restore_requested", targetType: "school", targetId: schoolId, metadata: { rollbackRecordId: rollback.recordId, totalIncoming: validation.totalIncoming, recordsChanged: 0 } });
+  return { validation, rollbackRecordId: rollback.recordId, rollbackBackup: rollback.backup, recordsChanged: 0, gate: validation.destructiveGate };
+}
+
 
 type CashAssuranceCaseStatus = "open" | "contact_due" | "awaiting_promise" | "payment_under_review" | "disputed" | "escalated" | "settled" | "closed";
 type CashAssurancePriority = "low" | "normal" | "high" | "urgent";
@@ -6405,7 +6474,7 @@ export async function listReviewableProgramMilestoneEvidence(input: { schoolId: 
 // Latest row per kind+recordId is current state; history is append-only.
 // Provider, payout, GPS and live-sending actions stay gated and are never
 // faked: adapters report disabled/synthetic states honestly.
-export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion" | "graduation" | "alumni" | "reunion" | "transcript";
+export type OpsKind = "fee_account" | "fee_webhook" | "consent" | "message_delivery" | "cbt_exam" | "cbt_attempt" | "cbt_question" | "teacher_copilot" | "payroll_run" | "transport_route" | "transport_log" | "campus" | "pickup_pin" | "deletion_request" | "report_remarks" | "support_ticket" | "restore_drill" | "refund" | "usage_event" | "error_resolution" | "broadcast" | "support_consent" | "support_view" | "user_deletion" | "homework" | "homework_submission" | "promotion" | "graduation" | "alumni" | "reunion" | "transcript" | "backup_snapshot" | "backup_restore";
 type OpsRecord = { kind: OpsKind; recordId: string; payload: Record<string, any>; updatedAt: string; actorUserId: number };
 
 async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsKind; recordId: string; payload: Record<string, any> }) {

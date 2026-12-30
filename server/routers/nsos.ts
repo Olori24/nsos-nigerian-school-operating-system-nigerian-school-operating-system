@@ -46,7 +46,7 @@ import { sendNsosHighIntentEvent, sendNsosLeadEvent, sendNsosSchoolSetupStartedE
 
 const schoolInput = z.object({ schoolId: z.number().int().positive() });
 const FINANCE_OPS_KINDS = new Set(["fee_account", "fee_webhook", "payroll_run"]);
-const ADMIN_OPS_KINDS = new Set(["refund", "usage_event", "error_resolution", "broadcast", "support_consent", "support_view", "user_deletion", "promotion", "graduation", "alumni", "reunion", "transcript"]);
+const ADMIN_OPS_KINDS = new Set(["backup_snapshot", "backup_restore", "refund", "usage_event", "error_resolution", "broadcast", "support_consent", "support_view", "user_deletion", "promotion", "graduation", "alumni", "reunion", "transcript"]);
 const roleInput = z.enum(schoolRoles);
 
 function validatedNigerianOrigin(input: {
@@ -122,6 +122,15 @@ const schoolAdminProcedure = protectedProcedure
     const membership = await accessSchool(ctx.user.id, input.schoolId, "students.read");
     if (!isManagementRole(membership.role as SchoolRole))
       throw new TRPCError({ code: "FORBIDDEN", message: "Only the school owner and administrators can open Admin Control." });
+    return next({ ctx: { ...ctx, schoolRole: membership.role as SchoolRole } });
+  });
+
+const schoolOwnerProcedure = protectedProcedure
+  .input(schoolInput)
+  .use(async ({ ctx, input, next }) => {
+    const membership = await accessSchool(ctx.user.id, input.schoolId, "students.read");
+    if (membership.role !== "owner")
+      throw new TRPCError({ code: "FORBIDDEN", message: "Only the school owner can use backup restore." });
     return next({ ctx: { ...ctx, schoolRole: membership.role as SchoolRole } });
   });
 
@@ -5576,6 +5585,10 @@ export const nsosRouter = router({
     queueParentMessage: managementProcedure("students.write").input(schoolInput.extend({ guardianId: z.number().int().positive(), kind: z.enum(["transactional", "marketing"]), subject: z.string().min(2).max(255), body: z.string().min(2).max(2000), consentTransactional: z.boolean(), consentMarketing: z.boolean(), optedOut: z.boolean().optional() })).mutation(({ ctx, input }) => db.queueParentMessage({ ...input, createdBy: ctx.user.id })),
     pack: schoolAdminProcedure.input(schoolInput).query(({ input }) => db.trustPackOverview(input.schoolId)),
     exportSchool: schoolAdminProcedure.input(schoolInput).query(({ ctx, input }) => db.exportSchoolData(input.schoolId, ctx.user.id)),
+    backupRestore: schoolOwnerProcedure.input(schoolInput).query(({ input }) => db.backupRestoreOverview(input.schoolId)),
+    createSnapshot: schoolOwnerProcedure.input(schoolInput).mutation(({ ctx, input }) => db.createBackupSnapshot(input.schoolId, ctx.user.id)),
+    dryRunRestore: schoolOwnerProcedure.input(schoolInput.extend({ backup: z.record(z.string(), z.unknown()) })).mutation(({ ctx, input }) => db.dryRunBackupRestore(input.schoolId, ctx.user.id, input.backup)),
+    requestRestore: schoolOwnerProcedure.input(schoolInput.extend({ backup: z.record(z.string(), z.unknown()), confirmation: z.string().min(1).max(200) })).mutation(({ ctx, input }) => db.requestBackupRestore(input.schoolId, ctx.user.id, input.backup, input.confirmation)),
     auditEvents: schoolAdminProcedure.input(schoolInput).query(({ input }) => db.listSecurityAuditEvents(input.schoolId, 50)),
   }),
 
