@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { friendlyErrorMessage } from "@/lib/friendlyError";
-import { Archive, Download, History, KeyRound, ShieldCheck, TriangleAlert, UsersRound } from "lucide-react";
+import { Archive, Download, History, KeyRound, ShieldCheck, TriangleAlert, UsersRound } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { TRUST_AUDIT_CATEGORIES, type TrustAuditCategory } from "@shared/trustPackCore";

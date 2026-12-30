@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/icons";
 
 const EFFECTIVE_DATE = "15 December 2026";
 const CONTACT_EMAIL = "hello@nsos.top";

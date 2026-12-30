@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { BadgeCheck, BookMarked, ClipboardCheck, FileCheck2, LockKeyhole, ShieldCheck } from "lucide-react";
+import { BadgeCheck, BookMarked, ClipboardCheck, FileCheck2, LockKeyhole, ShieldCheck } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { curatedLearningSources } from "@shared/curatedLearningSources";

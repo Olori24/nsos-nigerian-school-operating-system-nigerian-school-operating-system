@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight, Search } from "@/components/icons";
 import { featureCategories, featuresForRole, searchFeatures, type FeatureCategory, type FeatureEntry, type FeatureRole } from "@/lib/featureCatalog";
 
 export function FeatureHub({ role, onOpen }: { role: FeatureRole; onOpen: (feature: FeatureEntry) => void }) {
@@ -19,7 +19,7 @@ export function FeatureHub({ role, onOpen }: { role: FeatureRole; onOpen: (featu
         <label className="mt-6 flex min-h-14 items-center gap-3 rounded-2xl bg-white px-4 text-[#0b2350] shadow-lg focus-within:ring-4 focus-within:ring-[#d8b45a]/50">
           <Search className="h-5 w-5 shrink-0 text-[#0b6b4f] dark:text-[#6ee7b7]" aria-hidden="true" />
           <span className="sr-only">Search features</span>
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Try: who owes fees, report card, reunion, WhatsApp" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#4d6076] sm:text-sm" />
+          <input id="feature-hub-search" autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="Try: who owes fees, report card, reunion, WhatsApp" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#4d6076] sm:text-sm" />
           {query && <button type="button" onClick={() => setQuery("")} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#0b6b4f] dark:text-[#6ee7b7]">Clear</button>}
         </label>
         <div className="mt-4 flex flex-wrap gap-2" aria-label="Feature categories">

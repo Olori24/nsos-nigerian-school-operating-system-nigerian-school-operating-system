@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { ContactRound, Loader2, Pencil, Save, Send, ShieldCheck, UserRoundCheck, X } from "lucide-react";
+import { ContactRound, Loader2, Pencil, Save, Send, ShieldCheck, UserRoundCheck, X } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 

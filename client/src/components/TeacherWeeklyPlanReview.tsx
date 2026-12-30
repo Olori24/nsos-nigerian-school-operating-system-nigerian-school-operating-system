@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { BellRing, Check, ClipboardCheck, Flag, MessageSquarePlus, Pin, PinOff, RotateCcw, ShieldAlert, X } from "lucide-react";
+import { BellRing, Check, ClipboardCheck, Flag, MessageSquarePlus, Pin, PinOff, RotateCcw, ShieldAlert, X } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 

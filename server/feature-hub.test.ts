@@ -41,7 +41,7 @@ describe("feature hub catalogue", () => {
 
   it("hub is in navigation and mobile search opens it", () => {
     expect(home).toContain('{ id: "features", label: "All features"');
-    expect(home).toContain('onSelect("features")');
+    expect(home).toContain('window.dispatchEvent(new Event("nsos:open-search"))');
     expect(home).toContain("<FeatureHub");
   });
 });

@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { Building2, Download, FileText, Printer, UserRoundPlus } from "lucide-react";
+import { Building2, Download, FileText, Printer, UserRoundPlus } from "@/components/icons";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { escapeHtml } from "../../../shared/competitorCore";

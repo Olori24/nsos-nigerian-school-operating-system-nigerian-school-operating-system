@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck } from "@/components/icons";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 

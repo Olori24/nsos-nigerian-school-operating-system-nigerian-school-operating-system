@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { RefreshCw, X } from "lucide-react";
+import { RefreshCw, X } from "@/components/icons";
 import { useEffect, useState } from "react";
 
 const DISMISS_KEY = "nsos:pwa-update-dismissed";

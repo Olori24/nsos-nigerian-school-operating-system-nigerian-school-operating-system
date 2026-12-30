@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { AlertTriangle, CheckCircle2, Clock3, Loader2, Mail, Send, ShieldCheck, UserRoundPlus, WalletCards } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, Loader2, Mail, Send, ShieldCheck, UserRoundPlus, WalletCards } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 

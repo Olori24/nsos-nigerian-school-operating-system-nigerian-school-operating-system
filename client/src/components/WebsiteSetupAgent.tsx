@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { CheckCircle2, FilePenLine, Globe2, ImagePlus, Lightbulb, Loader2, ShieldCheck, WandSparkles } from "lucide-react";
+import { CheckCircle2, FilePenLine, Globe2, ImagePlus, Lightbulb, Loader2, ShieldCheck, WandSparkles } from "@/components/icons";
 import { type ChangeEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 

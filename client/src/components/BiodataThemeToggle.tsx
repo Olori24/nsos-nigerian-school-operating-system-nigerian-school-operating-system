@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "@/components/icons";
 import { useTheme } from "@/contexts/ThemeContext";
 
 export function BiodataThemeToggle() {

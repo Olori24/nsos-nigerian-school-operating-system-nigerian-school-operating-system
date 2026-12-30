@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { CheckCircle2, Copy, ExternalLink, Globe2, Loader2, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, Globe2, Loader2, ShieldCheck } from "@/components/icons";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { SchoolWebsitePreview, type WebsitePreviewSection } from "@/pages/SchoolWebsite";

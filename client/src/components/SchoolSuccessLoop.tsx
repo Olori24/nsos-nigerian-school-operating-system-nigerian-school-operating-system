@@ -5,7 +5,7 @@ import {
   CircleAlert,
   Compass,
   Sparkles,
-} from "lucide-react";
+} from "@/components/icons";
 
 type Destination =
   | "overview"

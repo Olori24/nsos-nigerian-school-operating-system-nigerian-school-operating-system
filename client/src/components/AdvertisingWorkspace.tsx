@@ -1,7 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { AiAdCopyAssistant } from "@/components/AiAdCopyAssistant";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { CheckCircle2, CircleAlert, ExternalLink, Loader2, Megaphone, ShieldCheck, Target } from "lucide-react";
+import { CheckCircle2, CircleAlert, ExternalLink, Loader2, Megaphone, ShieldCheck, Target } from "@/components/icons";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 

@@ -1,4 +1,4 @@
-import { BookOpenCheck, CalendarDays, CircleCheck, FileText, Loader2, Send } from "lucide-react";
+import { BookOpenCheck, CalendarDays, CircleCheck, FileText, Loader2, Send } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";

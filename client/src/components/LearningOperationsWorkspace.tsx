@@ -6,7 +6,7 @@ import { CourseStudio } from "@/components/CourseStudio";
 import { LearningDesignGovernance } from "@/components/LearningDesignGovernance";
 import { CrossProviderCurriculumWorkspace } from "@/components/CrossProviderCurriculumWorkspace";
 import { LearningEvidenceReview } from "@/components/LearningEvidenceReview";
-import { BadgeCheck, BookOpenCheck, CheckCircle2, GraduationCap, Loader2, PlayCircle, ShieldCheck, UserRoundPlus, UsersRound } from "lucide-react";
+import { BadgeCheck, BookOpenCheck, CheckCircle2, GraduationCap, Loader2, PlayCircle, ShieldCheck, UserRoundPlus, UsersRound } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 

@@ -1,7 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { buildMorningBriefProgram, morningBriefIntents, type MorningBriefIntent } from "@shared/morningBriefCore";
 import { Renderer, createLibrary, defineComponent, useTriggerAction } from "@openuidev/react-lang";
-import { ArrowRight, CalendarDays, MessageCircle, Sparkles, Sun, Trophy, WalletCards } from "lucide-react";
+import { ArrowRight, CalendarDays, MessageCircle, Sparkles, Sun, Trophy, WalletCards } from "@/components/icons";
 import React, { useMemo, useState } from "react";
 import { z } from "zod/v4";
 

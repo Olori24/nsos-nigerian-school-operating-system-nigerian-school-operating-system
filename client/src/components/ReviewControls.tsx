@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { ClipboardCheck, ShieldCheck } from "lucide-react";
+import { ClipboardCheck, ShieldCheck } from "@/components/icons";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { Activity, ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { Activity, ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Zap } from "@/components/icons";
 
 type ArsenalItem = { label: string; detail: string; icon: typeof ShieldCheck };
 

@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { applicationsCsv } from "../../../shared/admissionsPortalCore";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2 } from "@/components/icons";
 import { toast } from "sonner";
 
 export function AdmissionsPipeline({

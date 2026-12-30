@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, CheckCircle2, ClipboardCheck, FileText, ReceiptText, ShieldCheck } from "lucide-react";
+import { Bell, CalendarDays, CheckCircle2, ClipboardCheck, FileText, ReceiptText, ShieldCheck } from "@/components/icons";
 
 type TrustEvent = {
   id: string;

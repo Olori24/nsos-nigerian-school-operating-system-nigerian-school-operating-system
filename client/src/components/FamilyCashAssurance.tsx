@@ -1,5 +1,5 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
-import { AlertCircle, ArrowDownUp, Bell, Check, Download, FileUp, FilterX, HandCoins, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowDownUp, Bell, Check, Download, FileUp, FilterX, HandCoins, ShieldCheck, Sparkles } from "@/components/icons";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 

@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { ADMISSION_TEMPLATE_FIELD_OPTIONS } from "../../../shared/admissionTemplateFields";
-import { ImageIcon, Plus, Save, School, ShieldCheck, Trash2, WalletCards } from "lucide-react";
+import { ImageIcon, Plus, Save, School, ShieldCheck, Trash2, WalletCards } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 

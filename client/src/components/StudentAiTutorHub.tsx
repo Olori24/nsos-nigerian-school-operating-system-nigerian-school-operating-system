@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { AlertTriangle, BookOpenCheck, Loader2, MessageCircleQuestion, ShieldCheck, UserRoundCheck } from "lucide-react";
+import { AlertTriangle, BookOpenCheck, Loader2, MessageCircleQuestion, ShieldCheck, UserRoundCheck } from "@/components/icons";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 

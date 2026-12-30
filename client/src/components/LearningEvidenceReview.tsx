@@ -1,4 +1,4 @@
-import { CheckCircle2, ClipboardCheck, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, Loader2, RotateCcw, ShieldCheck } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";

@@ -1,5 +1,5 @@
 import { canAutoSubmitVoiceTranscript, supportsBrowserSpeechRecognition, speechTranscript, VOICE_AUTO_SUBMIT_DELAY_MS, voiceInputErrorMessage } from "@/lib/copilotVoiceInput";
-import { Loader2, Mic, MicOff, X } from "lucide-react";
+import { Loader2, Mic, MicOff, X } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 

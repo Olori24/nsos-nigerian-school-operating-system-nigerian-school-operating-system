@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, ChevronDown, FileUp, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, FileUp, Loader2, ShieldCheck, Sparkles } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 

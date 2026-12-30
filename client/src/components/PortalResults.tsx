@@ -1,4 +1,4 @@
-import { Award } from "lucide-react";
+import { Award } from "@/components/icons";
 
 export function PortalResults({ data }: { data: any }) {
   const cards = data?.reportCards ?? [];

@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
-import { Building2, Check, ChevronDown, Loader2, Plus, ShieldCheck } from "lucide-react";
+import { Building2, Check, ChevronDown, Loader2, Plus, ShieldCheck } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 

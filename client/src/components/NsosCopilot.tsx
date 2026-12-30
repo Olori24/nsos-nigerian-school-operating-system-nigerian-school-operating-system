@@ -21,7 +21,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 

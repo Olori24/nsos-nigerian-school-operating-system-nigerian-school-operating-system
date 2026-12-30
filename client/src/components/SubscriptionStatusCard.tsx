@@ -1,4 +1,4 @@
-import { AlertCircle, BadgeCheck, CircleDollarSign, Loader2, ReceiptText } from "lucide-react";
+import { AlertCircle, BadgeCheck, CircleDollarSign, Loader2, ReceiptText } from "@/components/icons";
 import { trpc } from "@/lib/trpc";
 
 const formatMoney = (value: string | number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(value));

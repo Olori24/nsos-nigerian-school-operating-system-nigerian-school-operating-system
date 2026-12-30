@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenCheck, BrainCircuit, CheckCircle2, FileText, Loader2, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, BookOpenCheck, BrainCircuit, CheckCircle2, FileText, Loader2, ShieldCheck, Sparkles, Trash2 } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";

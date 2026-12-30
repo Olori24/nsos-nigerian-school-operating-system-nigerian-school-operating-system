@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { Banknote, CalendarCheck, Loader2, ShieldCheck } from "lucide-react";
+import { Banknote, CalendarCheck, Loader2, ShieldCheck } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 

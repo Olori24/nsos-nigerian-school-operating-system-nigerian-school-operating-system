@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { buildExpiredRecommendationCsv } from "@/lib/expiredRecommendationCsv";
-import { Download, Flag, FlagOff, ShieldAlert, TimerOff } from "lucide-react";
+import { Download, Flag, FlagOff, ShieldAlert, TimerOff } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 
