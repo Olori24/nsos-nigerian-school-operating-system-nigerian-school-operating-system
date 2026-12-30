@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { DEFAULT_GRADUATION_RULES } from "../../../shared/graduationCore";
+import { safeCsvCell } from "../../../shared/csvCore";
 
 const input = "min-h-11 w-full rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-base sm:text-sm";
 const label = "grid gap-1.5 text-xs font-semibold text-[#183f7e]";
@@ -80,7 +81,7 @@ export function GraduationWorkspace({ schoolId, sessions, classes, role, onDone 
         row.certificateReady ? "yes" : "no",
         row.certificateReference,
         row.reasons.join(" "),
-      ].map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")),
+      ].map(safeCsvCell).join(",")),
     ];
     const blob = new Blob([`${lines.join("\n")}\n`], { type: "text/csv" });
     const href = URL.createObjectURL(blob);

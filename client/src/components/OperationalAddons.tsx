@@ -3,6 +3,7 @@ import { Building2, Download, FileText, Printer, UserRoundPlus } from "@/compone
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { escapeHtml } from "../../../shared/competitorCore";
+import { safeCsvCell } from "../../../shared/csvCore";
 
 const inputClass = "h-10 w-full rounded-lg border border-[#dde7e4] bg-[#f9fdfc] px-3 text-sm text-[#08162d] outline-none transition focus:border-[#0f5c4f] focus:ring-2 focus:ring-[#0f5c4f]/10";
 
@@ -24,7 +25,7 @@ export function StudentLifecycleControls({ schoolId, students, onDone }: { schoo
 
 export function AttendanceExport({ records }: { records: any[] }) {
   const exportCsv = () => {
-    const csv = [["Attendance date", "Type", "Person record", "Status", "Note"], ...records.map(record => [new Date(record.attendanceDate).toLocaleDateString(), record.attendeeType, record.studentId ? `Student #${record.studentId}` : `Staff #${record.staffId}`, record.status, record.note ?? ""])].map(row => row.map(value => { const text = String(value); const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text; return `"${safe.replaceAll('"', '""')}"`; }).join(",")).join("\n");
+    const csv = [["Attendance date", "Type", "Person record", "Status", "Note"], ...records.map(record => [new Date(record.attendanceDate).toLocaleDateString(), record.attendeeType, record.studentId ? `Student #${record.studentId}` : `Staff #${record.staffId}`, record.status, record.note ?? ""])].map(row => row.map(safeCsvCell).join(",")).join("\n");
     const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); link.download = "nsos-attendance-register.csv"; link.click(); URL.revokeObjectURL(link.href); toast.success("Attendance register exported.");
   };
   return <Card><div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-[#12305f]">Attendance export</p><p className="mt-1 text-xs text-[#5b739a]">Download the current register for school review and recordkeeping.</p></div><button onClick={exportCsv} className="rounded-md border border-[#d4e6e0] bg-[#f5fbf9] px-4 py-2.5 text-sm font-bold text-[#0f5c4f]"><Download className="mr-2 inline h-4 w-4" />Export CSV</button></div></Card>;

@@ -1,3 +1,5 @@
+import { safeCsvCell } from "./csvCore";
+
 export type AdmissionStatus =
   | "submitted"
   | "under_review"
@@ -187,8 +189,6 @@ export function applicationsCsv(
   applications: AdmissionApplicationLike[],
   classNameById: Map<number, string>
 ): string {
-  const escape = (value: string) =>
-    /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
   const rows = [
     ["Reference", "Applicant", "Guardian phone", "Applying for", "Status", "Submitted"],
     ...applications.map(app => [
@@ -202,5 +202,5 @@ export function applicationsCsv(
       new Date(app.submittedAt).toISOString().slice(0, 10),
     ]),
   ];
-  return rows.map(row => row.map(escape).join(",")).join("\n");
+  return rows.map(row => row.map(safeCsvCell).join(",")).join("\n");
 }

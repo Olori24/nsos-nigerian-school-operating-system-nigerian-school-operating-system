@@ -3,6 +3,8 @@
 // Only alumni register members can request. Fees are records only: no
 // payment is collected or posted here, and nothing sends automatically.
 
+import { safeCsvCell } from "./csvCore";
+
 export type TranscriptStatus =
   | "requested" | "under_review" | "awaiting_clearance" | "approved"
   | "preparing" | "ready" | "dispatched" | "delivered"
@@ -275,10 +277,7 @@ export function transcriptDispatchMessage(input: {
   return `Hello ${input.alumnusName}, your transcript request${school} is ${input.status.replace(/_/g, " ")}. Reference ${input.reference}. We will update you as it moves.`;
 }
 
-const csvCell = (value: unknown) => {
-  const text = String(value ?? "");
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
+const csvCell = safeCsvCell;
 
 export type TranscriptCsvRow = {
   reference: string;
