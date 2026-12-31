@@ -9146,3 +9146,289 @@ export async function platformBroadcast(input: { actorUserId: number; schoolId?:
     results,
   };
 }
+
+// ---------------------------------------------------------------------------
+// NSOS Agent executor, first slice.
+// Reuses existing tables only, no migration: automationJobs holds the owner
+// approval queue (jobType manual_review, marker in the input JSON),
+// automationJobEvents holds queue events and securityAuditEvents holds the
+// audit trail. Fees and attendance reads are aggregates for one school.
+// ---------------------------------------------------------------------------
+
+export type AgentExecutorStoredApproval = {
+  id: number;
+  schoolId: number;
+  createdBy: number;
+  status: string;
+  failureCode: string | null;
+  idempotencyKey: string;
+  approvedBy: number | null;
+  approvedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  input: Record<string, unknown> | null;
+};
+
+function agentExecutorRow(row: typeof automationJobs.$inferSelect): AgentExecutorStoredApproval {
+  return {
+    id: row.id,
+    schoolId: row.schoolId,
+    createdBy: row.createdBy,
+    status: row.status,
+    failureCode: row.failureCode,
+    idempotencyKey: row.idempotencyKey,
+    approvedBy: row.approvedBy,
+    approvedAt: row.approvedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    input: (row.input as Record<string, unknown> | null) ?? null,
+  };
+}
+
+export async function getAgentExecutorFeesSummary(schoolId: number) {
+  const db = await database();
+  const rows = await db
+    .select({
+      invoiceCount: sql<number>`COUNT(*)`,
+      draftCount: sql<number>`SUM(CASE WHEN ${invoices.status} = 'draft' THEN 1 ELSE 0 END)`,
+      issuedCount: sql<number>`SUM(CASE WHEN ${invoices.status} = 'issued' THEN 1 ELSE 0 END)`,
+      partialCount: sql<number>`SUM(CASE WHEN ${invoices.status} = 'partial' THEN 1 ELSE 0 END)`,
+      paidCount: sql<number>`SUM(CASE WHEN ${invoices.status} = 'paid' THEN 1 ELSE 0 END)`,
+      overdueCount: sql<number>`SUM(CASE WHEN ${invoices.status} = 'overdue' THEN 1 ELSE 0 END)`,
+      totalInvoiced: sql<string>`COALESCE(SUM(CASE WHEN ${invoices.status} <> 'void' THEN ${invoices.total} ELSE 0 END), 0)`,
+      totalCollected: sql<string>`COALESCE(SUM(CASE WHEN ${invoices.status} <> 'void' THEN ${invoices.amountPaid} ELSE 0 END), 0)`,
+    })
+    .from(invoices)
+    .where(eq(invoices.schoolId, schoolId));
+  const row = rows[0];
+  const totalInvoicedNgn = Number(row?.totalInvoiced ?? 0);
+  const totalCollectedNgn = Number(row?.totalCollected ?? 0);
+  return {
+    invoiceCount: Number(row?.invoiceCount ?? 0),
+    draftCount: Number(row?.draftCount ?? 0),
+    issuedCount: Number(row?.issuedCount ?? 0),
+    partialCount: Number(row?.partialCount ?? 0),
+    paidCount: Number(row?.paidCount ?? 0),
+    overdueCount: Number(row?.overdueCount ?? 0),
+    totalInvoicedNgn,
+    totalCollectedNgn,
+    totalOutstandingNgn: Math.max(0, totalInvoicedNgn - totalCollectedNgn),
+    collectionRatePercent:
+      totalInvoicedNgn > 0
+        ? Math.round((totalCollectedNgn / totalInvoicedNgn) * 100)
+        : 0,
+  };
+}
+
+export async function getAgentExecutorAttendanceSummary(schoolId: number) {
+  const db = await database();
+  const rows = await db
+    .select({
+      recordCount: sql<number>`COUNT(*)`,
+      presentCount: sql<number>`SUM(CASE WHEN ${attendanceRecords.status} = 'present' THEN 1 ELSE 0 END)`,
+      lateCount: sql<number>`SUM(CASE WHEN ${attendanceRecords.status} = 'late' THEN 1 ELSE 0 END)`,
+      absentCount: sql<number>`SUM(CASE WHEN ${attendanceRecords.status} = 'absent' THEN 1 ELSE 0 END)`,
+      excusedCount: sql<number>`SUM(CASE WHEN ${attendanceRecords.status} = 'excused' THEN 1 ELSE 0 END)`,
+      recentRecordCount: sql<number>`SUM(CASE WHEN ${attendanceRecords.attendanceDate} >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) THEN 1 ELSE 0 END)`,
+      recentPresentCount: sql<number>`SUM(CASE WHEN ${attendanceRecords.attendanceDate} >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND ${attendanceRecords.status} IN ('present', 'late') THEN 1 ELSE 0 END)`,
+      latestAttendanceDate: sql<string | null>`MAX(${attendanceRecords.attendanceDate})`,
+    })
+    .from(attendanceRecords)
+    .where(eq(attendanceRecords.schoolId, schoolId));
+  const row = rows[0];
+  const recordCount = Number(row?.recordCount ?? 0);
+  const presentCount = Number(row?.presentCount ?? 0);
+  const lateCount = Number(row?.lateCount ?? 0);
+  const recentRecordCount = Number(row?.recentRecordCount ?? 0);
+  const recentPresentCount = Number(row?.recentPresentCount ?? 0);
+  return {
+    recordCount,
+    presentCount,
+    lateCount,
+    absentCount: Number(row?.absentCount ?? 0),
+    excusedCount: Number(row?.excusedCount ?? 0),
+    attendanceRatePercent:
+      recordCount > 0
+        ? Math.round(((presentCount + lateCount) / recordCount) * 100)
+        : 0,
+    recentRecordCount,
+    recentAttendanceRatePercent:
+      recentRecordCount > 0
+        ? Math.round((recentPresentCount / recentRecordCount) * 100)
+        : 0,
+    latestAttendanceDate: row?.latestAttendanceDate
+      ? String(row.latestAttendanceDate).slice(0, 10)
+      : null,
+  };
+}
+
+export async function createAgentExecutorApproval(input: {
+  schoolId: number;
+  createdBy: number;
+  summary: string;
+  storedInput: Record<string, unknown>;
+  idempotencyKey: string;
+}): Promise<{ row: AgentExecutorStoredApproval; created: boolean }> {
+  const db = await database();
+  const existing = (
+    await db
+      .select()
+      .from(automationJobs)
+      .where(
+        and(
+          eq(automationJobs.schoolId, input.schoolId),
+          eq(automationJobs.createdBy, input.createdBy),
+          eq(automationJobs.idempotencyKey, input.idempotencyKey)
+        )
+      )
+      .limit(1)
+  )[0];
+  if (existing) return { row: agentExecutorRow(existing), created: false };
+  const inserted = await db.insert(automationJobs).values({
+    schoolId: input.schoolId,
+    createdBy: input.createdBy,
+    jobType: "manual_review",
+    status: "ready_for_review",
+    requestSummary: input.summary.slice(0, 280),
+    plan: {
+      title: "Agent executor approval request",
+      summary: input.summary.slice(0, 280),
+      steps: [
+        "Owner reviews the exact effect and its fingerprint.",
+        "Owner approves or rejects before expiry.",
+        "This slice records the decision only and executes nothing.",
+      ],
+      missingFields: [],
+      limitations: [
+        "No message is sent, no money moves, nothing is deleted, exported or updated in this slice.",
+      ],
+      source: "guided",
+    },
+    input: input.storedInput,
+    idempotencyKey: input.idempotencyKey,
+  });
+  const jobId = Number(inserted[0].insertId);
+  await addAutomationJobEvent({
+    schoolId: input.schoolId,
+    jobId,
+    actorUserId: input.createdBy,
+    eventType: "created",
+    label: "Agent executor request is waiting for the school owner decision.",
+  });
+  const row = (
+    await db
+      .select()
+      .from(automationJobs)
+      .where(eq(automationJobs.id, jobId))
+      .limit(1)
+  )[0]!;
+  return { row: agentExecutorRow(row), created: true };
+}
+
+export async function getAgentExecutorApproval(input: {
+  schoolId: number;
+  approvalId: number;
+}): Promise<AgentExecutorStoredApproval | null> {
+  const row = (
+    await (await database())
+      .select()
+      .from(automationJobs)
+      .where(
+        and(
+          eq(automationJobs.id, input.approvalId),
+          eq(automationJobs.schoolId, input.schoolId),
+          eq(automationJobs.jobType, "manual_review")
+        )
+      )
+      .limit(1)
+  )[0];
+  if (!row) return null;
+  const stored = agentExecutorRow(row);
+  if (stored.input?.kind !== "agent_executor_approval") return null;
+  return stored;
+}
+
+export async function listAgentExecutorApprovals(schoolId: number) {
+  const rows = await (await database())
+    .select()
+    .from(automationJobs)
+    .where(
+      and(
+        eq(automationJobs.schoolId, schoolId),
+        eq(automationJobs.jobType, "manual_review")
+      )
+    )
+    .orderBy(desc(automationJobs.createdAt))
+    .limit(60);
+  return rows
+    .map(agentExecutorRow)
+    .filter(row => row.input?.kind === "agent_executor_approval")
+    .slice(0, 40);
+}
+
+export async function decideAgentExecutorApproval(input: {
+  schoolId: number;
+  approvalId: number;
+  actorUserId: number;
+  nextStatus: "approved" | "cancelled" | "blocked";
+  failureCode?: string;
+  eventLabel: string;
+}): Promise<AgentExecutorStoredApproval | null> {
+  const db = await database();
+  const updated = await db
+    .update(automationJobs)
+    .set({
+      status: input.nextStatus,
+      failureCode: input.failureCode ?? null,
+      ...(input.nextStatus === "approved"
+        ? {
+            approvedBy: input.actorUserId,
+            approvedAt: new Date(),
+            result: {
+              label:
+                "Approved by the school owner. Not executed in this slice.",
+              destination: "agent-executor",
+              references: [],
+            },
+          }
+        : {}),
+    })
+    .where(
+      and(
+        eq(automationJobs.id, input.approvalId),
+        eq(automationJobs.schoolId, input.schoolId),
+        eq(automationJobs.jobType, "manual_review"),
+        eq(automationJobs.status, "ready_for_review")
+      )
+    );
+  const affectedRows = Number(
+    (updated as any)?.[0]?.affectedRows ?? (updated as any)?.affectedRows ?? 0
+  );
+  if (affectedRows !== 1) return null;
+  await addAutomationJobEvent({
+    schoolId: input.schoolId,
+    jobId: input.approvalId,
+    actorUserId: input.actorUserId,
+    eventType:
+      input.nextStatus === "approved"
+        ? "approved"
+        : input.nextStatus === "cancelled"
+          ? "cancelled"
+          : "blocked",
+    label: input.eventLabel,
+  });
+  return getAgentExecutorApproval({
+    schoolId: input.schoolId,
+    approvalId: input.approvalId,
+  });
+}
+
+export async function listAgentExecutorAuditEvents(
+  schoolId: number,
+  limit = 40
+) {
+  const rows = await listSecurityAuditEvents(schoolId, 100);
+  return rows
+    .filter(row => row.eventType.startsWith("agent_executor_"))
+    .slice(0, Math.min(Math.max(limit, 1), 60));
+}

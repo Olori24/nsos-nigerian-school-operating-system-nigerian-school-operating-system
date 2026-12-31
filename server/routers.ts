@@ -4,6 +4,7 @@ import * as db from "./db";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { nsosRouter } from "./routers/nsos";
+import { agentExecutorRouter } from "./routers/agentExecutor";
 import { z } from "zod";
 
 export const appRouter = router({
@@ -48,6 +49,7 @@ export const appRouter = router({
     }),
   }),
   nsos: nsosRouter,
+  agentExecutor: agentExecutorRouter,
 });
 
 export type AppRouter = typeof appRouter;
