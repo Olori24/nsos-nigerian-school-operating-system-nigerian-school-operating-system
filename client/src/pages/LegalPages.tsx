@@ -1,8 +1,8 @@
 import React from "react";
 import { ArrowLeft } from "@/components/icons";
 
-const EFFECTIVE_DATE = "15 December 2026";
-const CONTACT_EMAIL = "hello@nsos.top";
+const EFFECTIVE_DATE = "31 December 2026";
+const CONTACT_EMAIL = "bakande11@gmail.com";
 
 type Section = { heading: string; paragraphs: string[] };
 
@@ -63,6 +63,12 @@ function LegalPage({
             <a href="/terms" className="hover:underline">
               Terms of Service
             </a>
+            <a href="/contact" className="hover:underline">
+              Contact
+            </a>
+            <a href="/support" className="hover:underline">
+              Support
+            </a>
           </p>
         </footer>
       </div>
@@ -74,7 +80,7 @@ export function PrivacyPolicy() {
   return (
     <LegalPage
       title="Privacy Policy"
-      intro="NSOS is a school operating system provided by NSOS Technology for Nigerian schools. This policy explains how personal data is handled when a school, its staff, students and parents or guardians use NSOS. It is written with the Nigeria Data Protection Act 2023 (NDPA) in mind."
+      intro="NSOS, Nigeria School Operating System, is provided by NSOS Technology for Nigerian schools. This policy explains how personal data is handled when a school, its staff, students and parents or guardians use NSOS. It is written with the Nigeria Data Protection Act 2023 (NDPA) in mind."
       sections={[
         {
           heading: "1. Roles: school as controller, NSOS Technology as processor",
@@ -167,7 +173,7 @@ export function TermsOfService() {
   return (
     <LegalPage
       title="Terms of Service"
-      intro="These terms govern use of NSOS, the school operating system provided by NSOS Technology. By creating a school workspace or using NSOS, you agree to these terms on behalf of yourself and, where applicable, your school."
+      intro="These terms govern use of NSOS, Nigeria School Operating System, provided by NSOS Technology. By creating a school workspace or using NSOS, you agree to these terms on behalf of yourself and, where applicable, your school."
       sections={[
         {
           heading: "1. The service",
@@ -244,6 +250,66 @@ export function TermsOfService() {
           heading: "12. Changes to these terms",
           paragraphs: [
             "We may update these terms from time to time. Material changes will be dated above and communicated to school administrators before they take effect where practical.",
+          ],
+        },
+      ]}
+    />
+  );
+}
+
+export function ContactPage() {
+  return (
+    <LegalPage
+      title="Contact NSOS"
+      intro="NSOS means Nigeria School Operating System. Contact NSOS Technology for school setup, walkthroughs, privacy requests and security reports."
+      sections={[
+        {
+          heading: "Email",
+          paragraphs: [
+            "Write to " + CONTACT_EMAIL + ". Tell us your school name, your role, and the one problem you want to solve first. We aim to reply within two working days.",
+            "Do not email real student records, passwords, bank details or identity documents. We will agree a safer route first if documents are needed.",
+          ],
+        },
+        {
+          heading: "WhatsApp",
+          paragraphs: [
+            "Schools already in conversation with NSOS may continue on WhatsApp. New schools should start by email or the walkthrough form so the request is recorded and answered properly.",
+          ],
+        },
+        {
+          heading: "Privacy and security",
+          paragraphs: [
+            "For data rights requests, contact your school first where the school controls the data, and copy " + CONTACT_EMAIL + " if you need NSOS Technology to assist the school. Report suspected security issues to the same email with the subject Security report.",
+          ],
+        },
+      ]}
+    />
+  );
+}
+
+export function SupportPage() {
+  return (
+    <LegalPage
+      title="NSOS Support"
+      intro="Support for NSOS, Nigeria School Operating System, for school owners, administrators, teachers and staff using a school workspace."
+      sections={[
+        {
+          heading: "How to get help",
+          paragraphs: [
+            "Email " + CONTACT_EMAIL + " with your school name, your role, the screen you were on, what you expected, and what happened. Screenshots help only if they hide student personal data.",
+            "We aim to reply within two working days. Urgent access or security issues should use the subject Urgent NSOS support.",
+          ],
+        },
+        {
+          heading: "Before you write",
+          paragraphs: [
+            "Check you are signed in with the correct school account, refresh once, and note the time the problem happened. Do not share your password or sign in link with anyone, including NSOS support.",
+          ],
+        },
+        {
+          heading: "Data safety",
+          paragraphs: [
+            "Do not send real student records by email or WhatsApp. Support will guide you to the correct screen inside NSOS or agree a safer transfer route.",
           ],
         },
       ]}

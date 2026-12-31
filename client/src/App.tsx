@@ -25,6 +25,12 @@ const PrivacyPolicy = lazy(() =>
 const TermsOfService = lazy(() =>
   import("./pages/LegalPages").then(m => ({ default: m.TermsOfService }))
 );
+const ContactPage = lazy(() =>
+  import("./pages/LegalPages").then(m => ({ default: m.ContactPage }))
+);
+const SupportPage = lazy(() =>
+  import("./pages/LegalPages").then(m => ({ default: m.SupportPage }))
+);
 const BiodataDocumentAutofill = lazy(() =>
   import("./components/BiodataDocumentAutofill").then(m => ({
     default: m.BiodataDocumentAutofill,
@@ -54,7 +60,7 @@ function RouteFallback() {
         fontFamily: "system-ui, sans-serif",
       }}
     >
-      <p>Loading NSOS School OS...</p>
+      <p>Loading NSOS, Nigeria School Operating System...</p>
     </main>
   );
 }
@@ -83,6 +89,8 @@ function Router() {
       <Route path="/start" component={LeadCapture} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/terms" component={TermsOfService} />
+      <Route path="/contact" component={ContactPage} />
+      <Route path="/support" component={SupportPage} />
       <Route path="/apply/:shortCode" component={PublicAdmissions} />
       <Route path="/school/:shortCode" component={SchoolWebsite} />
       <Route path="/404" component={NotFoundLazy} />

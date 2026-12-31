@@ -21,14 +21,17 @@ const discoveryFiles = [
     requiredContent: [
       '<?xml version="1.0" encoding="UTF-8"?>',
       "https://nsos.top/",
-      "https://nsos.top/faq",
+      "https://nsos.top/contact",
+      "https://nsos.top/support",
+      "https://nsos.top/privacy",
+      "https://nsos.top/terms",
     ],
   },
   {
     name: "llms.txt",
     contentType: "text/plain",
     requiredContent: [
-      "# NSOS — Nigerian School Operating System",
+      "# NSOS, Nigeria School Operating System",
       "https://nsos.top/",
       "Do not infer customer counts",
     ],

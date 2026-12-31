@@ -37,7 +37,7 @@ describe("School OS landing performance contract", () => {
     );
     expect(app).toContain('lazy(() => import("./pages/Home"))');
     expect(app).not.toContain('import Home from "./pages/Home"');
-    expect(html).toContain("Loading NSOS School OS.");
+    expect(html).toContain("Loading NSOS, Nigeria School Operating System.");
     expect(html).not.toContain("School records, fees and not run on memory");
     expect(html).not.toContain("%VITE_ANALYTICS_ENDPOINT%");
   });

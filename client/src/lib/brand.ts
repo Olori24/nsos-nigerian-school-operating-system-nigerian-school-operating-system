@@ -1,7 +1,7 @@
 export const NSOS_BRAND = {
   name: "NSOS Technologies",
   website: "https://nsos.top",
-  contactEmail: "hello@nsos.top",
+  contactEmail: "bakande11@gmail.com",
   socialLinks: [
     {
       platform: "X",
