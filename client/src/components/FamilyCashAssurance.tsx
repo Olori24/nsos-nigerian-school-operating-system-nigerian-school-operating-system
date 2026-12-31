@@ -113,7 +113,7 @@ export function FamilyCashAssurance({ schoolId, role, onDone }: { schoolId: numb
 
       doc.setFillColor(15, 92, 79); doc.rect(0, 0, 595, 92, "F");
       doc.setFont("helvetica", "bold"); doc.setFontSize(22); doc.setTextColor(255, 255, 255); doc.text("NSOS", margin, 42);
-      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("NIGERIAN SCHOOL OPERATING SYSTEM", margin, 59);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("NIGERIA SCHOOL OPERATING SYSTEM", margin, 59);
       doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text("Family Finance Statement", margin, 78);
       y = 122;
       write(`Generated ${new Date().toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}`, { size: 9, color: [102, 120, 109], gap: 12 });

@@ -16,7 +16,7 @@ The account holder explicitly authorized the correction request on 22 August 202
 
 ## Recommended compliant domain
 
-DomainKing’s live public search confirmed on 21 August 2026 that `nsos.ng` is available at **₦17,500 for one year**. The registrar identifies `.ng` as an unrestricted Nigerian presence domain, and it is a concise, credible brand match for the Nigerian School Operating System. The same search showed `nsos.com.ng` at ₦6,449 for one year as a lower-cost fallback.
+DomainKing’s live public search confirmed on 21 August 2026 that `nsos.ng` is available at **₦17,500 for one year**. The registrar identifies `.ng` as an unrestricted Nigerian presence domain, and it is a concise, credible brand match for the Nigeria School Operating System. The same search showed `nsos.com.ng` at ₦6,449 for one year as a lower-cost fallback.
 
 No replacement should be placed in a cart, paid for, or registered without the account holder’s explicit confirmation. Once a compliant domain is registered and DNS control is available, NSOS can attach the website domain and verify `notifications@<domain>` with the email sender service to repair invitation-email delivery.
 

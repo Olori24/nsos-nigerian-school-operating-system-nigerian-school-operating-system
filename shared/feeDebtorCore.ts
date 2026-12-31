@@ -1,5 +1,5 @@
 /**
- * Fee debtor centre aggregation for School OS.
+ * Fee debtor centre aggregation for NSOS.
  * Pure and tenant agnostic: callers must pass only one school's rows.
  * Draft and void invoices are not debts, so they never appear here.
  * Nothing here posts a payment, sends a message, or changes a balance.

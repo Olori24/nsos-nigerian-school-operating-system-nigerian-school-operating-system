@@ -69,7 +69,7 @@ export function OfflineSyncCentre({ schoolId, onSynced }: { schoolId: number; on
         sent += 1;
       }
       setLastSyncedAt(new Date().toISOString());
-      toast.success(`Offline work synced. ${sent} ${sent === 1 ? "batch" : "batches"} sent to School OS.`);
+      toast.success(`Offline work synced. ${sent} ${sent === 1 ? "batch" : "batches"} sent to NSOS.`);
       onSynced?.();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Sync could not finish. Your saved work stays on this device.";

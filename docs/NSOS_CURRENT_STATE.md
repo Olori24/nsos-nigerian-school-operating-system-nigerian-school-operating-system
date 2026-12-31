@@ -7,7 +7,7 @@
 
 ## Current product identity
 
-NSOS (Nigerian School Operating System) is a Nigeria-first operating system for schools and learning institutions. The product thesis is a connected operations core spanning admissions, student/family operations, academics, finance, people operations, communications, public school presence, learning, and supervised AI assistance.
+NSOS (Nigeria School Operating System) is a Nigeria-first operating system for schools and learning institutions. The product thesis is a connected operations core spanning admissions, student/family operations, academics, finance, people operations, communications, public school presence, learning, and supervised AI assistance.
 
 Primary positioning: **The operating system for education.**  
 Brand line: **The Future Runs on NSOS.**  

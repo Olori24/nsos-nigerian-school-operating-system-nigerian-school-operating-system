@@ -34,18 +34,18 @@ export function GlobalSearch({ role, onOpen }: { role: FeatureRole; onOpen: (fea
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label="Search School OS" aria-haspopup="dialog"
+      <button type="button" onClick={() => setOpen(true)} aria-label="Search NSOS" aria-haspopup="dialog"
         className="global-search-bar group flex min-h-12 w-full items-center gap-3 rounded-lg border-2 border-[#d8b45a]/70 bg-white px-4 text-left transition hover:border-[#b8860b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#d8b45a]/40 dark:bg-[#0d2247]">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#0b2350] text-[#f0cd78]"><Search className="h-4 w-4" aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-bold text-[#0b2350] dark:text-white">Search School OS</span>
+          <span className="block truncate text-[15px] font-bold text-[#0b2350] dark:text-white">Search NSOS</span>
           <span className="block truncate text-xs text-[#4d6076] dark:text-[#c9d5ec]">Fees, students, results, admissions, reports...</span>
         </span>
         <kbd className="hidden shrink-0 rounded-md border border-[#d0d9e7] bg-[#fbf8f1] px-2 py-1 font-mono text-[11px] font-bold text-[#7a5410] sm:block dark:border-[#46618f] dark:bg-[#07162f] dark:text-[#f0cd78]">Ctrl K</kbd>
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[90] flex items-start justify-center bg-[#07162f]/70 p-3 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 sm:pt-20" role="dialog" aria-modal="true" aria-label="Search School OS" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <div className="fixed inset-0 z-[90] flex items-start justify-center bg-[#07162f]/70 p-3 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 sm:pt-20" role="dialog" aria-modal="true" aria-label="Search NSOS" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
           <div className="hc-menu-morph w-full max-w-2xl overflow-hidden rounded-lg border border-[#d8b45a]/50 bg-[#fbf8f1] dark:bg-[#0d2247]">
             <label className="flex min-h-16 items-center gap-3 border-b border-[#d0d9e7] bg-white px-4 dark:border-[#2c4774] dark:bg-[#0a1d3d] sm:px-5">
               <Search className="h-6 w-6 shrink-0 text-[#0b6b4f] dark:text-[#6ee7b7]" aria-hidden="true" />

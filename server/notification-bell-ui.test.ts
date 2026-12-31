@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const home = readFileSync(new URL("../client/src/pages/Home.tsx", import.meta.url), "utf8");
 const bell = readFileSync(new URL("../client/src/components/NotificationBell.tsx", import.meta.url), "utf8");
 
-describe("School OS notification button", () => {
+describe("NSOS notification button", () => {
   it("opens a visible notifications panel instead of silently switching view", () => {
     expect(home).toContain("<NotificationBell");
     expect(home).toContain("announcements={announcementsQuery.data ?? []}");

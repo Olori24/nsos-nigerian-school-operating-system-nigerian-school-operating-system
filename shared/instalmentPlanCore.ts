@@ -1,5 +1,5 @@
 /**
- * Instalment plans for School OS fees.
+ * Instalment plans for NSOS fees.
  * Pure and tenant agnostic: callers pass one school's rows only.
  * A plan splits an outstanding balance into dated part payments (promises).
  * Nothing here posts a payment, changes an invoice, or sends a message.

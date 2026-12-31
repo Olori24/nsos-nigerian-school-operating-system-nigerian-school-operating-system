@@ -1,5 +1,5 @@
 {
-  "name": "NSOS School OS",
+  "name": "NSOS, Nigeria School Operating System",
   "short_name": "NSOS",
   "description": "The operating system for well-run Nigerian schools. Admissions, attendance, results, fees and family communication in one calm system.",
   "id": "/",
@@ -71,7 +71,7 @@
     {
       "name": "Book a walkthrough",
       "short_name": "Walkthrough",
-      "description": "Book an NSOS School OS walkthrough",
+      "description": "Book an NSOS, Nigeria School Operating System walkthrough",
       "url": "/start",
       "icons": [
         {

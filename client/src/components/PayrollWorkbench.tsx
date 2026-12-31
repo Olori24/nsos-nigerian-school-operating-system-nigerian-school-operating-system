@@ -35,7 +35,7 @@ export function PayrollWorkbench({ schoolId, staff, schoolName }: { schoolId: nu
     onError: error => toast.error(error.message),
   });
   const setRunStatus = trpc.nsos.ops.setPayrollStatus.useMutation({
-    onSuccess: async result => { setStatus(result.status as PayrollStatus); toast.success(`Payroll marked ${result.status}. School OS sent no bank payment.`); await refresh(); },
+    onSuccess: async result => { setStatus(result.status as PayrollStatus); toast.success(`Payroll marked ${result.status}. NSOS sent no bank payment.`); await refresh(); },
     onError: error => toast.error(error.message),
   });
 
@@ -130,7 +130,7 @@ export function PayrollWorkbench({ schoolId, staff, schoolName }: { schoolId: nu
       </div>
 
       {lines.length === 0 ? (
-        <p className="rounded-lg bg-[#f3f7fb] p-4 text-sm dark:bg-white/5">No staff in this run yet. Add real staff and enter salary yourself. School OS never invents staff or salary.</p>
+        <p className="rounded-lg bg-[#f3f7fb] p-4 text-sm dark:bg-white/5">No staff in this run yet. Add real staff and enter salary yourself. NSOS never invents staff or salary.</p>
       ) : (
         <div className="grid gap-4">
           {lines.map((line, index) => {
@@ -206,7 +206,7 @@ export function PayrollWorkbench({ schoolId, staff, schoolName }: { schoolId: nu
                 <div className="font-bold">Net pay: {money(line.netPay)}</div>
                 <div>Status: {status}</div>
               </dl>
-              <p className="mt-3 text-xs text-[#52688b] dark:text-white/70">Planning record only. No bank payment was sent by School OS and no tax filing was made.</p>
+              <p className="mt-3 text-xs text-[#52688b] dark:text-white/70">Planning record only. No bank payment was sent by NSOS and no tax filing was made.</p>
             </article>
           ))}
         </div>

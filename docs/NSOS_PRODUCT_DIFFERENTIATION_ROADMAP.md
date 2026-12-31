@@ -52,6 +52,6 @@ AI should be introduced only where it reduces staff follow-up work with a tracea
 
 ## Positioning Statement
 
-**NSOS is the Nigerian School Operating System that helps school owners protect revenue, prove operational control, and build parent trust—without running their school through scattered chats, notebooks, and spreadsheets.**
+**NSOS is the Nigeria School Operating System that helps school owners protect revenue, prove operational control, and build parent trust—without running their school through scattered chats, notebooks, and spreadsheets.**
 
 The strongest next commercial move is to sell this outcome before expanding the module list: **“NSOS helps you collect what you are owed, keep parents informed, and see the issues that need your attention each morning.”**

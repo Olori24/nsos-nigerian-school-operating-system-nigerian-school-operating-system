@@ -49,7 +49,7 @@ export type RestoreValidation = {
 };
 
 export const RESTORE_DESTRUCTIVE_GATE =
-  "Destructive restore is gated. Validation, preview, dry run and rollback snapshot are live. Replacing live records needs a scheduled restore window, a verified rollback file kept outside School OS, and owner approval recorded before any record is deleted or overwritten.";
+  "Destructive restore is gated. Validation, preview, dry run and rollback snapshot are live. Replacing live records needs a scheduled restore window, a verified rollback file kept outside NSOS, and owner approval recorded before any record is deleted or overwritten.";
 
 function hasSensitiveKey(value: unknown, depth = 0): boolean {
   if (depth > 8 || !value || typeof value !== "object") return false;
@@ -69,7 +69,7 @@ export function validateBackupRestore(input: {
   const errors: string[] = [];
   const warnings: string[] = [];
   const backup = input.backup ?? {};
-  if (backup.format !== "nsos-school-backup") errors.push("This is not a School OS backup file.");
+  if (backup.format !== "nsos-school-backup") errors.push("This is not an NSOS backup file.");
   if (backup.version !== 1) errors.push("Backup version is not supported. Only version 1 can be checked.");
   const schoolId = typeof backup.schoolId === "number" ? backup.schoolId : null;
   if (schoolId !== input.expectedSchoolId) errors.push("This backup belongs to another school. Restore stopped.");

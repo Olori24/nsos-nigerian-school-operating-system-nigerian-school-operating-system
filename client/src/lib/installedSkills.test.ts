@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-describe("installed NSOS skills in School OS", () => {
+describe("installed NSOS skills in NSOS", () => {
   it("keeps the mobile tab bar to five labelled destinations with thumb search", () => {
     const home = read("../pages/Home.tsx");
     expect(home).toContain("function MobileTabBar");
@@ -25,7 +25,7 @@ describe("installed NSOS skills in School OS", () => {
 
   it("keeps the walkthrough form ready to call a school back fast", () => {
     const lead = read("../pages/LeadCapture.tsx");
-    for (const text of ["Book your School OS walkthrough", "WhatsApp number", "Your role", "Pupil count", "Biggest pain today", "Best time to talk", "Book my walkthrough", 'inputMode="tel" autoComplete="tel"', 'href="/privacy"', 'href="/terms"']) {
+    for (const text of ["Book your NSOS walkthrough", "WhatsApp number", "Your role", "Pupil count", "Biggest pain today", "Best time to talk", "Book my walkthrough", 'inputMode="tel" autoComplete="tel"', 'href="/privacy"', 'href="/terms"']) {
       expect(lead).toContain(text);
     }
     expect(lead).not.toContain("we'll keep you updated");

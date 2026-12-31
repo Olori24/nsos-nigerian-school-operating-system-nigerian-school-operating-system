@@ -168,7 +168,7 @@ button, input, select, textarea { font: inherit; }
   @keyframes onboarding-completion-confetti-fall { from { opacity: 0; transform: translate3d(0, -9px, 0) rotate(0deg); } to { opacity: 1; transform: translate3d(var(--confetti-x, 0), var(--confetti-y, 28px), 0) rotate(var(--confetti-turn, 28deg)); } }
 }
 
-/* Installed NSOS skills: calm School OS variants.
+/* Installed NSOS skills: calm NSOS variants.
    Premium loaders, micro animations and high craft transitions.
    Transform and opacity only. No confetti, tilt, particles or bounce in school admin. */
 .nsos-skeleton { position: relative; overflow: hidden; background: var(--accent); }
@@ -242,7 +242,7 @@ input, select, textarea { color-scheme: light; }
 .dark .biodata-field-feedback { color: #6ee7b7 !important; }
 .dark .text-\[\#146248\] { color: #f4f7ff !important; }
 
-/* Premium School OS design chosen 30 Dec 2026.
+/* Premium NSOS design chosen 30 Dec 2026.
    Navy hero surfaces, ivory workspace, white cards, gold rules and
    emerald success actions. Registered OpenUI cards use the same hooks. */
 :root {

@@ -15,7 +15,7 @@ function contrast(foreground: string, background: string) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-describe("refined School OS UI design", () => {
+describe("refined NSOS UI design", () => {
   it("uses navy, gold, emerald and ivory with AA text pairs", () => {
     const css = read("../client/src/index.css");
     for (const hook of [".premium-school-ui", ".premium-hero", ".premium-card", ".premium-donut", ".premium-progress", ".mobile-tab-bar"]) {

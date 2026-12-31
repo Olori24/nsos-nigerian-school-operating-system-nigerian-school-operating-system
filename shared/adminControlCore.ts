@@ -58,7 +58,7 @@ export function supportViewDecision(input: { status: string; expiresAt?: string 
 
 export function broadcastDelivery(channel: "in_app" | "email" | "sms" | "whatsapp") {
   return channel === "in_app"
-    ? { status: "sent" as const, providerRequired: false, note: "Published inside School OS." }
+    ? { status: "sent" as const, providerRequired: false, note: "Published inside NSOS." }
     : { status: "queued" as const, providerRequired: true, note: "Queued only. External sending needs provider credentials, consent and delivery proof." };
 }
 

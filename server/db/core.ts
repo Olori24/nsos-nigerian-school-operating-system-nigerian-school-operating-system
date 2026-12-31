@@ -4605,7 +4605,7 @@ export async function trustPackOverview(schoolId: number) {
 // Backup restore, owner only at the router. Validation, preview and dry run
 // never write school records. Destructive restore stays gated until a
 // scheduled restore window with a verified rollback file kept outside
-// School OS. A rollback snapshot record is created before any restore
+// NSOS. A rollback snapshot record is created before any restore
 // request can be recorded, and no live record is deleted here.
 export async function backupRestoreOverview(schoolId: number) {
   const db = await database();
@@ -4624,7 +4624,7 @@ export async function backupRestoreOverview(schoolId: number) {
     manifestSummary: backupManifestSummary(manifest),
     history: historyRows.map(row => ({ eventType: row.eventType, metadata: row.metadata, occurredAt: row.occurredAt.toISOString() })),
     snapshots: snapshots.map(row => ({ recordId: row.recordId, ...row.payload, updatedAt: row.updatedAt })),
-    note: "Manual backup only. School OS does not claim automatic cloud backup here. Keep backup files outside this phone or computer.",
+    note: "Manual backup only. NSOS does not claim automatic cloud backup here. Keep backup files outside this phone or computer.",
   };
 }
 
@@ -6486,7 +6486,7 @@ async function opsPut(input: { schoolId: number; actorUserId: number; kind: OpsK
   await db.insert(automationJobs).values({
     schoolId: input.schoolId, createdBy: input.actorUserId, jobType: "manual_review", status: "completed",
     requestSummary: `ops:${input.kind}:${input.recordId}`.slice(0, 280),
-    plan: { title: `School OS ${input.kind}`, summary: "Tenant-scoped operational record. Latest version wins, history append-only.", steps: ["Recorded", "Audit logged"], missingFields: [], limitations: ["Provider, payout, GPS and live sending remain gated where applicable."], source: "guided" },
+    plan: { title: `NSOS ${input.kind}`, summary: "Tenant-scoped operational record. Latest version wins, history append-only.", steps: ["Recorded", "Audit logged"], missingFields: [], limitations: ["Provider, payout, GPS and live sending remain gated where applicable."], source: "guided" },
     input: record as unknown as Record<string, unknown>,
     idempotencyKey: `ops:${input.kind}:${input.recordId}:${randomUUID()}`.slice(0, 96),
   });
@@ -7073,7 +7073,7 @@ export async function opsSaveTeacherCopilot(input: { schoolId: number; actorUser
     recordId, lessonPlanId, status: "teacher_approved" as const,
     note: lessonPlanId
       ? "Approved draft saved, and a draft lesson plan record was created. Nothing was published or sent."
-      : "Approved draft saved in School OS. Nothing was published or sent. Select a teacher to also create a lesson plan record for lesson notes.",
+      : "Approved draft saved in NSOS. Nothing was published or sent. Select a teacher to also create a lesson plan record for lesson notes.",
   };
 }
 
@@ -7309,7 +7309,7 @@ export async function opsSavePayrollRun(input: { schoolId: number; actorUserId: 
   for (const line of input.lines) {
     if (seen.has(line.staffId)) throw new Error("Each staff member can appear once in a monthly payroll run.");
     seen.add(line.staffId);
-    if (!(line.basicSalary > 0)) throw new Error("Enter a basic salary above zero for every staff member. School OS never invents salary.");
+    if (!(line.basicSalary > 0)) throw new Error("Enter a basic salary above zero for every staff member. NSOS never invents salary.");
   }
   const recordId = `run:${input.month}`;
   const existing = await opsGet(input.schoolId, "payroll_run", recordId);

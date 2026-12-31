@@ -137,7 +137,7 @@ export function AllFeaturesWorkbench({ schoolId, role }: { schoolId: number; rol
         <p className="text-sm text-[#183f7e]">Open Results to rate traits. Sample trait values are never saved to a real pupil record.</p>
       </Section>
 
-      <Section id="feature-support" title="In app support tickets" hint="Create, list, prioritise and update support tickets inside School OS instead of relying on email.">
+      <Section id="feature-support" title="In app support tickets" hint="Create, list, prioritise and update support tickets inside NSOS instead of relying on email.">
         <input aria-label="Ticket title" className={input} placeholder="Ticket title" value={f.ticketTitle ?? ""} onChange={set("ticketTitle")} />
         <textarea aria-label="Ticket details" className={input} placeholder="What do you need help with?" value={f.ticketBody ?? ""} onChange={set("ticketBody")} />
         <select aria-label="Ticket priority" className={input} value={f.ticketPriority ?? "normal"} onChange={set("ticketPriority")}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select>
