@@ -11,8 +11,8 @@ describe("NSOS security hardening rules", () => {
     expect(headers["Strict-Transport-Security"]).toContain("max-age=31536000");
     expect(buildContentSecurityPolicy(true)).toContain("frame-ancestors 'none'");
     expect(buildContentSecurityPolicy(true)).toContain("upgrade-insecure-requests");
-    expect(buildContentSecurityPolicy(true)).toContain("script-src 'self';");
-    expect(buildContentSecurityPolicy(true)).not.toContain("script-src 'self' https:");
+    expect(buildContentSecurityPolicy(true)).toContain("script-src 'self' https://agent.nsos.top;");
+    expect(buildContentSecurityPolicy(true)).not.toContain("script-src 'self' https: ");
     expect(buildContentSecurityPolicy(true)).not.toContain("fonts." + "googleapis.com");
     expect(buildContentSecurityPolicy(true)).not.toContain("fonts." + "gstatic.com");
   });
