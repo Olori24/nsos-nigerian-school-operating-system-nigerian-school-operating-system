@@ -1,6 +1,6 @@
 <div align="center">
 
-# NSOS · Nigerian School Operating System
+# NSOS · Nigeria School Operating System
 
 **A Nigeria-first operating system for schools and learning institutions.**
 
@@ -10,7 +10,7 @@
 
 </div>
 
-![NSOS · Nigerian School Operating System architecture overview](./docs/assets/repo-hero.svg)
+![NSOS · Nigeria School Operating System architecture overview](./docs/assets/repo-hero.svg)
 
 > **Staging:** The NSOS staging environment is hosted on [Enzonic](https://enzonic.com) (Powered by Enzonic); this does not describe production hosting.
 >

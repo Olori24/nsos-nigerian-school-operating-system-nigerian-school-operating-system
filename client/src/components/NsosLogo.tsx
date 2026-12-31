@@ -1,14 +1,14 @@
 import React, { useId } from "react";
 
 /**
- * NSOS School OS brand mark, chosen by Bolaji on 29 Dec 2026.
+ * NSOS, Nigeria School Operating System brand mark, chosen by Bolaji on 29 Dec 2026.
  * Gold shield for trust, emerald graduation cap for learning, circuit
  * network for one connected school system, on deep navy.
  * Vector source of truth: client/public/icons/nsos-logo.svg
  */
 export function NsosLogo({
   className = "h-9 w-9",
-  title = "NSOS School OS",
+  title = "NSOS, Nigeria School Operating System",
 }: {
   className?: string;
   title?: string;

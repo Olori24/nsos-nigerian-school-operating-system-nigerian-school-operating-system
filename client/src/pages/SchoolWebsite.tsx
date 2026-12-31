@@ -164,7 +164,7 @@ export function SchoolWebsiteLayout({ site, preview = false, highlightedSection 
     </section>}
 
     <footer className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-10 text-xs text-[#5b739a] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-      <span>Powered by NSOS · Nigerian School Operating System{typeof window !== "undefined" && isEnzonicStagingHost(window.location.hostname) ? <> · Staging hosted on <a href="https://enzonic.com" target="_blank" rel="noreferrer" className="font-semibold hover:text-[#133264]">Enzonic</a> (Powered by Enzonic)</> : null}</span>
+      <span>Powered by NSOS · Nigeria School Operating System{typeof window !== "undefined" && isEnzonicStagingHost(window.location.hostname) ? <> · Staging hosted on <a href="https://enzonic.com" target="_blank" rel="noreferrer" className="font-semibold hover:text-[#133264]">Enzonic</a> (Powered by Enzonic)</> : null}</span>
       <span className="flex flex-wrap gap-3">{website.websiteContent?.socialLinks?.map(link => <a key={link.label} href={link.url} target="_blank" rel="noreferrer" className="font-semibold hover:text-[#133264]">{link.label}</a>)}</span>
     </footer>
   </main>;

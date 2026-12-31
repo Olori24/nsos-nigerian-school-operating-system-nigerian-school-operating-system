@@ -1,5 +1,5 @@
 /**
- * Owner Morning Brief for School OS, rendered with OpenUI cards.
+ * Owner Morning Brief for NSOS, rendered with OpenUI cards.
  * Server data in, card program out. No model writes this program yet:
  * every amount, name and count below comes from school scoped queries,
  * so the brief can never invent a balance or a pupil.

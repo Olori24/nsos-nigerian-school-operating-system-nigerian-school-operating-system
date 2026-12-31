@@ -98,7 +98,7 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
       <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#d8b45a]">Phase 2 Teacher Copilot</p>
       <h3 className="mt-1 text-2xl font-semibold">Lesson notes, scheme and report comments in minutes</h3>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-white/75">
-        Built from your scheme of work, class scores and attendance already in School OS. Deterministic templates, no AI model and no cost.
+        Built from your scheme of work, class scores and attendance already in NSOS. Deterministic templates, no AI model and no cost.
         It invents no pupil facts, and nothing is saved, published or sent until the teacher edits and approves the draft.
       </p>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -157,7 +157,7 @@ export function TeacherCopilotWorkspace({ schoolId }: { schoolId: number }) {
       </div>}
 
       {tab === "scheme" && <div className="grid gap-3 rounded-lg bg-[#f6fbf9] p-4">
-        <p className="text-sm font-bold text-[#0d4230]">Type your topics, one per line, in teaching order. Leave blank to clean up the scheme already in School OS. The copilot will not invent your curriculum.</p>
+        <p className="text-sm font-bold text-[#0d4230]">Type your topics, one per line, in teaching order. Leave blank to clean up the scheme already in NSOS. The copilot will not invent your curriculum.</p>
         <textarea aria-label="Copilot scheme topics" className={`${input} min-h-32 py-3`} value={topics} onChange={e => setTopics(e.target.value)} placeholder={"Fractions\nDecimals\nPercentages\nRatio and proportion"} />
         <label className="grid max-w-40 gap-1 text-xs font-bold">Start week<input aria-label="Copilot start week" type="number" min={1} max={20} className={input} value={weekNo} onChange={e => setWeekNo(Number(e.target.value))} /></label>
       </div>}

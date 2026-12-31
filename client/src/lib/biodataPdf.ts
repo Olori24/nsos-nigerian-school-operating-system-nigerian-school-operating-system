@@ -19,7 +19,7 @@ export function biodataPdfHeaderDefaults(input: BiodataPdfHeader) {
   const logoUrl = input.logoUrl?.trim();
   return {
     organizationName: input.organizationName?.trim() || "NSOS",
-    tagline: input.tagline?.trim() || "NIGERIAN SCHOOL OPERATING SYSTEM",
+    tagline: input.tagline?.trim() || "NIGERIA SCHOOL OPERATING SYSTEM",
     logoUrl: isHttpsLogoUrl(logoUrl) ? logoUrl : undefined,
   };
 }
@@ -72,7 +72,7 @@ export async function exportBiodataPdf(input: { title: string; subtitle?: string
   else { doc.setFillColor(220, 239, 225); doc.roundedRect(margin, 24, 50, 50, 10, 10, "F"); doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(18, 59, 49); doc.text(organizationName.slice(0, 1).toUpperCase(), margin + 17, 56); }
   const headerX = margin + 64;
   doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.setTextColor(255, 255, 255); doc.text(organizationName, headerX, 42);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(220, 239, 225); doc.text(header.tagline?.trim() || "NIGERIAN SCHOOL OPERATING SYSTEM", headerX, 57);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(220, 239, 225); doc.text(header.tagline?.trim() || "NIGERIA SCHOOL OPERATING SYSTEM", headerX, 57);
   doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(255, 255, 255); doc.text(input.title, headerX, 83);
   doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(220, 239, 225); doc.text(`Form completed ${formatCompletionTimestamp(header.completionTimestamp)}`, headerX, 100);
   y = 146;

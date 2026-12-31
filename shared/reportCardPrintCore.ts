@@ -146,7 +146,7 @@ export function reportVerification(input: VerificationInput) {
   const raw = checksum(canonical, 29).toUpperCase();
   const code = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}`;
   const payload = [
-    "School OS report card verification",
+    "NSOS report card verification",
     `School: ${input.schoolName}`,
     `Pupil: ${input.pupilName}`,
     `Admission no: ${input.admissionNo}`,
@@ -158,7 +158,7 @@ export function reportVerification(input: VerificationInput) {
     input.position ? `Position: ${ordinal(input.position)}` : "",
     `Status: ${input.publicationStatus === "published" ? "Published" : "Draft, not official"}`,
     `Verification code: ${code}`,
-    "Confirm this code against the school record in School OS.",
+    "Confirm this code against the school record in NSOS.",
   ].filter(Boolean).join("\n");
   return { code, payload };
 }

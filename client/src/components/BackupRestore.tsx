@@ -59,7 +59,7 @@ export function BackupRestore({ schoolId }: { schoolId: number }) {
     } catch {
       setBackup(null);
       setFileName("");
-      toast.error("That file is not a readable School OS backup JSON file.");
+      toast.error("That file is not a readable NSOS backup JSON file.");
     }
   }
 
@@ -119,14 +119,14 @@ export function BackupRestore({ schoolId }: { schoolId: number }) {
         <div className="flex gap-2.5 rounded-md border border-[#f0d9b5] bg-[#fff8ea] p-3.5 dark:border-[#6b521f] dark:bg-[#2a2110]">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#8a5a12]" />
           <p className="text-[11px] leading-5 text-[#6b521f] dark:text-[#f0d9b5]">
-            Manual backup only. School OS does not claim automatic cloud backup here. Keep backup files outside this phone or computer. A backup for another school, a changed checksum or a secret field stops the check.
+            Manual backup only. NSOS does not claim automatic cloud backup here. Keep backup files outside this phone or computer. A backup for another school, a changed checksum or a secret field stops the check.
           </p>
         </div>
 
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold"><Upload className="h-4 w-4 text-[#0b6b4f]" /> Upload restore file</p>
           <label className="mt-3 flex min-h-12 cursor-pointer flex-wrap items-center gap-3 rounded-md border border-dashed border-[#9fc9bb] px-4 py-3 text-xs font-semibold dark:border-[#2c5f4f]">
-            <span>{fileName || "Choose School OS backup JSON"}</span>
+            <span>{fileName || "Choose NSOS backup JSON"}</span>
             <input type="file" accept="application/json,.json" className="sr-only" onChange={event => chooseFile(event.target.files?.[0])} />
           </label>
           <button type="button" disabled={!backup || busy} onClick={runDryRun} className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-md bg-[#0b2350] px-4 py-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#0b6b4f]">

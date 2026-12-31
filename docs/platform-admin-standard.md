@@ -1,10 +1,10 @@
 # NSOS Platform Admin Standard
 
-School OS is the first proof. Replicate this standard across NSOS products.
+NSOS is the first proof. Replicate this standard across NSOS products.
 
 ## Access rule
 
-- Separate admin route, for School OS `/admin`.
+- Separate admin route, for NSOS `/admin`.
 - Configured platform owner only: legacy identity by OWNER_OPEN_ID, standalone Google or email identity by verified OWNER_EMAIL. Email with any other login method is denied.
 - Server gate on every admin route. Hiding a button is never the protection.
 - Tenant owners, tenant admins, staff, teachers, parents and students cannot open the platform centre or call its routes.

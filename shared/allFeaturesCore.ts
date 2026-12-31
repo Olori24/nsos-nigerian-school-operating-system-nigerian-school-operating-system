@@ -1,4 +1,4 @@
-// Pure domain rules for School OS operations-plus features.
+// Pure domain rules for NSOS operations-plus features.
 // No provider, payout, GPS, or live-sending claim lives here. Callers scope
 // every record to one school (tenant) before using these helpers.
 const r2 = (n: number) => Number(n.toFixed(2));

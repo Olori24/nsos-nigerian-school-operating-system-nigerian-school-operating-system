@@ -1,7 +1,7 @@
 # NSOS Multi-Tenant Architecture and Deployment
 
-**System:** NSOS — Nigerian School Operating System  
-**Architecture basis:** Implemented React, Express, tRPC, Drizzle, and MySQL/TiDB application  
+**System:** NSOS — Nigeria School Operating System
+**Architecture basis:** Implemented React, Express, tRPC, Drizzle, and MySQL/TiDB application
 **Document purpose:** Technical handover, deployment reference, and tenant rollout guide
 
 ## 1. Architecture summary

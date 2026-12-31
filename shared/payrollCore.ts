@@ -1,4 +1,4 @@
-// Payroll planning records for School OS. Calculations only: no bank
+// Payroll planning records for NSOS. Calculations only: no bank
 // payment is sent, no tax filing is made, and rates stay editable by
 // the school for accountant review.
 const r2 = (n: number) => Number(n.toFixed(2));

@@ -30,7 +30,7 @@ export type NsosLeadEvent = {
 async function sendLeadNotificationEmail(input: NsosLeadEvent) {
   if (!ENV.authEmailFrom.trim()) throw new Error("Lead email automation is not configured.");
   const lines = [
-    "New School OS walkthrough request from nsos.top/start.",
+    "New NSOS walkthrough request from nsos.top/start.",
     "",
     `Name: ${input.fullName ?? input.firstName ?? ""}`,
     `WhatsApp: ${input.whatsapp ?? ""}`,
@@ -51,7 +51,7 @@ async function sendLeadNotificationEmail(input: NsosLeadEvent) {
       from: ENV.authEmailFrom,
       to: "bakande11@gmail.com",
       reply_to: input.email,
-      subject: `New School OS walkthrough: ${input.schoolName || input.fullName || input.email}`.slice(0, 255),
+      subject: `New NSOS walkthrough: ${input.schoolName || input.fullName || input.email}`.slice(0, 255),
       text: lines.join("\n"),
     }),
     signal: AbortSignal.timeout(8_000),

@@ -161,14 +161,14 @@ export function buildSchemeDraft(input: { snapshot: ClassSnapshot; topics: strin
       topic,
       objectives: existing?.objectives ? splitObjectives(existing.objectives).join("; ") : `Pupils explain the key ideas in ${topic}, give examples, and answer questions on it without help.`,
       resources: clean(existing?.resources, 300) || "Board, notebooks, and school textbook or chart for this topic. Confirm real materials.",
-      assessment: checkpoint ? "Checkpoint: short class test or exit ticket covering the last topics. Record scores in School OS." : "Exit ticket at the end of the lesson. Note pupils who need help.",
+      assessment: checkpoint ? "Checkpoint: short class test or exit ticket covering the last topics. Record scores in NSOS." : "Exit ticket at the end of the lesson. Note pupils who need help.",
       fromScheme: Boolean(existing),
     };
   });
   const insight = classInsight(s);
   const body = [
     `SCHEME OF WORK DRAFT: ${s.subjectName}, ${s.className}${s.termName ? `, ${s.termName}` : ""}`,
-    typed.length ? "Built from the topics you typed. No topic was invented." : "Built from your scheme rows already in School OS, cleaned into week order.",
+    typed.length ? "Built from the topics you typed. No topic was invented." : "Built from your scheme rows already in NSOS, cleaned into week order.",
     "",
     ...rows.flatMap(r => [
       `Week ${r.weekNo}: ${r.topic}${r.fromScheme ? " (already in your scheme)" : ""}`,
@@ -181,7 +181,7 @@ export function buildSchemeDraft(input: { snapshot: ClassSnapshot; topics: strin
     ...insight.evidence.map(e => `- ${e}`),
     ...(insight.warnings.length ? ["", "Gaps you should fix", ...insight.warnings.map(w => `- ${w}`)] : []),
     "",
-    "Draft only. Edit it, then approve before saving. Saving keeps this approved draft in School OS for your records. It does not publish the scheme to parents or pupils.",
+    "Draft only. Edit it, then approve before saving. Saving keeps this approved draft in NSOS for your records. It does not publish the scheme to parents or pupils.",
   ].join("\n");
   return { rows, evidence: insight.evidence, warnings: insight.warnings, body };
 }
@@ -239,10 +239,10 @@ export function buildReportComments(pupils: PupilCommentInput[], context: { clas
   const body = [
     `REPORT COMMENTS DRAFT: ${context.className}${context.subjectName ? `, ${context.subjectName}` : ""}${context.termName ? `, ${context.termName}` : ""}`,
     `Pupils: ${summary.pupils}. Assessed: ${summary.assessed}. Missing scores: ${summary.missingScores}. Class average: ${summary.classAverage === null ? "no scores yet" : `${summary.classAverage}%`}. Needing support below 50%: ${summary.needingSupport}. At 80% and above: ${summary.stretch}.`,
-    "Every comment below uses only scores and attendance already in School OS. No behaviour or character claim was invented. Edit any comment before approving.",
+    "Every comment below uses only scores and attendance already in NSOS. No behaviour or character claim was invented. Edit any comment before approving.",
     "",
     ...comments.flatMap(c => [`${c.name} (${c.averagePercent === null ? "no scores" : `${c.averagePercent}%`}, ${c.band})`, c.comment, ""]),
-    "Draft only. Approve before saving. Saving keeps this approved draft in School OS. It does not publish results or send anything to parents.",
+    "Draft only. Approve before saving. Saving keeps this approved draft in NSOS. It does not publish results or send anything to parents.",
   ].join("\n");
   return { comments, summary, body };
 }

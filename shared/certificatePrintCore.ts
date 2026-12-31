@@ -114,7 +114,7 @@ export function certificateVerification(input: CertificateVerificationInput) {
   const raw = checksum(canonical, 47).toUpperCase();
   const code = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}`;
   const payload = [
-    "School OS certificate verification",
+    "NSOS certificate verification",
     `School: ${input.schoolName}`,
     `Pupil: ${input.pupilName}`,
     `Admission no: ${input.admissionNo}`,
@@ -126,7 +126,7 @@ export function certificateVerification(input: CertificateVerificationInput) {
     `Certificate reference: ${input.certificateReference}`,
     `Status: ${input.official ? "Official approved graduate certificate" : "Draft or withheld, not official"}`,
     `Verification code: ${code}`,
-    "Confirm this code and reference against the school record in School OS.",
+    "Confirm this code and reference against the school record in NSOS.",
   ].filter(Boolean).join("\n");
   return { code, payload };
 }

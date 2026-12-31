@@ -38,7 +38,7 @@ test("phone sign in click stays on auth page, not landing", async ({ page }) => 
   await expect(signIn).toHaveAttribute("href", "/app");
   await signIn.click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { name: "Sign in to NSOS School OS." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to NSOS." })).toBeVisible();
   await expect(page.getByRole("button", { name: /Continue with Google/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /school should not run on memory/i })).toHaveCount(0);
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(4);
@@ -70,7 +70,7 @@ for (const width of [320, 360, 390, 430, 540, 768, 1280]) {
     await page.goto("/");
     const signIn = page.getByRole("link", { name: "Sign in", exact: true }).first();
     const book = page.getByRole("link", { name: "Book a walkthrough", exact: true }).first();
-    const brand = page.getByRole("link", { name: "NSOS School OS home" });
+    const brand = page.getByRole("link", { name: "NSOS, Nigeria School Operating System, home" });
     const app = page.getByRole("button", { name: "Download NSOS app" });
     const brandName = page.getByTestId("brand-name");
     await expect(signIn).toBeVisible();

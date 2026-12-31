@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import EcosystemHome from "./EcosystemHome";
 
-describe("School OS landing", () => {
+describe("NSOS landing", () => {
   it("leads with plain words and a clear next step", () => {
     const html = renderToStaticMarkup(createElement(EcosystemHome));
     expect(html).toContain("School records, fees and");
@@ -27,7 +27,7 @@ describe("School OS landing", () => {
   });
 });
 
-describe("School OS landing performance contract", () => {
+describe("NSOS landing performance contract", () => {
   it("does not bundle the dashboard into the landing or block first paint", async () => {
     const { readFileSync } = await import("node:fs");
     const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");

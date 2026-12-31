@@ -2,7 +2,7 @@
 
 | Field | Current record |
 |---|---|
-| Common name | **NSOS — Nigerian School Operating System** |
+| Common name | **NSOS — Nigeria School Operating System** |
 | Repository | `Olori24/nsos-nigerian-school-operating-system-nigerian-school-operating-system` |
 | Ownership / listing status | Private software project; no public listing, ticker, valuation, or capitalisation data is represented in this repository. |
 | Product category | Multi-tenant learning and school-operations software. |

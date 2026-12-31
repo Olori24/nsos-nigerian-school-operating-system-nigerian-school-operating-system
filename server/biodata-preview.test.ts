@@ -21,7 +21,7 @@ describe("biodata preview export", () => {
 
   it("uses the same safe school-branding defaults for public and internal exports", () => {
     expect(biodataPdfHeaderDefaults({ organizationName: "Greener Future Academy", tagline: "Learning for tomorrow", logoUrl: "https://school.example/logo.png" })).toEqual({ organizationName: "Greener Future Academy", tagline: "Learning for tomorrow", logoUrl: "https://school.example/logo.png" });
-    expect(biodataPdfHeaderDefaults({ organizationName: "Greener Future Academy", logoUrl: "http://school.example/logo.png" })).toEqual({ organizationName: "Greener Future Academy", tagline: "NIGERIAN SCHOOL OPERATING SYSTEM", logoUrl: undefined });
+    expect(biodataPdfHeaderDefaults({ organizationName: "Greener Future Academy", logoUrl: "http://school.example/logo.png" })).toEqual({ organizationName: "Greener Future Academy", tagline: "NIGERIA SCHOOL OPERATING SYSTEM", logoUrl: undefined });
   });
 
   it("unlocks completion timestamps only when public or internal required biodata is submit-ready", () => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-describe("School OS full premium UI and global search", () => {
+describe("NSOS full premium UI and global search", () => {
   it("puts a prominent search bar in the header on mobile and desktop", () => {
     const home = read("../client/src/pages/Home.tsx");
     expect(home).toContain("<GlobalSearch role={role!} onOpen={openFeature} />");
@@ -15,7 +15,7 @@ describe("School OS full premium UI and global search", () => {
 
   it("search supports keyboard, results, popular terms and empty state", () => {
     const search = read("../client/src/components/GlobalSearch.tsx");
-    for (const token of ["Search School OS", "Ctrl K", "ArrowDown", "ArrowUp", "Enter", "Escape", "searchFeatures(role, query)", "No feature matches that search", "who owes fees", 'role="listbox"', "aria-activedescendant"]) {
+    for (const token of ["Search NSOS", "Ctrl K", "ArrowDown", "ArrowUp", "Enter", "Escape", "searchFeatures(role, query)", "No feature matches that search", "who owes fees", 'role="listbox"', "aria-activedescendant"]) {
       expect(search).toContain(token);
     }
   });

@@ -56,7 +56,7 @@ export default function PlatformAdmin() {
       <h1 className="mt-2 text-3xl font-bold">Admin control centre</h1>
       <p className="mt-3 text-sm leading-6 text-white/70">Sign in with the configured platform owner account. After sign in, open this admin link again. Every route checks the owner account on the server.</p>
       <button className={`${btn} mt-5 w-full bg-white text-[#0d4230]`} onClick={() => window.location.assign(`/api/auth/google/start?origin=${encodeURIComponent(window.location.origin)}`)}>Continue with Google</button>
-      <a className="mt-4 block text-center text-sm font-bold text-[#baddd1]" href="/app">Open School OS app</a>
+      <a className="mt-4 block text-center text-sm font-bold text-[#baddd1]" href="/app">Open NSOS app</a>
     </section>
   </main>;
   if (overview.isLoading) return <main className="grid min-h-screen place-items-center bg-[#f0f3f7] p-6 text-[#183f7d]"><p>Loading every school, user, payment and error...</p></main>;
@@ -66,7 +66,7 @@ export default function PlatformAdmin() {
       <h1 className="mt-2 text-2xl font-bold text-[#0d4230]">Platform owner only</h1>
       <p className="mt-3 text-sm leading-6 text-[#183f7d]">This account cannot open the NSOS control centre. School owners, school admins, teachers, parents and students use their school workspace instead.</p>
       <p className="mt-2 break-words text-xs text-[#53698c]">{overview.error?.message}</p>
-      <div className="mt-5 flex flex-wrap gap-2"><a className={btn} href="/app">Open School OS app</a><button className={ghost} onClick={() => void logout()}>Sign out</button></div>
+      <div className="mt-5 flex flex-wrap gap-2"><a className={btn} href="/app">Open NSOS app</a><button className={ghost} onClick={() => void logout()}>Sign out</button></div>
     </section>
   </main>;
 
@@ -175,7 +175,7 @@ export default function PlatformAdmin() {
       </div>
 
       <footer className="rounded-lg border border-[#dde7e4] bg-white p-5 text-xs leading-5 text-[#53698c]">
-        NSOS admin standard: configured owner only, server gate on every route, all tenants in one place, money split by source, safe consent support view, audit on action, honest provider gates. Replicate this standard across NSOS products after School OS proof.
+        NSOS admin standard: configured owner only, server gate on every route, all tenants in one place, money split by source, safe consent support view, audit on action, honest provider gates. Replicate this standard across NSOS products after NSOS proof.
       </footer>
     </div>
   </main>;
