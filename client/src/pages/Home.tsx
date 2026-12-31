@@ -122,6 +122,7 @@ const PayrollWorkbench = lazy(() => import("@/components/PayrollWorkbench").then
 const InstitutionBuilder = lazy(() => import("@/components/InstitutionBuilder").then(module => ({ default: module.InstitutionBuilder })));
 const SchoolOperator = lazy(() => import("@/components/SchoolOperator").then(module => ({ default: module.SchoolOperator })));
 const AutomationDesk = lazy(() => import("@/components/AutomationDesk").then(module => ({ default: module.AutomationDesk })));
+const AgentExecutor = lazy(() => import("@/components/AgentExecutor").then(module => ({ default: module.AgentExecutor })));
 const OwnerSetupManagementDashboard = lazy(() => import("@/components/OwnerSetupManagementDashboard").then(module => ({ default: module.OwnerSetupManagementDashboard })));
 const AcademicMigrationWorkspace = lazy(() => import("@/components/AcademicMigrationWorkspace").then(module => ({ default: module.AcademicMigrationWorkspace })));
 const LearningOperationsWorkspace = lazy(() => import("@/components/LearningOperationsWorkspace").then(module => ({ default: module.LearningOperationsWorkspace })));
@@ -132,7 +133,7 @@ const AiTutorWorkspace = lazy(() => import("@/components/AiTutorWorkspace").then
 const StudentAiTutorHub = lazy(() => import("@/components/StudentAiTutorHub").then(module => ({ default: module.StudentAiTutorHub })));
 const TeacherAiTutorAnalytics = lazy(() => import("@/components/TeacherAiTutorAnalytics").then(module => ({ default: module.TeacherAiTutorAnalytics })));
 
-type View = "features" | "overview" | "operations-plus" | "knowledge-business" | "institution-builder" | "school-operator" | "automation" | "setup-management" | "admissions" | "students" | "academics" | "attendance" | "results" | "finance" | "staff" | "learning" | "portal" | "communications" | "reports" | "website" | "advertising" | "ai-tutors" | "tutor-analytics" | "account";
+type View = "features" | "overview" | "operations-plus" | "knowledge-business" | "institution-builder" | "school-operator" | "automation" | "setup-management" | "agent-executor" | "admissions" | "students" | "academics" | "attendance" | "results" | "finance" | "staff" | "learning" | "portal" | "communications" | "reports" | "website" | "advertising" | "ai-tutors" | "tutor-analytics" | "account";
 type Role = "owner" | "admin" | "staff" | "teacher" | "finance" | "parent" | "student";
 
 function WorkspaceLoading() {
@@ -156,6 +157,7 @@ const navGroups: { label: string; items: { id: View; label: string; icon: typeof
     label: "Owner controls",
     items: [
       { id: "setup-management", label: "Setup approvals", icon: ShieldCheck, roles: ["owner"] },
+      { id: "agent-executor", label: "Agent Executor", icon: ShieldCheck, roles: ["owner"] },
     ],
   },
   {
@@ -204,6 +206,7 @@ const viewTitles: Record<View, { eyebrow: string; title: string; description: st
   "school-operator": { eyebrow: "Approval-first school intelligence", title: "See what needs your attention.", description: "Review explainable tenant-scoped insights and open the protected workspace that owns each decision." },
   automation: { eyebrow: "Automation Desk", title: "Tell NSOS the goal. Keep the control.", description: "Turn approved setup work into a short, reviewable one-tap job with visible progress and honest recovery." },
   "setup-management": { eyebrow: "Owner controls", title: "Approve setup work with confidence.", description: "Review pending staff invitations and inactive fee drafts from one controlled workspace." },
+  "agent-executor": { eyebrow: "Owner controls", title: "The agent reads and drafts. You decide.", description: "School totals, reminder drafts and an approval queue where nothing sends, charges, deletes, exports or updates without a later owner controlled step." },
   admissions: { eyebrow: "Admissions", title: "From application to arrival.", description: "Review, decide, document, and enroll without disconnected hand-offs." },
   students: { eyebrow: "Student records", title: "Every learner’s journey, kept intact.", description: "Profiles, assignments, guardians, promotions, and academic history in one record." },
   academics: { eyebrow: "Academic management", title: "Design the learning year with intent.", description: "Sessions, terms, classes, subjects, timetables, planning, and curriculum progress." },
@@ -655,6 +658,7 @@ function Workspace({ view, schoolId, schoolName, operatingType, role, summary, a
   if (view === "school-operator") return role === "owner" || role === "admin" ? <SchoolOperator schoolId={schoolId} onNavigate={onNavigate} /> : <RoleWelcome role={role} announcements={announcements} />;
   if (view === "automation") return role === "owner" || role === "admin" ? <AutomationDesk schoolId={schoolId} onNavigate={onNavigate} /> : <RoleWelcome role={role} announcements={announcements} />;
   if (view === "setup-management") return role === "owner" ? <OwnerSetupManagementDashboard schoolId={schoolId} /> : <RoleWelcome role={role} announcements={announcements} />;
+  if (view === "agent-executor") return role === "owner" ? <AgentExecutor schoolId={schoolId} /> : <RoleWelcome role={role} announcements={announcements} />;
   if (view === "admissions") return <div className="grid gap-6"><FeatureAnchor id="feature-admissions-pipeline"><AdmissionsPipeline schoolId={schoolId} applications={applications.data ?? []} classes={academics.data?.classes ?? []} /></FeatureAnchor><FeatureAnchor id="feature-admissions-funnel"><AdmissionsFunnelCompletion applications={applications.data ?? []} classes={academics.data?.classes ?? []} /></FeatureAnchor><FeatureAnchor id="feature-admissions-office"><Admissions schoolId={schoolId} schoolName={schoolName} applications={applications} academics={academics} canManageTemplates={role === "owner" || role === "admin"} onRefresh={onRefresh} /></FeatureAnchor><FeatureAnchor id="feature-admission-documents"><AdmissionDocumentReview schoolId={schoolId} applications={applications.data ?? []} onDone={onRefresh} /></FeatureAnchor><FeatureAnchor id="feature-enrol-applicant"><EnrollmentStation schoolId={schoolId} applications={applications.data ?? []} academic={academics.data} onDone={onRefresh} /></FeatureAnchor></div>;
   if (view === "students") return <><FeatureAnchor id="feature-students"><StudentsWithPromotion schoolId={schoolId} schoolName={schoolName} students={students} academics={academics} canMigrate={role === "owner" || role === "admin"} onRefresh={onRefresh} /></FeatureAnchor><FeatureAnchor id="feature-student-lifecycle"><StudentLifecycleControls schoolId={schoolId} students={students.data ?? []} onDone={onRefresh} /></FeatureAnchor>{(role === "owner" || role === "admin") && <div id="student-guardian-review"><GuardianProfilePanel schoolId={schoolId} students={students.data ?? []} onDone={onRefresh} /></div>}<div id="student-academic-history" className="scroll-mt-24"><AcademicHistoryStation schoolId={schoolId} students={students.data ?? []} /></div></>;
   if (view === "academics") return operatingType === "school" ? <><FeatureAnchor id="feature-term-rollover"><TermRolloverWizard schoolId={schoolId} academics={academics.data} finance={finance.data} results={results.data} canConfigure={role === "owner" || role === "admin"} onNavigate={onNavigate} onDone={onRefresh} /></FeatureAnchor>{(role === "owner" || role === "admin") && <AcademicMigrationWorkspace schoolId={schoolId} academic={academics.data} onDone={onRefresh} />}<FeatureAnchor id="feature-academics"><Academics schoolId={schoolId} data={academics} staff={staff} role={role} onRefresh={onRefresh} /></FeatureAnchor><CurriculumStation schoolId={schoolId} academic={academics.data} onDone={onRefresh} /></> : <NonSchoolCurriculumStart schoolId={schoolId} operatingType={operatingType} role={role} onOpenLearning={() => onNavigate("learning")} />;
