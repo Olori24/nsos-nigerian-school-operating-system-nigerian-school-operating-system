@@ -19,7 +19,7 @@ describe("sign in route regression", () => {
 
   it("instant shell is neutral and never paints landing on /app", () => {
     const html = read("../client/index.html");
-    expect(html).toContain("Loading NSOS School OS.");
+    expect(html).toContain("Loading NSOS, Nigeria School Operating System.");
     expect(html).toContain('href="/app"');
     expect(html).not.toContain("Your school should not run on memory");
   });
@@ -34,7 +34,7 @@ describe("sign in route regression", () => {
 
   it("login screen heading is sign in, form reachable on phone", () => {
     const home = read("../client/src/pages/Home.tsx");
-    expect(home).toContain("Sign in to NSOS School OS.");
+    expect(home).toContain("Sign in to NSOS.");
     expect(home).toContain("Continue with Google");
   });
 });

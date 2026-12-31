@@ -49,7 +49,7 @@ async function sendLeadNotificationEmail(input: NsosLeadEvent) {
     headers: { Authorization: `Bearer ${ENV.resendApiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: ENV.authEmailFrom,
-      to: "hello@nsos.top",
+      to: "bakande11@gmail.com",
       reply_to: input.email,
       subject: `New School OS walkthrough: ${input.schoolName || input.fullName || input.email}`.slice(0, 255),
       text: lines.join("\n"),

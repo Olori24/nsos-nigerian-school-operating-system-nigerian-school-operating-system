@@ -115,11 +115,11 @@ export default function EcosystemHome() {
 
         <header className="relative z-10">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-1.5 px-3 py-4 min-[400px]:gap-2 min-[400px]:px-5 sm:gap-4 sm:px-8 sm:py-5 lg:px-10">
-            <a href="/" aria-label="NSOS School OS home" className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <a href="/" aria-label="NSOS, Nigeria School Operating System, home" className="flex shrink-0 items-center gap-2 sm:gap-3">
               <NsosLogo className="h-9 w-9 shrink-0 rounded-md ring-1 ring-white/25 sm:h-10 sm:w-10" />
               <span className="shrink-0">
                 <span data-testid="brand-name" className="block whitespace-nowrap text-sm font-semibold tracking-[0.14em] sm:text-base sm:tracking-[0.08em]">NSOS</span>
-                <span className="hidden whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.2em] text-[#bbded2] min-[760px]:block sm:text-[9px] sm:tracking-[0.08em]">School Operating System</span>
+                <span className="hidden whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.2em] text-[#bbded2] min-[760px]:block sm:text-[9px] sm:tracking-[0.08em]">Nigeria School Operating System</span>
               </span>
             </a>
             <nav className="hidden items-center gap-9 text-sm font-medium text-white/75 lg:flex" aria-label="Main navigation">
@@ -146,7 +146,7 @@ export default function EcosystemHome() {
           </p>
           <h1 className="display-face mt-6 max-w-3xl text-4xl font-medium leading-[1.12] sm:text-5xl">School records, fees and results in one place.</h1>
           <p className="mt-7 max-w-2xl text-base leading-8 text-white/82 sm:text-lg">
-            NSOS School OS handles admissions, pupil records, attendance, results, school fees and messages to parents. It is free to use.
+            NSOS, Nigeria School Operating System, handles admissions, pupil records, attendance, results, school fees and messages to parents. It is free to use.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <a href="/start" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-md bg-[#d8b45a] px-8 text-base font-semibold text-[#171106] transition hover:bg-[#f0cd78]">
@@ -372,8 +372,8 @@ export default function EcosystemHome() {
             <a href="/start" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-md bg-[#d8b45a] px-9 text-base font-semibold text-[#171106] transition hover:bg-[#f0cd78]">
               Book a walkthrough <ArrowRight size={19} />
             </a>
-            <a href="mailto:hello@nsos.top?subject=NSOS%20School%20OS%20walkthrough" className="inline-flex min-h-14 items-center justify-center rounded-md border border-white/35 px-9 text-base font-bold transition hover:bg-white/10">
-              Email hello@nsos.top
+            <a href="mailto:bakande11@gmail.com?subject=NSOS%20walkthrough" className="inline-flex min-h-14 items-center justify-center rounded-md border border-white/35 px-9 text-base font-bold transition hover:bg-white/10">
+              Email bakande11@gmail.com
             </a>
           </div>
           <p className="mt-7 text-sm text-white/60">
@@ -385,13 +385,15 @@ export default function EcosystemHome() {
 
       <footer className="border-t border-white/10 px-5 pb-44 pt-10 text-sm text-white/48 sm:px-8 lg:px-10 lg:pb-10">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <p>© {new Date().getFullYear()} NSOS School Operating System. Built for schools that want calm control.</p>
+          <p>© {new Date().getFullYear()} NSOS, Nigeria School Operating System. Built for schools that want calm control.</p>
           <nav className="flex flex-wrap gap-5" aria-label="Footer navigation">
             <a href="/start" className="transition hover:text-white">Book a walkthrough</a>
             <a href="/app" className="transition hover:text-white">Sign in</a>
             <a href="/privacy" className="transition hover:text-white">Privacy</a>
             <a href="/terms" className="transition hover:text-white">Terms</a>
-            <a href="mailto:hello@nsos.top" className="transition hover:text-white">hello@nsos.top</a>
+            <a href="/contact" className="transition hover:text-white">Contact</a>
+            <a href="/support" className="transition hover:text-white">Support</a>
+            <a href="mailto:bakande11@gmail.com" className="transition hover:text-white">bakande11@gmail.com</a>
           </nav>
         </div>
       </footer>

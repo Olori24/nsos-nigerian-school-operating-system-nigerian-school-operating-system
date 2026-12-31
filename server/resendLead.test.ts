@@ -45,7 +45,7 @@ describe("NSOS lead Resend event integration", () => {
     await expect(sendNsosLeadEvent({ email:"owner@school.edu.ng", firstName:"Ada", fullName:"Ada Owner", whatsapp:"08030000000", schoolName:"Ada Academy", role:"Proprietor", pupilCount:"100 to 300", biggestPain:"Fees owing", bestTime:"Morning", leadSource:"nsos.top/start", consent:true })).resolves.toEqual({ eventId:"email_test_123" });
     expect(String(fetchMock.mock.calls[1]![0])).toBe("https://api.resend.com/emails");
     const body = JSON.parse(String(fetchMock.mock.calls[1]![1]?.body));
-    expect(body.to).toBe("hello@nsos.top");
+    expect(body.to).toBe("bakande11@gmail.com");
     expect(body.reply_to).toBe("owner@school.edu.ng");
     expect(body.subject).toContain("Ada Academy");
     expect(body.text).toContain("WhatsApp: 08030000000");

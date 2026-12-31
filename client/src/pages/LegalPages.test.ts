@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PrivacyPolicy, TermsOfService } from "./LegalPages";
+import { ContactPage, PrivacyPolicy, SupportPage, TermsOfService } from "./LegalPages";
 
 describe("legal pages", () => {
   it("privacy policy covers NDPA roles, children and sub-processors", () => {
@@ -12,7 +12,17 @@ describe("legal pages", () => {
     expect(html).toContain("parent or guardian");
     expect(html).toContain("Enzonic");
     expect(html).toContain("Rapidfile");
-    expect(html).toContain("hello@nsos.top");
+    expect(html).toContain("bakande11@gmail.com");
+  });
+
+  it("contact and support use working email and NSOS meaning", () => {
+    const contact = renderToStaticMarkup(createElement(ContactPage));
+    const support = renderToStaticMarkup(createElement(SupportPage));
+    expect(contact).toContain("Nigeria School Operating System");
+    expect(contact).toContain("bakande11@gmail.com");
+    expect(contact).not.toContain("hello@nsos.top");
+    expect(support).toContain("NSOS Support");
+    expect(support).toContain("Do not send real student records");
   });
 
   it("terms cover school responsibilities and Nigerian law", () => {

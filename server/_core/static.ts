@@ -46,6 +46,11 @@ export function serveStatic(app: Express) {
       res.set("Cache-Control", "no-store").status(404).json({ status: "unavailable" });
       return;
     }
+    const knownRoute =
+      ["/", "/app", "/admin", "/start", "/privacy", "/terms", "/contact", "/support", "/404"].includes(requestPath) ||
+      requestPath.startsWith("/school/") ||
+      requestPath.startsWith("/apply/");
+    if (!knownRoute) res.status(404);
     res.sendFile(path.resolve(distPath, "index.html"), error => {
       if (error) next(error);
     });
