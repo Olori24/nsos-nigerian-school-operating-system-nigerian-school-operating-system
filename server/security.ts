@@ -12,7 +12,7 @@ export function buildContentSecurityPolicy(isProduction: boolean) {
     "frame-src 'none'",
     "form-action 'self'",
     "manifest-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' https://agent.nsos.top",
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
